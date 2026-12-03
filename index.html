@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ôn Thi 12 (KNTT) • Lịch Sử (Bài 6 &amp; 8) + Sinh Học (Mendel – Morgan)</title>
+  <meta name="description" content="Góc ôn thi lớp 12 Kết nối tri thức gộp chung 1 web duy nhất: Lịch sử 12 (Bài 6 Cách mạng tháng Tám + Video EZ Sử & Bài 8 Chống Mỹ 1954-1975) và Sinh học 12 (Bài 8-11 Mendel, Morgan, Lai phân tích)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="portal.css" />
+</head>
+<body class="mode-home">
+  <!-- Unified Cozy Top Switcher -->
+  <header class="portal-bar">
+    <div class="portal-bar-inner">
+      <button type="button" class="portal-brand" id="portalBrandBtn" title="Về Trang chủ tổng hợp">
+        <span class="portal-mascot" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34">
+            <rect width="40" height="40" rx="12" fill="url(#pg1)"/>
+            <defs>
+              <linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2d8a62"/>
+                <stop offset="100%" stop-color="#e07a5f"/>
+              </linearGradient>
+            </defs>
+            <path d="M10 25 C11 15, 20 11, 29 15 C28 25, 19 29, 10 25 Z" fill="#fef7e6"/>
+            <circle cx="16.5" cy="21" r="2.3" fill="#223029"/>
+            <circle cx="23.5" cy="19.2" r="2.3" fill="#223029"/>
+            <circle cx="15.9" cy="20.4" r="0.7" fill="#ffffff"/>
+            <circle cx="22.9" cy="18.6" r="0.7" fill="#ffffff"/>
+            <path d="M18.4 23.6 Q20.3 25.2 22.1 23.4" fill="none" stroke="#e07a5f" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="portal-brand-text">
+          <span class="portal-brand-title">Góc Ôn Thi 12 • Sử &amp; Sinh</span>
+          <span class="portal-brand-sub">SGK KNTT • Gộp gọn 1 web</span>
+        </span>
+      </button>
+
+      <nav class="portal-nav" aria-label="Chuyển môn học">
+        <button type="button" class="pnav-btn active" data-view="home">🏠 Trang chủ</button>
+        <button type="button" class="pnav-btn pnav-su" data-view="su6">📜 Sử 12 • Bài 6</button>
+        <button type="button" class="pnav-btn pnav-su8" data-view="su8">🔥 Sử 12 • Bài 8</button>
+        <button type="button" class="pnav-btn pnav-bio" data-view="sinh">🌱 Sinh 12 • Mendel–Morgan</button>
+      </nav>
+
+      <div class="portal-actions">
+        <button type="button" class="picon-btn" id="portalThemeBtn" aria-label="Đổi Sáng/Tối" title="Đổi chế độ Sáng / Tối cho cả 2 môn">
+          <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- View 0: Cute Unified Home Dashboard -->
+  <main class="portal-home" id="portalHome">
+    <div class="portal-container">
+      <section class="welcome-hero">
+        <div class="welcome-left">
+          <span class="welcome-kicker">✨ Lớp 12 • Kết nối tri thức với cuộc sống (GDPT 2018)</span>
+          <h1 class="welcome-title">Tất cả Sử 12 &amp; Sinh 12 gọn trong 1 web cute! 🎒</h1>
+          <p class="welcome-desc">
+            Chuyển qua lại giữa <strong>Lịch sử (Bài 6 &amp; Bài 8)</strong> và <strong>Sinh học (Bài 8–11 Mendel, Morgan &amp; Lai phân tích)</strong> chỉ bằng 1 chạm — giữ nguyên bài làm, lưu điểm tự động, chạy mượt cả offline lẫn online!
+          </p>
+          <div class="welcome-pills">
+            <span class="wpill">📝 170 câu hỏi chuẩn Bộ</span>
+            <span class="wpill">🃏 68 Flashcards lật 3D</span>
+            <span class="wpill">🧪 Phòng Lai Mendel–Morgan</span>
+            <span class="wpill">🎬 Video EZ Sử Bài 6 + PDF</span>
+          </div>
+        </div>
+        <div class="welcome-summary">
+          <div class="sum-card">
+            <div class="sum-head">
+              <span>Tiến độ tổng cả 2 môn</span>
+              <strong id="totalPctText">0%</strong>
+            </div>
+            <div class="sum-bar"><div class="sum-fill" id="totalBarFill" style="width:0%"></div></div>
+            <div class="sum-grid">
+              <div class="sum-mini">
+                <strong id="statTotalMastered">0 / 170</strong>
+                <span>Câu đã nắm chắc</span>
+              </div>
+              <div class="sum-mini">
+                <strong id="statTotalFc">0 / 68</strong>
+                <span>Flashcard thuộc</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="cards-grid">
+        <!-- Card 1: Sử 12 Bài 6 -->
+        <article class="subject-card theme-su6">
+          <div class="sc-top">
+            <span class="sc-tag">📜 Lịch sử 12 • Bài 6</span>
+            <span class="sc-prog" id="progSu6">0/60 câu</span>
+          </div>
+          <h2>Cách Mạng Tháng Tám 1945</h2>
+          <p class="sc-desc">
+            Trọn bộ kiểm tra 15 phút (3 đề + trộn ngẫu nhiên), 60 câu luyện tập chống bẫy, 24 Flashcard, 2 minigame mốc thời gian, file PDF in giấy và Video mô phỏng EZ Sử HD!
+          </p>
+          <div class="sc-quick-row">
+            <button type="button" class="qchip" data-open="su6" data-sub="video">🎬 Video EZ Sử</button>
+            <button type="button" class="qchip" data-open="su6" data-sub="theory">⚠ 10 Bẫy kinh điển</button>
+            <a class="qchip" href="su12/On_Tap_Va_De_Kiem_Tra_15_Phut_Lich_Su_12_Bai_6_KNTT.pdf" target="_blank" rel="noopener">📄 Mở PDF</a>
+          </div>
+          <button type="button" class="sc-launch btn-su6" data-open="su6" data-sub="exam">Vào ôn Sử Bài 6 →</button>
+        </article>
+
+        <!-- Card 2: Sử 12 Bài 8 -->
+        <article class="subject-card theme-su8">
+          <div class="sc-top">
+            <span class="sc-tag">🔥 Lịch sử 12 • Bài 8</span>
+            <span class="sc-prog" id="progSu8">0/54 câu</span>
+          </div>
+          <h2>Kháng Chiến Chống Mỹ (1954 – 1975)</h2>
+          <p class="sc-desc">
+            Phủ kín 5 giai đoạn từ Giơ-ne-vơ, Đồng khởi, 3 chiến lược Mỹ tới Đại thắng mùa Xuân 1975: 3 đề thi thử 15p, 54 câu chọn lọc, 20 Flashcard &amp; 12 mốc lịch sử!
+          </p>
+          <div class="sc-quick-row">
+            <button type="button" class="qchip" data-open="su8" data-sub="practice">🎯 Luyện 54 câu</button>
+            <button type="button" class="qchip" data-open="su8" data-sub="games">🃏 Flashcard &amp; Mốc</button>
+            <button type="button" class="qchip" data-open="su8" data-sub="theory">⚠ 10 Bẫy Mỹ–Ngụy</button>
+          </div>
+          <button type="button" class="sc-launch btn-su8" data-open="su8" data-sub="exam">Vào ôn Sử Bài 8 →</button>
+        </article>
+
+        <!-- Card 3: Sinh 12 Mendel-Morgan -->
+        <article class="subject-card theme-bio">
+          <div class="sc-top">
+            <span class="sc-tag">🌱 Sinh học 12 • Bài 8 → 11</span>
+            <span class="sc-prog" id="progBio">0/56 câu</span>
+          </div>
+          <h2>Mendel – Morgan &amp; Lai Phân Tích</h2>
+          <p class="sc-desc">
+            Phòng thí nghiệm lai Punnett, máy kéo tần số hoán vị <strong>f%</strong> (cặp NST + công thức <code>A_B_ − aabb = 50%</code>), Lai giới tính X/Y, 3 đề 20p chuẩn 3 phần &amp; Game Đoán Tỉ Lệ!
+          </p>
+          <div class="sc-quick-row">
+            <button type="button" class="qchip" data-open="sinh" data-sub="morgan">🧬 Máy Kéo Hoán Vị f%</button>
+            <button type="button" class="qchip" data-open="sinh" data-sub="exam">⚡ Thi thử 20p (3 phần)</button>
+            <button type="button" class="qchip" data-open="sinh" data-sub="theory">📖 Bảng Tỉ Lệ &amp; Bẫy</button>
+          </div>
+          <button type="button" class="sc-launch btn-bio" data-open="sinh" data-sub="lab">Vào Phòng Lai Sinh 12 →</button>
+        </article>
+      </div>
+
+      <footer class="home-footer">
+        <span>✨ Chuyển môn ở thanh trên bất kỳ lúc nào — không bị mất bài đang làm dở!</span>
+        <span>Chúc ní hốt trọn điểm 10 cả Sử lẫn Sinh nha 🍀</span>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Seamless Full-Height App Stage (keeps both apps alive without losing state!) -->
+  <section class="portal-stage" id="portalStage" hidden>
+    <iframe
+      id="frameSu"
+      class="app-frame"
+      title="Ôn tập Lịch sử 12 Bài 6 & Bài 8"
+      src="su12/index.html"
+      hidden
+    ></iframe>
+    <iframe
+      id="frameBio"
+      class="app-frame"
+      title="Ôn tập Sinh học 12 Mendel - Morgan"
+      src="sinh12/index.html"
+      hidden
+    ></iframe>
+  </section>
+
+  <script src="portal.js"></script>
+</body>
+</html>
