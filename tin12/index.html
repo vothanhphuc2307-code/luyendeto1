@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tổ 1 • Tin Học 12 (ICT) — Đề Cương Cuối HK1 (Bài 1–12)</title>
+  <meta name="description" content="Góc ôn tập Tin học 12 (Định hướng ICT) Tổ 1 — THPT Nguyễn Hữu Cảnh: Đề cương Bài 1–12, Bảng thẻ HTML, 56 câu Trắc nghiệm & Đúng/Sai, 9 câu Tự luận có trình chạy HTML trực tiếp và đề PDF." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner container">
+        <button class="brand" id="brandBtn" type="button" title="Về Đề cương Tin học 12">
+          <span class="brand-badge">TIN 12</span>
+          <span class="brand-text">
+            <span class="brand-title">Tin Học 12 (ICT) • Tổ 1</span>
+            <span class="brand-sub">Bài 1 → Bài 12 • THPT Nguyễn Hữu Cảnh</span>
+          </span>
+        </button>
+
+        <nav class="main-nav" id="mainNav" aria-label="Điều hướng Tin học 12">
+          <button class="nav-tab active" data-tab="outline" type="button">
+            <span>📘 Đề cương</span>
+          </button>
+          <button class="nav-tab" data-tab="exam" type="button">
+            <span>⚡ Thi thử 45p</span>
+          </button>
+          <button class="nav-tab" data-tab="practice" type="button">
+            <span>🎯 Luyện tập <em class="nav-count" id="navCountPractice">56</em></span>
+          </button>
+          <button class="nav-tab" data-tab="essay" type="button">
+            <span>✍️ Tự luận &amp; HTML <em class="nav-count" id="navCountEssay">9</em></span>
+          </button>
+          <button class="nav-tab" data-tab="flashcard" type="button">
+            <span>🃏 Flashcard <em class="nav-count" id="navCountFc">24</em></span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <a class="pdf-link-btn" href="De_Cuong_On_Tap_Cuoi_HK1_Tin_Hoc_12_ICT.pdf" target="_blank" rel="noopener" title="Mở file PDF Đề cương Tin học 12 Cuối HK1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+            <span>Mở PDF</span>
+          </a>
+          <button class="icon-btn" id="themeToggle" type="button" aria-label="Đổi chế độ Sáng/Tối" title="Đổi giao diện Sáng / Tối">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="mainContent"></main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>💻 Tổ 1 • Tin học 12 (Định hướng ICT • KNTT Bài 1–12) • THPT Nguyễn Hữu Cảnh</span>
+        <span>Chuẩn Công văn 7991: 12 TN (3đ) + 4 Đúng/Sai (4đ) + Tự luận HTML/Mạng (3đ) ✨</span>
+      </div>
+    </footer>
+
+    <div class="modal-backdrop" id="modalBackdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h3 id="modalTitle">Xác nhận</h3>
+          <button class="icon-btn" id="modalCloseBtn" type="button" aria-label="Đóng">
+            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer" id="modalFooter"></div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
