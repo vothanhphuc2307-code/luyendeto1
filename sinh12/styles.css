@@ -725,6 +725,91 @@ html[data-theme="dark"] .chip.active { color: #0c2618; }
   .brand-sub { display: none; }
 }
 
+/* PDF link button & Diagram Figures & Essay Cards */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.main-nav .nav-tab {
+  padding: 6px 11px;
+  font-size: 12.8px;
+  white-space: nowrap;
+}
+.pdf-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 99px;
+  border: 1.5px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.pdf-link-btn:hover { transform: translateY(-1px); filter: brightness(0.96); }
+.pdf-link-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.q-figure {
+  margin: 10px 0 14px 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  text-align: center;
+}
+.q-figure img {
+  max-width: 100%;
+  max-height: 360px;
+  height: auto;
+  width: auto;
+  display: block;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.essay-card { padding: 20px; margin-bottom: 16px; }
+.essay-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  margin: 10px 0;
+}
+.essay-textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.essay-points {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+.essay-points ul { margin: 6px 0 0 18px; padding: 0; }
+.essay-solution {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--primary-border);
+  border-left: 4px solid var(--primary);
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
 /* Embedded inside Unified Portal */
 html.is-embedded #themeToggle { display: none !important; }
 html.is-embedded .topbar-inner { min-height: 54px; padding-top: 5px; padding-bottom: 5px; }

@@ -10,15 +10,17 @@
 
   const state = {
     theme: "light",
-    view: "home", // 'home' | 'su6' | 'su8' | 'sinh'
+    view: "home", // 'home' | 'su6' | 'su8' | 'sinh' | 'tin'
     stats: {
       su6: { mastered: 0, total: 60, fc: 0, fcTotal: 24 },
       su8: { mastered: 0, total: 54, fc: 0, fcTotal: 20 },
-      bio: { mastered: 0, total: 56, fc: 0, fcTotal: 24 },
+      bio: { mastered: 0, total: 183, fc: 0, fcTotal: 24 },
+      tin: { mastered: 0, total: 65, fc: 0, fcTotal: 24 },
     },
-    frameReady: { su: false, bio: false },
+    frameReady: { su: false, bio: false, tin: false },
     pendingSuCmd: null,
     pendingBioCmd: null,
+    pendingTinCmd: null,
   };
 
   try {
@@ -30,11 +32,13 @@
   const elStage = document.getElementById("portalStage");
   const frameSu = document.getElementById("frameSu");
   const frameBio = document.getElementById("frameBio");
+  const frameTin = document.getElementById("frameTin");
 
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.theme);
     postTo(frameSu, { type: "portal:theme", theme: state.theme });
     postTo(frameBio, { type: "portal:theme", theme: state.theme });
+    postTo(frameTin, { type: "portal:theme", theme: state.theme });
   }
 
   function postTo(iframe, payload) {
@@ -63,16 +67,21 @@
         state.stats.bio.mastered = Object.keys(sb.mastered || {}).length;
         state.stats.bio.fc = Object.keys(sb.fcMastered || {}).length;
       }
+      const st = JSON.parse(localStorage.getItem("tin12_ck1_v1") || "null");
+      if (st) {
+        state.stats.tin.mastered = Object.keys(st.mastered || {}).length;
+        state.stats.tin.fc = Object.keys(st.fcMastered || {}).length;
+      }
     } catch {}
     renderStats();
   }
 
   function renderStats() {
     const s = state.stats;
-    const totalM = s.su6.mastered + s.su8.mastered + s.bio.mastered;
-    const totalQ = s.su6.total + s.su8.total + s.bio.total;
-    const totalFc = s.su6.fc + s.su8.fc + s.bio.fc;
-    const totalFcMax = s.su6.fcTotal + s.su8.fcTotal + s.bio.fcTotal;
+    const totalM = s.su6.mastered + s.su8.mastered + s.bio.mastered + s.tin.mastered;
+    const totalQ = s.su6.total + s.su8.total + s.bio.total + s.tin.total;
+    const totalFc = s.su6.fc + s.su8.fc + s.bio.fc + s.tin.fc;
+    const totalFcMax = s.su6.fcTotal + s.su8.fcTotal + s.bio.fcTotal + s.tin.fcTotal;
     const pct = totalQ ? Math.round((totalM / totalQ) * 100) : 0;
 
     const elPct = document.getElementById("totalPctText");
@@ -87,13 +96,15 @@
     const p6 = document.getElementById("progSu6");
     const p8 = document.getElementById("progSu8");
     const pb = document.getElementById("progBio");
+    const pt = document.getElementById("progTin");
     if (p6) p6.textContent = `${s.su6.mastered}/${s.su6.total} câu`;
     if (p8) p8.textContent = `${s.su8.mastered}/${s.su8.total} câu`;
     if (pb) pb.textContent = `${s.bio.mastered}/${s.bio.total} câu`;
+    if (pt) pt.textContent = `${s.tin.mastered}/${s.tin.total} câu`;
   }
 
   function switchView(nextView, subTarget) {
-    if (!["home", "su6", "su8", "sinh"].includes(nextView)) nextView = "home";
+    if (!["home", "su6", "su8", "sinh", "tin"].includes(nextView)) nextView = "home";
     state.view = nextView;
     try {
       localStorage.setItem(VIEW_KEY, nextView);
@@ -110,6 +121,7 @@
       elStage.hidden = true;
       postTo(frameSu, { type: "portal:pingStats" });
       postTo(frameBio, { type: "portal:pingStats" });
+      postTo(frameTin, { type: "portal:pingStats" });
       readLocalStatsFallback();
       return;
     }
@@ -121,6 +133,7 @@
 
     if (nextView === "su6" || nextView === "su8") {
       frameBio.hidden = true;
+      frameTin.hidden = true;
       frameSu.hidden = false;
       const lesson = nextView === "su8" ? "bai8" : "bai6";
       const cmd = { type: "portal:suNavigate", lesson, tab: subTarget || null };
@@ -128,10 +141,18 @@
       else state.pendingSuCmd = cmd;
     } else if (nextView === "sinh") {
       frameSu.hidden = true;
+      frameTin.hidden = true;
       frameBio.hidden = false;
       const cmd = { type: "portal:bioNavigate", target: subTarget || null };
       if (state.frameReady.bio) postTo(frameBio, cmd);
       else state.pendingBioCmd = cmd;
+    } else if (nextView === "tin") {
+      frameSu.hidden = true;
+      frameBio.hidden = true;
+      frameTin.hidden = false;
+      const cmd = { type: "portal:tinNavigate", target: subTarget || null };
+      if (state.frameReady.tin) postTo(frameTin, cmd);
+      else state.pendingTinCmd = cmd;
     }
   }
 
@@ -153,12 +174,22 @@
         postTo(frameBio, state.pendingBioCmd);
         state.pendingBioCmd = null;
       }
+    } else if (d.type === "tin:ready") {
+      state.frameReady.tin = true;
+      postTo(frameTin, { type: "portal:theme", theme: state.theme });
+      if (state.pendingTinCmd) {
+        postTo(frameTin, state.pendingTinCmd);
+        state.pendingTinCmd = null;
+      }
     } else if (d.type === "su:stats") {
       if (d.su6) state.stats.su6 = d.su6;
       if (d.su8) state.stats.su8 = d.su8;
       renderStats();
     } else if (d.type === "bio:stats") {
       if (d.bio) state.stats.bio = d.bio;
+      renderStats();
+    } else if (d.type === "tin:stats") {
+      if (d.tin) state.stats.tin = d.tin;
       renderStats();
     }
   });
@@ -179,7 +210,7 @@
     applyTheme();
   });
 
-  // Initial route via URL hash (#home, #su6, #su8, #sinh, #morgan)
+  // Initial route via URL hash (#home, #su6, #su8, #sinh, #morgan, #tin)
   const hash = (window.location.hash || "").replace("#", "").trim().toLowerCase();
   applyTheme();
   readLocalStatsFallback();
@@ -187,5 +218,6 @@
   else if (hash === "su8") switchView("su8");
   else if (hash === "sinh") switchView("sinh");
   else if (hash === "morgan") switchView("sinh", "morgan");
+  else if (hash === "tin") switchView("tin");
   else switchView("home");
 })();

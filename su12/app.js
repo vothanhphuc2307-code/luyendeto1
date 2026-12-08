@@ -7,7 +7,7 @@
 
   const LESSONS = {
     bai6: { key: 'bai6', storage: 'su12_bai6_kntt_v1', db: window.SU12_B6, hasVideo: true, hasPdf: true, brandTitle: 'Bài 6 • Cách Mạng Tháng Tám 1945' },
-    bai8: { key: 'bai8', storage: 'su12_bai8_kntt_v1', db: window.SU12_B8, hasVideo: false, hasPdf: false, brandTitle: 'Bài 8 • Kháng Chiến Chống Mỹ (1954–1975)' },
+    bai8: { key: 'bai8', storage: 'su12_bai8_kntt_v1', db: window.SU12_B8, hasVideo: true, hasPdf: false, brandTitle: 'Bài 8 • Kháng Chiến Chống Mỹ (1954–1975)' },
   };
   let activeLessonKey = (function () {
     const hash = (window.location.hash || '').replace('#', '').trim();
@@ -676,7 +676,7 @@
             <h1 class="hero-title">${esc(DB.meta.lesson_title)}</h1>
             <p class="hero-desc">Trọn bộ ôn kiểm tra 15 phút chuẩn form Bộ GD&amp;ĐT (12 Trắc nghiệm + 2 Đúng/Sai). Làm đề bấm giờ thực chiến, luyện kho ${ALL_ITEMS.length} câu giải thích siêu kỹ, lật Flashcard &amp; cày game mốc thời gian!</p>
             <div class="hero-cta-row">
-              ${LESSONS[activeLessonKey].hasVideo ? `<button class="hero-btn-white" id="heroQuickVideo" type="button">🎬 Xem Video Mô Phỏng (EZ Sử)</button>` : ''}
+              ${LESSONS[activeLessonKey].hasVideo ? `<button class="hero-btn-white" id="heroQuickVideo" type="button">${activeLessonKey === 'bai8' ? '🎬 Xem Video 3D Hoạt Hình (EZ Sử)' : '🎬 Xem Video Mô Phỏng (EZ Sử)'}</button>` : ''}
               <button class="${LESSONS[activeLessonKey].hasVideo ? 'hero-btn-ghost' : 'hero-btn-white'}" id="heroQuickExam" type="button">⚡ Làm ngay Đề 01 (15p)</button>
               <button class="hero-btn-ghost" id="heroQuickTheory" type="button">📖 10 Bẫy Kinh Điển</button>
               ${wrongCount > 0 ? `<button class="hero-btn-ghost" id="heroDrillWrong" type="button">❌ Xử lại ${wrongCount} câu sai</button>` : ''}
@@ -1668,14 +1668,38 @@
   }
 
   // =========================================================================
-  // RENDER: TAB VIDEO — EZ SỬ DOCUMENTARY CINEMA PLAYER
+  // RENDER: TAB VIDEO — EZ SỬ DOCUMENTARY / 3D CARTOON CINEMA PLAYER
   // =========================================================================
-  function renderVideoTab() {
-    const vInfo = window.SU12_B6_VIDEO || {
+  function getActiveVideoInfo() {
+    if (activeLessonKey === 'bai8') {
+      const base = window.SU12_B8_VIDEO || {
+        file: 'Video_3D_Hoat_Hinh_EZ_Su_Bai_8_Khang_Chien_Chong_My_1954_1975.mp4',
+        duration: 0,
+        resolution: 'HD 720p • 30fps • 3D',
+        chapters: [],
+      };
+      return {
+        ...base,
+        title: '🎞️ Phim Tư Liệu Lịch Sử × Bản Đồ Chiến Dịch — Bài 8 (1954–1975)',
+        subtitle: '23 ảnh tư liệu lịch sử thật • Bản đồ chiến dịch 2D (có Hoàng Sa & Trường Sa) • 100% giọng nam chuẩn studio • 12 chương trọng tâm ôn thi TN THPT!',
+        resBadge: base.resolution || 'HD 720p • 30fps • Tư Liệu',
+      };
+    }
+    const base = window.SU12_B6_VIDEO || {
       file: 'Video_Mo_Phong_EZ_Su_Bai_6_Cach_Mang_Thang_Tam_1945.mp4',
       duration: 0,
       chapters: [],
     };
+    return {
+      ...base,
+      title: '🎬 Video Mô Phỏng Thực Tế — Phong Cách EZ Sử',
+      subtitle: 'Tư liệu ảnh lịch sử 1945 chân thật • Bản đồ Việt Nam 15 ngày động • Giọng đọc truyền cảm • Nhạc giao hưởng & Phụ đề đánh dấu từ khóa vàng.',
+      resBadge: 'HD 720p',
+    };
+  }
+
+  function renderVideoTab() {
+    const vInfo = getActiveVideoInfo();
     const chapsHtml = vInfo.chapters
       .map(
         (ch, idx) => `
@@ -1694,8 +1718,8 @@
       <div class="container">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">🎬 Video Mô Phỏng Thực Tế — Phong Cách EZ Sử</h2>
-            <p class="section-sub">Tư liệu ảnh lịch sử 1945 chân thật • Bản đồ Việt Nam 15 ngày động • Giọng đọc truyền cảm • Nhạc giao hưởng &amp; Phụ đề đánh dấu từ khóa vàng.</p>
+            <h2 class="section-title">${esc(vInfo.title)}</h2>
+            <p class="section-sub">${esc(vInfo.subtitle)}</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn btn-sm" href="${esc(vInfo.file)}" download>⬇ Tải video MP4</a>
@@ -1710,7 +1734,7 @@
             </video>
             <div class="video-bar">
               <div>
-                <span class="badge badge-gold">HD 720p • ${formatTime(vInfo.duration)}</span>
+                <span class="badge badge-gold">${esc(vInfo.resBadge)} • ${formatTime(vInfo.duration)}</span>
                 <span style="font-size:13px;color:#d6d3d1;margin-left:8px;">Mẹo: xem 1 lần ở 1.0x rồi xem lướt lại ở 1.25x trước khi ngủ!</span>
               </div>
               <div class="speed-group">
@@ -1766,9 +1790,9 @@
     // Video Tab Events
     if (ui.tab === 'video') {
       const vid = main.querySelector('#ezVideoPlayer');
-      const vInfo = window.SU12_B6_VIDEO || { chapters: [] };
+      const vInfo = getActiveVideoInfo();
       const goEx = main.querySelector('#videoGoExamBtn');
-      if (goEx) goEx.addEventListener('click', () => startCuratedExam('de-01'));
+      if (goEx) goEx.addEventListener('click', () => startCuratedExam(DB.exams[0].id));
       main.querySelectorAll('[data-vid-seek]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (!vid) return;
