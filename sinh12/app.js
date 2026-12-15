@@ -14,12 +14,37 @@
   }
 
   const PDF_DB = window.BIO12_CK1_PDF || { categories: [], mc: [], tf: [], sa: [], essays: [], exams: [] };
+  const EXP_MM = window.BIO12_EXPLAIN_MM || {};
+  const EXP_PDF = window.BIO12_EXPLAIN_PDF || {};
+  const EXP_MC = { ...(EXP_MM.mc || {}), ...(EXP_PDF.mc || {}) };
+  const EXP_TF = { ...(EXP_MM.tf || {}), ...(EXP_PDF.tf || {}) };
+  const EXP_SA = { ...(EXP_MM.sa || {}), ...(EXP_PDF.sa || {}) };
+
   const DB = {
     ...RAW_DB,
     categories: [...RAW_DB.categories, ...(PDF_DB.categories || [])],
-    mc: [...RAW_DB.mc.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.mc || [])],
-    tf: [...RAW_DB.tf.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.tf || [])],
-    sa: [...RAW_DB.sa.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.sa || [])],
+    mc: [...RAW_DB.mc.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.mc || [])].map((q) => ({
+      ...q,
+      ...(EXP_MC[q.id] || {}),
+    })),
+    tf: [...RAW_DB.tf.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.tf || [])].map((q) => {
+      const expQ = EXP_TF[q.id] || {};
+      return {
+        ...q,
+        statements: (q.statements || []).map((st) => {
+          const es = expQ[st.key] || {};
+          return {
+            ...st,
+            deepExplanation: es.explanation || st.explanation,
+            trapNote: es.trapNote || "",
+          };
+        }),
+      };
+    }),
+    sa: [...RAW_DB.sa.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.sa || [])].map((q) => ({
+      ...q,
+      ...(EXP_SA[q.id] || {}),
+    })),
     essays: [...(PDF_DB.essays || [])],
     exams: [...(PDF_DB.exams || []), ...RAW_DB.exams],
   };
@@ -178,9 +203,132 @@
 
   function fmtBio(s) {
     return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\n/g, "<br/>")
       .replace(/\b([XIZ])\^([A-Za-z]+)/g, "$1<sup>$2</sup>")
       .replace(/\bF([12a])\b/g, "F<sub>$1</sub>");
+  }
+
+  function renderMcExplanation(q, picked, order) {
+    const ord = Array.isArray(order) && order.length === 4 ? order : [0, 1, 2, 3];
+    const letterOf = (origIdx) => {
+      const pos = ord.indexOf(origIdx);
+      return OPT_LETTERS[pos >= 0 ? pos : origIdx];
+    };
+    const answered = picked !== undefined && picked !== null;
+    const ok = answered && picked === q.answer;
+    const ansLetter = letterOf(q.answer);
+
+    const headText = !answered
+      ? `⚠️ Bạn bỏ trống câu này — Đáp án đúng là ${ansLetter}`
+      : ok
+      ? `✨ Chuẩn xác! Đáp án đúng là ${ansLetter}`
+      : `❌ Chưa đúng rồi! Bạn chọn ${letterOf(picked)} — Đáp án đúng là ${ansLetter}`;
+
+    const wrongDiagHtml =
+      answered && !ok
+        ? `<div class="exp-wrong-diag">
+             <div class="exp-wrong-title">🔍 Vì sao bạn chọn ${letterOf(picked)} (“${fmtBio(q.options[picked])}”) lại sai?</div>
+             <div>${fmtBio((q.wrongReasons && q.wrongReasons[picked]) || "Phương án này không khớp với dữ kiện hoặc công thức chuẩn của bài toán.")}</div>
+           </div>`
+        : "";
+
+    const conceptHtml = q.concept
+      ? `<div class="exp-concept">
+           <div class="exp-concept-title">📌 Kiến thức gốc cần nhớ (dễ hiểu nhất)</div>
+           <div>${fmtBio(q.concept)}</div>
+         </div>`
+      : "";
+
+    const stepsHtml =
+      Array.isArray(q.steps) && q.steps.length
+        ? `<div class="exp-steps">
+             <div class="exp-steps-title">📝 Giải chi tiết từng bước:</div>
+             <ol class="exp-steps-list">
+               ${q.steps.map((st) => `<li>${fmtBio(st)}</li>`).join("")}
+             </ol>
+           </div>`
+        : `<div class="exp-steps"><div>${fmtBio(q.explanation)}</div></div>`;
+
+    const otherWrongIndices = ord.filter((origIdx) => origIdx !== q.answer && (ok || !answered || origIdx !== picked));
+    const othersHtml =
+      q.wrongReasons && otherWrongIndices.length
+        ? `<details class="exp-others">
+             <summary>🔎 Xem vì sao ${otherWrongIndices.length === 3 ? "cả 3 phương án sai" : "các phương án còn lại"} cũng sai (${otherWrongIndices.map((idx) => letterOf(idx)).join(", ")})</summary>
+             <div class="exp-others-list">
+               ${otherWrongIndices
+                 .map(
+                   (origIdx) => `
+                   <div class="exp-other-row">
+                     <span class="exp-other-key">${letterOf(origIdx)}</span>
+                     <div>
+                       <div class="exp-other-opt">${fmtBio(q.options[origIdx])}</div>
+                       <div class="exp-other-why">${fmtBio(q.wrongReasons[origIdx] || "")}</div>
+                     </div>
+                   </div>`
+                 )
+                 .join("")}
+             </div>
+           </details>`
+        : "";
+
+    return `
+      <div class="exp-box ${ok ? "" : "is-wrong"}">
+        <div class="exp-head">${headText}</div>
+        ${wrongDiagHtml}
+        ${conceptHtml}
+        ${stepsHtml}
+        ${othersHtml}
+        ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
+      </div>`;
+  }
+
+  function renderSaExplanation(q, ok, userVal) {
+    const hasVal = userVal !== undefined && String(userVal).trim() !== "" && userVal !== "(Bỏ trống)";
+    const headText = ok
+      ? `✨ Tuyệt vời! Đáp án chuẩn là ${esc(q.answer)} ${esc(q.unit || "")}`.trim()
+      : `❌ Chưa đúng! ${hasVal ? `Bạn nhập “${esc(userVal)}” — ` : ""}Đáp án đúng là ${esc(q.answer)} ${esc(q.unit || "")}`.trim();
+
+    const conceptHtml = q.concept
+      ? `<div class="exp-concept">
+           <div class="exp-concept-title">📌 Kiến thức gốc &amp; công thức nền</div>
+           <div>${fmtBio(q.concept)}</div>
+         </div>`
+      : "";
+
+    const stepsHtml =
+      Array.isArray(q.steps) && q.steps.length
+        ? `<div class="exp-steps">
+             <div class="exp-steps-title">📝 Giải chi tiết từng bước:</div>
+             <ol class="exp-steps-list">
+               ${q.steps.map((st) => `<li>${fmtBio(st)}</li>`).join("")}
+             </ol>
+           </div>`
+        : `<div class="exp-steps"><div>${fmtBio(q.explanation)}</div></div>`;
+
+    const mistakeHtml = q.commonMistakes
+      ? `<div class="exp-wrong-diag">
+           <div class="exp-wrong-title">⚠️ Lỗi học sinh hay tính nhầm ở dạng này:</div>
+           <div>${fmtBio(q.commonMistakes)}</div>
+         </div>`
+      : "";
+
+    return `
+      <div class="exp-box ${ok ? "" : "is-wrong"}">
+        <div class="exp-head">${headText}</div>
+        ${conceptHtml}
+        ${stepsHtml}
+        ${mistakeHtml}
+        ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
+      </div>`;
+  }
+
+  function renderTfStatementExp(st, userVal, ok) {
+    const trapHtml =
+      !ok && userVal !== undefined && st.trapNote
+        ? `<div class="tf-trap-note"><strong>🔍 Vì sao chọn ${userVal ? "ĐÚNG" : "SAI"} bị dính bẫy?</strong> ${fmtBio(st.trapNote)}</div>`
+        : "";
+    return `${trapHtml}<div>${fmtBio(st.deepExplanation || st.explanation)}</div>`;
   }
 
   function renderQuestionFigure(q) {
@@ -1612,10 +1760,7 @@
                     })
                     .join("")}
                 </div>
-                <div class="exp-box ${ok ? "" : "is-wrong"}">
-                  <strong>Giải thích:</strong> ${fmtBio(q.explanation)}
-                  ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
-                </div>
+                ${renderMcExplanation(q, picked, order)}
               </div>`;
           })
           .join("")}
@@ -1647,7 +1792,7 @@
                               Đáp án: ${st.answer ? "ĐÚNG" : "SAI"} ${u === undefined ? "(Bỏ trống)" : ok ? "✓" : "✗"}
                             </span>
                           </div>
-                          <div class="tf-row-exp">${fmtBio(st.explanation)}</div>
+                          <div class="tf-row-exp">${renderTfStatementExp(st, u, ok)}</div>
                         </div>`;
                     })
                     .join("")}
@@ -1674,10 +1819,7 @@
                   <span>Bạn nhập: <strong style="color:${ok ? "var(--success)" : "var(--danger)"}">${esc(userVal)}</strong></span>
                   <span>Đáp án chuẩn: <strong style="color:var(--primary)">${esc(q.answer)} ${esc(q.unit)}</strong></span>
                 </div>
-                <div class="exp-box ${ok ? "" : "is-wrong"}">
-                  <strong>Lời giải nhanh:</strong> ${fmtBio(q.explanation)}
-                  ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
-                </div>
+                ${renderSaExplanation(q, ok, userVal)}
               </div>`;
           })
           .join("")}
@@ -1813,7 +1955,10 @@
               ${q.testcross ? '<span class="badge badge-peach">🧪 Lai phân tích</span>' : ""}
               ${q.trap ? '<span class="badge badge-danger">⚠ Hay bẫy</span>' : ""}
             </div>
-            <span class="badge badge-neutral">${esc(q.level)}</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="badge badge-neutral">${esc(q.level)}</span>
+              ${answered ? `<button type="button" class="btn btn-sm" data-pmc-retry="${it.id}">↺ Làm lại câu này</button>` : ""}
+            </div>
           </div>
           <p class="q-stem">${fmtBio(q.question)}</p>
           ${renderQuestionFigure(q)}
@@ -1833,14 +1978,7 @@
               })
               .join("")}
           </div>
-          ${
-            answered
-              ? `<div class="exp-box ${ok ? "" : "is-wrong"}">
-                   <strong>${ok ? "✨ Chuẩn xác!" : "❌ Chưa đúng rồi!"}</strong> ${fmtBio(q.explanation)}
-                   ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
-                 </div>`
-              : ""
-          }
+          ${answered ? renderMcExplanation(q, picked, [0, 1, 2, 3]) : ""}
         </div>`;
     }
 
@@ -1899,7 +2037,7 @@
                         }" ${submitted ? "disabled" : ""} data-ptf="${it.id}" data-key="${st.key}" data-val="false">Sai</button>
                       </div>
                     </div>
-                    ${submitted ? `<div class="tf-row-exp">${fmtBio(st.explanation)}</div>` : ""}
+                    ${submitted ? `<div class="tf-row-exp">${renderTfStatementExp(st, v, ok)}</div>` : ""}
                   </div>`;
               })
               .join("")}
@@ -1932,15 +2070,7 @@
               : `<button type="button" class="btn btn-sm" data-psa-retry="${it.id}">Nhập lại</button>`
           }
         </div>
-        ${
-          submitted
-            ? `<div class="exp-box ${ok ? "" : "is-wrong"}">
-                 <strong>${ok ? "✨ Tuyệt vời! Đúng rồi!" : `❌ Đáp án đúng là ${esc(q.answer)} ${esc(q.unit)}!`}</strong><br/>
-                 ${fmtBio(q.explanation)}
-                 ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
-               </div>`
-            : ""
-        }
+        ${submitted ? renderSaExplanation(q, ok, val) : ""}
       </div>`;
   }
 
@@ -2590,6 +2720,12 @@
         state.practice.answers[id] = val;
         if (state.practice.onlyWrong) state.practice.pinnedWrong[id] = true;
         markProgress(id, val === MC_MAP[id].answer);
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pmc-retry]").forEach((b) => {
+      b.addEventListener("click", () => {
+        delete state.practice.answers[b.dataset.pmcRetry];
         render();
       });
     });
