@@ -210,7 +210,7 @@
     applyTheme();
   });
 
-  // Initial route via URL hash (#home, #su6, #su8, #sinh, #morgan, #tin)
+  // Initial route via URL hash (#home, #su6, #su8, #sinh, #morgan, #tin) or saved view
   const hash = (window.location.hash || "").replace("#", "").trim().toLowerCase();
   applyTheme();
   readLocalStatsFallback();
@@ -219,5 +219,19 @@
   else if (hash === "sinh") switchView("sinh");
   else if (hash === "morgan") switchView("sinh", "morgan");
   else if (hash === "tin") switchView("tin");
-  else switchView("home");
+  else if (hash === "home") switchView("home");
+  else {
+    let savedView = null;
+    try {
+      const v = localStorage.getItem(VIEW_KEY);
+      if (["home", "su6", "su8", "sinh", "tin"].includes(v)) savedView = v;
+      if (!savedView) {
+        const bioAuto = JSON.parse(localStorage.getItem("bio12_autosave_v1") || "null");
+        if (bioAuto && (bioAuto.activeSession === "pdfdrill" || bioAuto.activeSession === "exam")) {
+          savedView = "sinh";
+        }
+      }
+    } catch {}
+    switchView(savedView || "home");
+  }
 })();

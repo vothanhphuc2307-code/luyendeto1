@@ -33,32 +33,36 @@
           </span>
         </button>
 
-        <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
-          <button class="nav-tab active" data-tab="lab" type="button">
-            <span>🧪 Phòng Lai Cute</span>
-          </button>
-          <button class="nav-tab" data-tab="exam" type="button">
-            <span>⚡ Luyện đề CK1 <em class="nav-count" id="navCountExam">7</em></span>
-          </button>
-          <button class="nav-tab" data-tab="pdfdrill" type="button">
-            <span>📄 Luyện PDF <em class="nav-count" id="navCountPdf">121</em></span>
-          </button>
-          <button class="nav-tab" data-tab="practice" type="button">
-            <span>🎯 Luyện tập <em class="nav-count" id="navCountPractice">307</em></span>
-          </button>
-          <button class="nav-tab" data-tab="essay" type="button">
-            <span>✍️ Tự luận <em class="nav-count" id="navCountEssay">6</em></span>
-          </button>
-          <button class="nav-tab" data-tab="games" type="button">
-            <span>🃏 Flashcard &amp; Game</span>
-          </button>
-          <button class="nav-tab" data-tab="theory" type="button">
-            <span>📖 Công thức &amp; Bẫy</span>
-          </button>
-        </nav>
+        <div class="main-nav-wrap" id="mainNavWrap">
+          <button class="nav-scroll-btn" id="navScrollLeft" type="button" aria-label="Cuộn thanh điều hướng sang trái" hidden>‹</button>
+          <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
+            <button class="nav-tab active" data-tab="lab" type="button">
+              <span>🧪 Phòng Lai Cute</span>
+            </button>
+            <button class="nav-tab" data-tab="exam" type="button">
+              <span>⚡ Luyện đề CK1 <em class="nav-count" id="navCountExam">7</em></span>
+            </button>
+            <button class="nav-tab" data-tab="pdfdrill" type="button">
+              <span>📄 Luyện PDF <em class="nav-count" id="navCountPdf">121</em></span>
+            </button>
+            <button class="nav-tab" data-tab="practice" type="button">
+              <span>🎯 Luyện tập <em class="nav-count" id="navCountPractice">307</em></span>
+            </button>
+            <button class="nav-tab" data-tab="essay" type="button">
+              <span>✍️ Tự luận <em class="nav-count" id="navCountEssay">6</em></span>
+            </button>
+            <button class="nav-tab" data-tab="games" type="button">
+              <span>🃏 Flashcard &amp; Game</span>
+            </button>
+            <button class="nav-tab" data-tab="theory" type="button">
+              <span>📖 Công thức &amp; Bẫy</span>
+            </button>
+          </nav>
+          <button class="nav-scroll-btn" id="navScrollRight" type="button" aria-label="Cuộn thanh điều hướng sang phải" hidden>›</button>
+        </div>
 
         <div class="topbar-actions">
-          <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener" title="Mở file PDF Giải chi tiết Đề cương Sinh 12 Cuối HK1 (72 trang bám sát SGK KNTT)">
+          <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener" title="Mở file PDF Giải chi tiết Đề cương Sinh 12 Cuối HK1 (87 trang bám sát SGK KNTT + 12 hình vẽ)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
             <span>PDF Giải chi tiết</span>
           </a>

@@ -146,15 +146,18 @@
   function loadAutoSave() {
     try {
       const raw = localStorage.getItem(AUTOSAVE_KEY);
-      if (!raw) return { exam: null, pdfDrill: null, essayDrafts: {} };
+      if (!raw) return { exam: null, pdfDrill: null, essayDrafts: {}, lastTab: null, activeSession: null, practice: null };
       const d = JSON.parse(raw);
       return {
         exam: d && d.exam ? d.exam : null,
         pdfDrill: d && d.pdfDrill ? d.pdfDrill : null,
         essayDrafts: d && d.essayDrafts && typeof d.essayDrafts === "object" ? d.essayDrafts : {},
+        lastTab: d && typeof d.lastTab === "string" ? d.lastTab : null,
+        activeSession: d && (d.activeSession === "pdfdrill" || d.activeSession === "exam") ? d.activeSession : null,
+        practice: d && d.practice && typeof d.practice === "object" ? d.practice : null,
       };
     } catch {
-      return { exam: null, pdfDrill: null, essayDrafts: {} };
+      return { exam: null, pdfDrill: null, essayDrafts: {}, lastTab: null, activeSession: null, practice: null };
     }
   }
 
@@ -164,9 +167,56 @@
     } catch {}
   }
 
-  function saveExamDraft() {
+  function saveNavState(tab) {
+    const cur = loadAutoSave();
+    cur.lastTab = tab;
+    if (tab !== "exam" && tab !== "pdfdrill") {
+      cur.activeSession = null;
+    }
+    writeAutoSave(cur);
+  }
+
+  function setAutoSaveActiveSession(sess) {
+    const cur = loadAutoSave();
+    cur.activeSession = sess;
+    writeAutoSave(cur);
+  }
+
+  function savePracticeDraft() {
+    const p = state.practice;
+    const cur = loadAutoSave();
+    cur.practice = {
+      source: p.source,
+      cat: p.cat,
+      type: p.type,
+      mode: p.mode,
+      idx: p.idx,
+      answers: p.answers,
+      tfSubmitted: p.tfSubmitted,
+      saInputs: p.saInputs,
+      saSubmitted: p.saSubmitted,
+      savedAt: Date.now(),
+    };
+    writeAutoSave(cur);
+  }
+
+  function restoreScrollTarget(anchorId, scrollY) {
+    requestAnimationFrame(() => {
+      if (anchorId) {
+        const el = document.getElementById(anchorId);
+        if (el) {
+          el.scrollIntoView({ behavior: "auto", block: "start" });
+          return;
+        }
+      }
+      if (Number(scrollY) > 0) window.scrollTo(0, Number(scrollY));
+    });
+  }
+
+  function saveExamDraft(anchorId) {
     const ex = state.exam;
     if (ex.phase !== "taking" || !ex.current) return;
+    if (anchorId) ex.lastAnchorId = anchorId;
     const now = Date.now();
     const cur = loadAutoSave();
     cur.exam = {
@@ -176,8 +226,12 @@
       saAns: ex.saAns,
       essayAns: ex.essayAns,
       remainSec: ex.remainSec,
+      lastAnchorId: ex.lastAnchorId || null,
+      scrollY: Math.round(window.scrollY || 0),
       savedAt: now,
     };
+    cur.activeSession = "exam";
+    cur.lastTab = "exam";
     writeAutoSave(cur);
     lastExamSavedClock = fmtSavedClock(now);
     const badge = document.getElementById("examAutoSaveBadge");
@@ -187,14 +241,17 @@
   function clearExamDraft() {
     const cur = loadAutoSave();
     cur.exam = null;
+    if (cur.activeSession === "exam") cur.activeSession = null;
     writeAutoSave(cur);
     lastExamSavedClock = "";
   }
 
-  function resumeExamDraft() {
+  function resumeExamDraft(opts) {
+    const o = opts || {};
     const saved = loadAutoSave().exam;
-    if (!saved || !saved.spec) return;
+    if (!saved || !saved.spec) return false;
     stopExamTimer();
+    state.tab = "exam";
     state.exam.current = saved.spec;
     state.exam.phase = "taking";
     state.exam.mcAns = saved.mcAns || {};
@@ -203,17 +260,30 @@
     state.exam.essayAns = saved.essayAns || {};
     state.exam.remainSec = Math.max(10, Number(saved.remainSec) || saved.spec.duration_min * 60);
     state.exam.paused = false;
+    state.exam.lastAnchorId = saved.lastAnchorId || null;
     state.exam.reviewFilter = "all";
     state.exam.lastResult = null;
     lastExamSavedClock = fmtSavedClock(saved.savedAt);
+    const cur = loadAutoSave();
+    cur.activeSession = "exam";
+    cur.lastTab = "exam";
+    writeAutoSave(cur);
     startExamTimer();
-    render();
-    toast("💾 Đã khôi phục đề thi thử đang làm dở!");
+    if (!o.skipRender) {
+      syncNav();
+      render();
+      restoreScrollTarget(saved.lastAnchorId, saved.scrollY);
+      if (!o.silent) {
+        toast(o.auto ? "💾 Đã tự động khôi phục đề thi thử đang làm dở!" : "💾 Đã khôi phục đề thi thử đang làm dở!");
+      }
+    }
+    return true;
   }
 
-  function savePdfDrillDraft() {
+  function savePdfDrillDraft(anchorId) {
     const pd = state.pdfDrill;
     if (pd.phase !== "taking" || !pd.items || !pd.items.length) return;
+    if (anchorId) pd.lastAnchorId = anchorId;
     const now = Date.now();
     const cur = loadAutoSave();
     cur.pdfDrill = {
@@ -231,8 +301,12 @@
       saAns: pd.saAns,
       remainSec: pd.remainSec,
       elapsedSec: pd.elapsedSec,
+      lastAnchorId: pd.lastAnchorId || null,
+      scrollY: Math.round(window.scrollY || 0),
       savedAt: now,
     };
+    cur.activeSession = "pdfdrill";
+    cur.lastTab = "pdfdrill";
     writeAutoSave(cur);
     lastPdfSavedClock = fmtSavedClock(now);
     const badge = document.getElementById("pdfAutoSaveBadge");
@@ -242,21 +316,24 @@
   function clearPdfDrillDraft() {
     const cur = loadAutoSave();
     cur.pdfDrill = null;
+    if (cur.activeSession === "pdfdrill") cur.activeSession = null;
     writeAutoSave(cur);
     lastPdfSavedClock = "";
   }
 
-  function resumePdfDrillDraft() {
+  function resumePdfDrillDraft(opts) {
+    const o = opts || {};
     const saved = loadAutoSave().pdfDrill;
-    if (!saved || !Array.isArray(saved.itemIds) || !saved.itemIds.length) return;
+    if (!saved || !Array.isArray(saved.itemIds) || !saved.itemIds.length) return false;
     const itemMap = Object.fromEntries(PDF_ITEMS.map((x) => [x.id, x]));
     const items = saved.itemIds.map((id) => itemMap[id]).filter(Boolean);
     if (!items.length) {
       clearPdfDrillDraft();
-      return;
+      return false;
     }
     stopPdfDrillTimer();
     const pd = state.pdfDrill;
+    state.tab = "pdfdrill";
     pd.phase = "taking";
     pd.scope = saved.scope || "all";
     pd.cat = saved.cat || "all";
@@ -272,13 +349,30 @@
     pd.saAns = saved.saAns || {};
     pd.remainSec = Number(saved.remainSec) || 0;
     pd.elapsedSec = Number(saved.elapsedSec) || 0;
+    pd.lastAnchorId = saved.lastAnchorId || null;
     pd.paused = false;
     pd.reviewFilter = "all";
     pd.lastResult = null;
     lastPdfSavedClock = fmtSavedClock(saved.savedAt);
+    const cur = loadAutoSave();
+    cur.activeSession = "pdfdrill";
+    cur.lastTab = "pdfdrill";
+    writeAutoSave(cur);
     startPdfDrillTimer();
-    render();
-    toast("💾 Đã khôi phục bài Luyện Đề cương PDF đang làm dở!");
+    if (!o.skipRender) {
+      syncNav();
+      render();
+      restoreScrollTarget(saved.lastAnchorId, saved.scrollY);
+      if (!o.silent) {
+        const doneCnt = countPdfDrillDone();
+        toast(
+          o.auto
+            ? `💾 Đã tự động khôi phục bài Luyện PDF (${doneCnt}/${items.length} câu)!`
+            : `💾 Đã khôi phục bài Luyện PDF (${doneCnt}/${items.length} câu)!`
+        );
+      }
+    }
+    return true;
   }
 
   function saveEssayDrafts() {
@@ -341,6 +435,7 @@
       saAns: {},
       essayAns: {},
       remainSec: 20 * 60,
+      lastAnchorId: null,
       paused: false,
       shuffle: false,
       reviewFilter: "all",
@@ -363,6 +458,7 @@
       saAns: {},
       remainSec: 0,
       elapsedSec: 0,
+      lastAnchorId: null,
       paused: false,
       timerId: null,
       reviewFilter: "all",
@@ -981,18 +1077,105 @@
   // =========================================================================
   // Navigation & Top-level Render
   // =========================================================================
+  function syncStickyOffsets() {
+    const topbar = document.querySelector(".topbar");
+    const stickyBar = document.querySelector(".exam-sticky-bar");
+    const topH = topbar ? Math.ceil(topbar.getBoundingClientRect().height) : 64;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--topbar-h", `${topH}px`);
+    const offset = stickyBar ? topH + Math.ceil(stickyBar.getBoundingClientRect().height) + 16 : topH + 16;
+    rootStyle.setProperty("--sticky-offset", `${offset}px`);
+  }
+
+  let navScrollSyncFn = null;
+  function setupMainNavScroll() {
+    const nav = document.getElementById("mainNav");
+    const leftBtn = document.getElementById("navScrollLeft");
+    const rightBtn = document.getElementById("navScrollRight");
+    if (!nav) return;
+
+    const updateBtns = () => {
+      const canScroll = nav.scrollWidth > nav.clientWidth + 4;
+      if (leftBtn) leftBtn.hidden = !canScroll || nav.scrollLeft <= 3;
+      if (rightBtn) rightBtn.hidden = !canScroll || nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 3;
+    };
+    navScrollSyncFn = updateBtns;
+
+    if (leftBtn) {
+      leftBtn.addEventListener("click", () => nav.scrollBy({ left: -220, behavior: "smooth" }));
+    }
+    if (rightBtn) {
+      rightBtn.addEventListener("click", () => nav.scrollBy({ left: 220, behavior: "smooth" }));
+    }
+    nav.addEventListener("scroll", updateBtns, { passive: true });
+    window.addEventListener("resize", () => {
+      updateBtns();
+      syncStickyOffsets();
+    });
+    nav.addEventListener(
+      "wheel",
+      (e) => {
+        if (nav.scrollWidth <= nav.clientWidth) return;
+        const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (delta !== 0) {
+          e.preventDefault();
+          nav.scrollLeft += delta;
+        }
+      },
+      { passive: false }
+    );
+
+    let dragging = false;
+    let dragged = false;
+    let startX = 0;
+    let startLeft = 0;
+    nav.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || nav.scrollWidth <= nav.clientWidth) return;
+      dragging = true;
+      dragged = false;
+      startX = e.clientX;
+      startLeft = nav.scrollLeft;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (!dragged && Math.abs(dx) > 6) {
+        dragged = true;
+        nav.classList.add("is-dragging");
+      }
+      if (dragged) nav.scrollLeft = startLeft - dx;
+    });
+    window.addEventListener("mouseup", () => {
+      if (!dragging) return;
+      dragging = false;
+      nav.classList.remove("is-dragging");
+      if (dragged) {
+        const blockClick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        };
+        nav.addEventListener("click", blockClick, { capture: true, once: true });
+        setTimeout(() => nav.removeEventListener("click", blockClick, true), 50);
+      }
+    });
+    requestAnimationFrame(updateBtns);
+  }
+
   function setTab(nextTab) {
     if (state.tab === "exam" && state.exam.phase === "taking" && nextTab !== "exam") {
       openModal(
-        "Đang làm bài thi thử 20 phút",
-        "<p>Bạn đang làm dở đề thi thử. Rời khỏi tab này sẽ <strong>tạm dừng đồng hồ</strong>, bài làm của bạn vẫn được giữ nguyên.</p>",
+        "Đang làm bài thi thử",
+        "<p>Bạn đang làm dở đề thi thử. Rời khỏi tab này sẽ <strong>tự động lưu &amp; tạm dừng đồng hồ</strong> để bạn làm tiếp bất kỳ lúc nào.</p>",
         [
           { label: "Ở lại làm tiếp", cls: "btn-primary" },
           {
             label: "Tạm dừng & chuyển tab",
             onClick: () => {
               state.exam.paused = true;
+              saveExamDraft();
+              setAutoSaveActiveSession(null);
               state.tab = nextTab;
+              saveNavState(nextTab);
               syncNav();
               render();
               window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1005,14 +1188,17 @@
     if (state.tab === "pdfdrill" && state.pdfDrill.phase === "taking" && nextTab !== "pdfdrill") {
       openModal(
         "Đang luyện Đề cương PDF",
-        "<p>Bạn đang làm dở bài luyện Đề cương PDF. Rời khỏi tab này sẽ <strong>tạm dừng đồng hồ</strong>, bài làm của bạn vẫn được giữ nguyên.</p>",
+        "<p>Bạn đang làm dở bài luyện Đề cương PDF. Rời khỏi tab này sẽ <strong>tự động lưu &amp; tạm dừng đồng hồ</strong> để bạn làm tiếp bất kỳ lúc nào.</p>",
         [
           { label: "Ở lại làm tiếp", cls: "btn-primary" },
           {
             label: "Tạm dừng & chuyển tab",
             onClick: () => {
               state.pdfDrill.paused = true;
+              savePdfDrillDraft();
+              setAutoSaveActiveSession(null);
               state.tab = nextTab;
+              saveNavState(nextTab);
               syncNav();
               render();
               window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1023,14 +1209,18 @@
       return;
     }
     state.tab = nextTab;
+    saveNavState(nextTab);
     syncNav();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function syncNav() {
+    let activeEl = null;
     document.querySelectorAll(".nav-tab").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tab === state.tab);
+      const isAct = b.dataset.tab === state.tab;
+      b.classList.toggle("active", isAct);
+      if (isAct) activeEl = b;
     });
     const excnt = document.getElementById("navCountExam");
     if (excnt) excnt.textContent = String(DB.exams.length);
@@ -1040,6 +1230,12 @@
     if (cnt) cnt.textContent = String(ALL_ITEMS.length);
     const ecnt = document.getElementById("navCountEssay");
     if (ecnt) ecnt.textContent = String((DB.essays || []).length);
+    if (activeEl && activeEl.scrollIntoView) {
+      try {
+        activeEl.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      } catch {}
+    }
+    if (navScrollSyncFn) requestAnimationFrame(navScrollSyncFn);
   }
 
   function render() {
@@ -1052,6 +1248,7 @@
     else if (state.tab === "games") main.innerHTML = renderGamesView();
     else if (state.tab === "theory") main.innerHTML = renderTheoryView();
     bindViewEvents();
+    requestAnimationFrame(syncStickyOffsets);
   }
 
   // =========================================================================
@@ -1683,6 +1880,7 @@
     state.exam.saAns = {};
     state.exam.essayAns = {};
     state.exam.remainSec = spec.duration_min * 60;
+    state.exam.lastAnchorId = null;
     state.exam.paused = false;
     state.exam.reviewFilter = "all";
     state.exam.lastResult = null;
@@ -1735,7 +1933,7 @@
         <div class="exam-sticky-bar">
           <div>
             <strong style="font-size:15.5px">${esc(ex.name)}</strong>
-            <div style="font-size:12.5px;color:var(--text-muted)">Đã làm: <strong>${totalDone}/${totalQ}</strong> câu • Điểm tối đa 10,0</div>
+            <div style="font-size:12.5px;color:var(--text-muted)">Đã làm: <strong id="examDoneCount">${totalDone}/${totalQ}</strong> câu • Điểm tối đa 10,0</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span id="examAutoSaveBadge" class="badge badge-green">${lastExamSavedClock ? `💾 Đã lưu ${lastExamSavedClock}` : "💾 Tự động lưu"}</span>
@@ -1883,49 +2081,57 @@
           </div>
 
           <aside class="card exam-sidebar">
-            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--primary)">Phần I — Trắc nghiệm (${ex.mc_ids.length})</div>
-            <div class="palette-grid">
-              ${ex.mc_ids
-                .map(
-                  (id, i) =>
-                    `<button type="button" class="pal-btn ${state.exam.mcAns[id] !== undefined ? "answered" : ""}" data-scroll="ex-mc-${i}">${i + 1}</button>`
-                )
-                .join("")}
+            <div class="exam-sidebar-head">
+              <strong style="font-size:13.5px;color:var(--primary)">📋 Bảng câu hỏi</strong>
+              <span id="examSidebarDone" class="badge badge-green">${totalDone}/${totalQ}</span>
             </div>
-            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--lavender)">Phần II — Đúng/Sai (${ex.tf_ids.length})</div>
-            <div class="palette-grid" style="grid-template-columns:repeat(2,1fr)">
-              ${ex.tf_ids
-                .map((id, i) => {
-                  const n = Object.keys(state.exam.tfAns[id] || {}).length;
-                  const cls = n === 4 ? "answered" : n > 0 ? "partial" : "";
-                  return `<button type="button" class="pal-btn ${cls}" data-scroll="ex-tf-${i}">Đ/S ${i + 1} (${n}/4)</button>`;
-                })
-                .join("")}
-            </div>
-            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--amber)">Phần III — Trả lời ngắn (${ex.sa_ids.length})</div>
-            <div class="palette-grid">
-              ${ex.sa_ids
-                .map(
-                  (id, i) =>
-                    `<button type="button" class="pal-btn ${String(state.exam.saAns[id] || "").trim() ? "answered" : ""}" data-scroll="ex-sa-${i}">T${i + 1}</button>`
-                )
-                .join("")}
-            </div>
-            ${
-              Array.isArray(ex.essay_ids) && ex.essay_ids.length
-                ? `
-              <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--text-secondary)">Phần IV — Tự luận (${ex.essay_ids.length})</div>
+            <div class="exam-sidebar-body">
+              <div style="font-weight:800;font-size:13px;margin-bottom:7px;color:var(--primary)">Phần I — Trắc nghiệm (${ex.mc_ids.length})</div>
               <div class="palette-grid">
-                ${ex.essay_ids
+                ${ex.mc_ids
                   .map(
                     (id, i) =>
-                      `<button type="button" id="pal-es-${id}" class="pal-btn ${String(state.exam.essayAns[id] || "").trim() ? "answered" : ""}" data-scroll="ex-es-${i}">TL${i + 1}</button>`
+                      `<button type="button" id="ex-mc-pal-${id}" class="pal-btn ${state.exam.mcAns[id] !== undefined ? "answered" : ""}" data-scroll="ex-mc-${i}">${i + 1}</button>`
                   )
                   .join("")}
-              </div>`
-                : ""
-            }
-            <button class="btn btn-soft-danger btn-sm" style="width:100%;margin-top:8px" id="examQuitBtn">Thoát về danh sách đề</button>
+              </div>
+              <div style="font-weight:800;font-size:13px;margin-bottom:7px;color:var(--lavender)">Phần II — Đúng/Sai (${ex.tf_ids.length})</div>
+              <div class="palette-grid" style="grid-template-columns:repeat(2,1fr)">
+                ${ex.tf_ids
+                  .map((id, i) => {
+                    const n = Object.keys(state.exam.tfAns[id] || {}).length;
+                    const cls = n === 4 ? "answered" : n > 0 ? "partial" : "";
+                    return `<button type="button" id="ex-tf-pal-${id}" class="pal-btn ${cls}" data-scroll="ex-tf-${i}">Đ/S ${i + 1} (${n}/4)</button>`;
+                  })
+                  .join("")}
+              </div>
+              <div style="font-weight:800;font-size:13px;margin-bottom:7px;color:var(--amber)">Phần III — Trả lời ngắn (${ex.sa_ids.length})</div>
+              <div class="palette-grid">
+                ${ex.sa_ids
+                  .map(
+                    (id, i) =>
+                      `<button type="button" id="ex-sa-pal-${id}" class="pal-btn ${String(state.exam.saAns[id] || "").trim() ? "answered" : ""}" data-scroll="ex-sa-${i}">T${i + 1}</button>`
+                  )
+                  .join("")}
+              </div>
+              ${
+                Array.isArray(ex.essay_ids) && ex.essay_ids.length
+                  ? `
+                <div style="font-weight:800;font-size:13px;margin-bottom:7px;color:var(--text-secondary)">Phần IV — Tự luận (${ex.essay_ids.length})</div>
+                <div class="palette-grid">
+                  ${ex.essay_ids
+                    .map(
+                      (id, i) =>
+                        `<button type="button" id="pal-es-${id}" class="pal-btn ${String(state.exam.essayAns[id] || "").trim() ? "answered" : ""}" data-scroll="ex-es-${i}">TL${i + 1}</button>`
+                    )
+                    .join("")}
+                </div>`
+                  : ""
+              }
+            </div>
+            <div class="exam-sidebar-foot">
+              <button class="btn btn-soft-danger btn-sm" style="width:100%" id="examQuitBtn">Thoát về danh sách đề</button>
+            </div>
           </aside>
         </div>
       </div>
@@ -2369,6 +2575,7 @@
     pd.durationMin = mins;
     pd.remainSec = mins * 60;
     pd.elapsedSec = 0;
+    pd.lastAnchorId = null;
     pd.paused = false;
     pd.reviewFilter = "all";
     pd.lastResult = null;
@@ -2798,21 +3005,31 @@
           <div class="exam-workspace">
             <div>${questionCardsHtml}</div>
             <aside class="card exam-sidebar">
-              <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--primary)">Danh sách ${pd.items.length} câu hỏi</div>
-              <div class="palette-grid">
-                ${pd.items
-                  .map((it, i) => {
-                    const isAns =
-                      it.type === "mc"
-                        ? pd.mcAns[it.id] !== undefined
-                        : it.type === "tf"
-                        ? Object.keys(pd.tfAns[it.id] || {}).length === 4
-                        : String(pd.saAns[it.id] || "").trim() !== "";
-                    return `<button type="button" id="pd-pal-${it.id}" class="pal-btn ${isAns ? "answered" : ""}" data-scroll="pd-q-${i}">${i + 1}</button>`;
-                  })
-                  .join("")}
+              <div class="exam-sidebar-head">
+                <strong style="font-size:13.5px;color:var(--primary)">Danh sách ${pd.items.length} câu</strong>
+                <span id="pdfSidebarDone" class="badge badge-green">${totalDone}/${pd.items.length}</span>
               </div>
-              <button type="button" class="btn btn-soft-danger btn-sm" style="width:100%;margin-top:8px" id="pdfQuitBtnSide">← Quay lại cài đặt</button>
+              <div class="exam-sidebar-body">
+                <div class="palette-grid ${pd.items.length > 40 ? "palette-compact" : ""}">
+                  ${pd.items
+                    .map((it, i) => {
+                      let cls = "";
+                      if (it.type === "mc") {
+                        if (pd.mcAns[it.id] !== undefined) cls = "answered";
+                      } else if (it.type === "tf") {
+                        const n = Object.keys(pd.tfAns[it.id] || {}).length;
+                        cls = n === 4 ? "answered" : n > 0 ? "partial" : "";
+                      } else if (String(pd.saAns[it.id] || "").trim() !== "") {
+                        cls = "answered";
+                      }
+                      return `<button type="button" id="pd-pal-${it.id}" class="pal-btn ${cls}" data-scroll="pd-q-${i}">${i + 1}</button>`;
+                    })
+                    .join("")}
+                </div>
+              </div>
+              <div class="exam-sidebar-foot">
+                <button type="button" class="btn btn-soft-danger btn-sm" style="width:100%" id="pdfQuitBtnSide">← Lưu tạm &amp; quay lại</button>
+              </div>
             </aside>
           </div>`
         }
@@ -3699,26 +3916,75 @@
         toast("Đã xóa bản nháp đề thi thử.");
       });
     }
+    const updateExamProgressCounters = () => {
+      const ex = state.exam.current;
+      if (!ex) return;
+      const mcDone = ex.mc_ids.filter((id) => state.exam.mcAns[id] !== undefined).length;
+      const tfDone = ex.tf_ids.filter((id) => Object.keys(state.exam.tfAns[id] || {}).length === 4).length;
+      const saDone = ex.sa_ids.filter((id) => String(state.exam.saAns[id] || "").trim() !== "").length;
+      const totalDone = mcDone + tfDone + saDone;
+      const totalQ = ex.mc_ids.length + ex.tf_ids.length + ex.sa_ids.length;
+      const dc = document.getElementById("examDoneCount");
+      if (dc) dc.textContent = `${totalDone}/${totalQ}`;
+      const sd = document.getElementById("examSidebarDone");
+      if (sd) sd.textContent = `${totalDone}/${totalQ}`;
+    };
+
     root.querySelectorAll("[data-ex-mc]").forEach((b) => {
       b.addEventListener("click", () => {
-        state.exam.mcAns[b.dataset.exMc] = Number(b.dataset.val);
-        saveExamDraft();
-        render();
+        const id = b.dataset.exMc;
+        const val = Number(b.dataset.val);
+        state.exam.mcAns[id] = val;
+        const list = b.closest(".options-list");
+        if (list) {
+          list.querySelectorAll(`[data-ex-mc="${id}"]`).forEach((btn) => {
+            btn.classList.toggle("selected", Number(btn.dataset.val) === val);
+          });
+        }
+        const pal = document.getElementById(`ex-mc-pal-${id}`);
+        if (pal) pal.classList.add("answered");
+        updateExamProgressCounters();
+        const card = b.closest(".q-card");
+        saveExamDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-ex-tf]").forEach((b) => {
       b.addEventListener("click", () => {
         const id = b.dataset.exTf;
+        const key = b.dataset.key;
+        const val = b.dataset.val === "true";
         if (!state.exam.tfAns[id]) state.exam.tfAns[id] = {};
-        state.exam.tfAns[id][b.dataset.key] = b.dataset.val === "true";
-        saveExamDraft();
-        render();
+        state.exam.tfAns[id][key] = val;
+        const tg = b.closest(".tf-toggles");
+        if (tg) {
+          tg.querySelectorAll(`[data-ex-tf="${id}"][data-key="${key}"]`).forEach((btn) => {
+            const isT = btn.dataset.val === "true";
+            btn.classList.toggle("picked-true", isT && val === true);
+            btn.classList.toggle("picked-false", !isT && val === false);
+          });
+        }
+        const n = Object.keys(state.exam.tfAns[id]).length;
+        const pal = document.getElementById(`ex-tf-pal-${id}`);
+        if (pal) {
+          pal.classList.toggle("answered", n === 4);
+          pal.classList.toggle("partial", n > 0 && n < 4);
+          const idxNum = ((state.exam.current && state.exam.current.tf_ids) || []).indexOf(id) + 1;
+          if (idxNum > 0) pal.textContent = `Đ/S ${idxNum} (${n}/4)`;
+        }
+        updateExamProgressCounters();
+        const card = b.closest(".q-card");
+        saveExamDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-ex-sa]").forEach((inp) => {
       inp.addEventListener("input", (e) => {
-        state.exam.saAns[inp.dataset.exSa] = e.target.value;
-        saveExamDraft();
+        const id = inp.dataset.exSa;
+        state.exam.saAns[id] = e.target.value;
+        const pal = document.getElementById(`ex-sa-pal-${id}`);
+        if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
+        updateExamProgressCounters();
+        const card = inp.closest(".q-card");
+        saveExamDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-exessay]").forEach((ta) => {
@@ -3727,19 +3993,24 @@
         state.exam.essayAns[eid] = e.target.value;
         const pal = document.getElementById(`pal-es-${eid}`);
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
-        saveExamDraft();
+        const card = ta.closest(".q-card");
+        saveExamDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-scroll]").forEach((b) => {
       b.addEventListener("click", () => {
-        const el = document.getElementById(b.dataset.scroll);
+        const targetId = b.dataset.scroll;
+        const el = document.getElementById(targetId);
         if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (state.tab === "pdfdrill" && state.pdfDrill.phase === "taking") savePdfDrillDraft(targetId);
+        else if (state.tab === "exam" && state.exam.phase === "taking") saveExamDraft(targetId);
       });
     });
     const pauseBtn = document.getElementById("examPauseBtn");
     if (pauseBtn) {
       pauseBtn.addEventListener("click", () => {
         state.exam.paused = !state.exam.paused;
+        saveExamDraft();
         render();
       });
     }
@@ -3769,19 +4040,34 @@
     const quitBtn = document.getElementById("examQuitBtn");
     if (quitBtn) {
       quitBtn.addEventListener("click", () => {
-        openModal("Thoát bài thi?", "<p>Bài thi hiện tại sẽ không được lưu điểm. Bạn chắc chắn muốn thoát chứ?</p>", [
-          { label: "Làm tiếp", cls: "btn-primary" },
-          {
-            label: "Thoát",
-            cls: "btn-soft-danger",
-            onClick: () => {
-              stopExamTimer();
-              clearExamDraft();
-              state.exam.phase = "hub";
-              render();
+        openModal(
+          "Thoát bài thi?",
+          "<p>Bạn có thể <strong>Lưu bản nháp</strong> để lần sau bấm <em>Tiếp tục làm tiếp</em> (không mất câu đã chọn), hoặc xóa bản nháp làm lại từ đầu.</p>",
+          [
+            { label: "Làm tiếp", cls: "btn-primary" },
+            {
+              label: "💾 Lưu nháp & Thoát",
+              onClick: () => {
+                saveExamDraft();
+                setAutoSaveActiveSession(null);
+                stopExamTimer();
+                state.exam.phase = "hub";
+                render();
+                toast("💾 Đã lưu nháp đề thi — bấm Tiếp tục bất kỳ lúc nào!");
+              },
             },
-          },
-        ]);
+            {
+              label: "🗑️ Xóa nháp & Thoát",
+              cls: "btn-soft-danger",
+              onClick: () => {
+                stopExamTimer();
+                clearExamDraft();
+                state.exam.phase = "hub";
+                render();
+              },
+            },
+          ]
+        );
       });
     }
     const backHub = document.getElementById("examBackHubBtn");
@@ -3822,6 +4108,7 @@
         state.practice.source = b.dataset.psrc;
         state.practice.cat = "all";
         state.practice.idx = 0;
+        savePracticeDraft();
         render();
       });
     });
@@ -3829,6 +4116,7 @@
       b.addEventListener("click", () => {
         state.practice.cat = b.dataset.pcat;
         state.practice.idx = 0;
+        savePracticeDraft();
         render();
       });
     });
@@ -3836,12 +4124,14 @@
       b.addEventListener("click", () => {
         state.practice.type = b.dataset.ptype;
         state.practice.idx = 0;
+        savePracticeDraft();
         render();
       });
     });
     root.querySelectorAll("[data-pmode]").forEach((b) => {
       b.addEventListener("click", () => {
         state.practice.mode = b.dataset.pmode;
+        savePracticeDraft();
         render();
       });
     });
@@ -3896,6 +4186,7 @@
         state.practice.onlyWrong = false;
         state.practice.search = "";
         state.practice.idx = 0;
+        savePracticeDraft();
         render();
       });
     }
@@ -3904,6 +4195,7 @@
       pShuf.addEventListener("click", () => {
         state.practice.order = shuffleArr(state.practice.order);
         state.practice.idx = 0;
+        savePracticeDraft();
         render();
         toast("🔀 Đã trộn ngẫu nhiên thứ tự câu hỏi!");
       });
@@ -3915,6 +4207,7 @@
         state.practice.tfSubmitted = {};
         state.practice.saInputs = {};
         state.practice.saSubmitted = {};
+        savePracticeDraft();
         render();
         toast("↺ Đã làm mới đáp án phiên luyện tập!");
       });
@@ -3923,6 +4216,7 @@
     if (pPrev) {
       pPrev.addEventListener("click", () => {
         state.practice.idx = Math.max(0, state.practice.idx - 1);
+        savePracticeDraft();
         render();
       });
     }
@@ -3931,6 +4225,7 @@
       pNext.addEventListener("click", () => {
         const list = getFilteredPracticeItems();
         state.practice.idx = Math.min(list.length - 1, state.practice.idx + 1);
+        savePracticeDraft();
         render();
       });
     }
@@ -3942,12 +4237,14 @@
         state.practice.answers[id] = val;
         if (state.practice.onlyWrong) state.practice.pinnedWrong[id] = true;
         markProgress(id, val === MC_MAP[id].answer);
+        savePracticeDraft();
         render();
       });
     });
     root.querySelectorAll("[data-pmc-retry]").forEach((b) => {
       b.addEventListener("click", () => {
         delete state.practice.answers[b.dataset.pmcRetry];
+        savePracticeDraft();
         render();
       });
     });
@@ -3957,6 +4254,7 @@
         const id = b.dataset.ptf;
         if (!state.practice.answers[id]) state.practice.answers[id] = {};
         state.practice.answers[id][b.dataset.key] = b.dataset.val === "true";
+        savePracticeDraft();
         render();
       });
     });
@@ -3969,6 +4267,7 @@
         const u = state.practice.answers[id] || {};
         const allOk = q.statements.every((st) => u[st.key] === st.answer);
         markProgress(id, allOk);
+        savePracticeDraft();
         render();
       });
     });
@@ -3977,6 +4276,7 @@
         const id = b.dataset.ptfRetry;
         delete state.practice.tfSubmitted[id];
         delete state.practice.answers[id];
+        savePracticeDraft();
         render();
       });
     });
@@ -3984,6 +4284,7 @@
     root.querySelectorAll("[data-psa-input]").forEach((inp) => {
       inp.addEventListener("input", (e) => {
         state.practice.saInputs[inp.dataset.psaInput] = e.target.value;
+        savePracticeDraft();
       });
       inp.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -3991,6 +4292,7 @@
           state.practice.saSubmitted[id] = true;
           if (state.practice.onlyWrong) state.practice.pinnedWrong[id] = true;
           markProgress(id, checkShortAnswer(SA_MAP[id], state.practice.saInputs[id]));
+          savePracticeDraft();
           render();
         }
       });
@@ -4001,6 +4303,7 @@
         state.practice.saSubmitted[id] = true;
         if (state.practice.onlyWrong) state.practice.pinnedWrong[id] = true;
         markProgress(id, checkShortAnswer(SA_MAP[id], state.practice.saInputs[id]));
+        savePracticeDraft();
         render();
       });
     });
@@ -4009,6 +4312,7 @@
         const id = b.dataset.psaRetry;
         delete state.practice.saSubmitted[id];
         state.practice.saInputs[id] = "";
+        savePracticeDraft();
         render();
       });
     });
@@ -4249,31 +4553,67 @@
         toast("Đã xóa sạch sổ tay lỗi sai Đề cương PDF.");
       });
     }
+    const syncPdfDoneCounters = () => {
+      const text = `${countPdfDrillDone()}/${state.pdfDrill.items.length}`;
+      const dc = document.getElementById("pdfDoneCount");
+      if (dc) dc.textContent = text;
+      const sd = document.getElementById("pdfSidebarDone");
+      if (sd) sd.textContent = text;
+    };
+
     root.querySelectorAll("[data-pd-mc]").forEach((b) => {
       b.addEventListener("click", () => {
-        state.pdfDrill.mcAns[b.dataset.pdMc] = Number(b.dataset.val);
-        savePdfDrillDraft();
-        render();
+        const id = b.dataset.pdMc;
+        const val = Number(b.dataset.val);
+        state.pdfDrill.mcAns[id] = val;
+        const list = b.closest(".options-list");
+        if (list) {
+          list.querySelectorAll(`[data-pd-mc="${id}"]`).forEach((btn) => {
+            btn.classList.toggle("selected", Number(btn.dataset.val) === val);
+          });
+        }
+        syncPdfDoneCounters();
+        const pal = document.getElementById(`pd-pal-${id}`);
+        if (pal) pal.classList.add("answered");
+        const card = b.closest(".q-card");
+        savePdfDrillDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-pd-tf]").forEach((b) => {
       b.addEventListener("click", () => {
         const id = b.dataset.pdTf;
+        const key = b.dataset.key;
+        const val = b.dataset.val === "true";
         if (!state.pdfDrill.tfAns[id]) state.pdfDrill.tfAns[id] = {};
-        state.pdfDrill.tfAns[id][b.dataset.key] = b.dataset.val === "true";
-        savePdfDrillDraft();
-        render();
+        state.pdfDrill.tfAns[id][key] = val;
+        const tg = b.closest(".tf-toggles");
+        if (tg) {
+          tg.querySelectorAll(`[data-pd-tf="${id}"][data-key="${key}"]`).forEach((btn) => {
+            const isT = btn.dataset.val === "true";
+            btn.classList.toggle("picked-true", isT && val === true);
+            btn.classList.toggle("picked-false", !isT && val === false);
+          });
+        }
+        syncPdfDoneCounters();
+        const n = Object.keys(state.pdfDrill.tfAns[id]).length;
+        const pal = document.getElementById(`pd-pal-${id}`);
+        if (pal) {
+          pal.classList.toggle("answered", n === 4);
+          pal.classList.toggle("partial", n > 0 && n < 4);
+        }
+        const card = b.closest(".q-card");
+        savePdfDrillDraft(card ? card.id : null);
       });
     });
     root.querySelectorAll("[data-pd-sa]").forEach((inp) => {
       inp.addEventListener("input", (e) => {
         const id = inp.dataset.pdSa;
         state.pdfDrill.saAns[id] = e.target.value;
-        const dc = document.getElementById("pdfDoneCount");
-        if (dc) dc.textContent = `${countPdfDrillDone()}/${state.pdfDrill.items.length}`;
+        syncPdfDoneCounters();
         const pal = document.getElementById(`pd-pal-${id}`);
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
-        savePdfDrillDraft();
+        const card = inp.closest(".q-card");
+        savePdfDrillDraft(card ? card.id : null);
       });
     });
     const postToNewPdfViewer = (payload) => {
@@ -4290,6 +4630,7 @@
           x.classList.toggle("active", x.dataset.pdfVmode === mode);
         });
         postToNewPdfViewer({ type: "viewer:mode", mode });
+        savePdfDrillDraft();
       });
     });
     root.querySelectorAll("[data-pdf-vsec]").forEach((b) => {
@@ -4324,6 +4665,7 @@
     if (pdfToggleSplit) {
       pdfToggleSplit.addEventListener("click", () => {
         state.pdfDrill.splitView = !state.pdfDrill.splitView;
+        savePdfDrillDraft();
         render();
       });
     }
@@ -4335,6 +4677,7 @@
     if (pdfPause) {
       pdfPause.addEventListener("click", () => {
         state.pdfDrill.paused = !state.pdfDrill.paused;
+        savePdfDrillDraft();
         render();
       });
     }
@@ -4361,6 +4704,7 @@
       if (qb) {
         qb.addEventListener("click", () => {
           savePdfDrillDraft();
+          setAutoSaveActiveSession(null);
           stopPdfDrillTimer();
           state.pdfDrill.phase = "setup";
           render();
@@ -4463,9 +4807,11 @@
       if (!cur) return;
       if (e.key === "ArrowRight" && state.practice.idx < list.length - 1) {
         state.practice.idx++;
+        savePracticeDraft();
         render();
       } else if (e.key === "ArrowLeft" && state.practice.idx > 0) {
         state.practice.idx--;
+        savePracticeDraft();
         render();
       } else if (cur.type === "mc" && state.practice.answers[cur.id] === undefined) {
         const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
@@ -4474,6 +4820,7 @@
           state.practice.answers[cur.id] = idx;
           if (state.practice.onlyWrong) state.practice.pinnedWrong[cur.id] = true;
           markProgress(cur.id, idx === cur.data.answer);
+          savePracticeDraft();
           render();
         }
       }
@@ -4533,23 +4880,59 @@
     });
   }
 
-  state.essay.drafts = loadAutoSave().essayDrafts || {};
-  window.addEventListener("beforeunload", () => {
+  const savedAuto = loadAutoSave();
+  state.essay.drafts = savedAuto.essayDrafts || {};
+  if (savedAuto.practice) {
+    const sp = savedAuto.practice;
+    if (["all", "mock5", "pdf", "lab"].includes(sp.source)) state.practice.source = sp.source;
+    if (sp.cat) state.practice.cat = sp.cat;
+    if (["all", "mc", "tf", "sa"].includes(sp.type)) state.practice.type = sp.type;
+    if (sp.mode === "list" || sp.mode === "focus") state.practice.mode = sp.mode;
+    if (Number.isFinite(Number(sp.idx))) state.practice.idx = Math.max(0, Number(sp.idx));
+    if (sp.answers && typeof sp.answers === "object") state.practice.answers = sp.answers;
+    if (sp.tfSubmitted && typeof sp.tfSubmitted === "object") state.practice.tfSubmitted = sp.tfSubmitted;
+    if (sp.saInputs && typeof sp.saInputs === "object") state.practice.saInputs = sp.saInputs;
+    if (sp.saSubmitted && typeof sp.saSubmitted === "object") state.practice.saSubmitted = sp.saSubmitted;
+  }
+
+  let autoRestoredTarget = null;
+  let autoRestoredKind = null;
+  if (!initHash) {
+    if (savedAuto.activeSession === "pdfdrill" && resumePdfDrillDraft({ skipRender: true })) {
+      autoRestoredKind = "pdfdrill";
+      autoRestoredTarget = { anchor: savedAuto.pdfDrill && savedAuto.pdfDrill.lastAnchorId, scrollY: savedAuto.pdfDrill && savedAuto.pdfDrill.scrollY };
+    } else if (savedAuto.activeSession === "exam" && resumeExamDraft({ skipRender: true })) {
+      autoRestoredKind = "exam";
+      autoRestoredTarget = { anchor: savedAuto.exam && savedAuto.exam.lastAnchorId, scrollY: savedAuto.exam && savedAuto.exam.scrollY };
+    } else if (["lab", "exam", "pdfdrill", "practice", "essay", "games", "theory"].includes(savedAuto.lastTab)) {
+      state.tab = savedAuto.lastTab;
+    }
+  }
+
+  const flushAllAutoSaves = () => {
     saveExamDraft();
     savePdfDrillDraft();
     saveEssayDrafts();
-  });
+    if (state.tab === "practice") savePracticeDraft();
+  };
+  window.addEventListener("beforeunload", flushAllAutoSaves);
+  window.addEventListener("pagehide", flushAllAutoSaves);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") {
-      saveExamDraft();
-      savePdfDrillDraft();
-      saveEssayDrafts();
-    }
+    if (document.visibilityState === "hidden") flushAllAutoSaves();
   });
 
   applyTheme();
+  setupMainNavScroll();
   syncNav();
   render();
+  if (autoRestoredTarget) {
+    restoreScrollTarget(autoRestoredTarget.anchor, autoRestoredTarget.scrollY);
+    if (autoRestoredKind === "pdfdrill") {
+      toast(`💾 Đã tự động khôi phục bài Luyện PDF (${countPdfDrillDone()}/${state.pdfDrill.items.length} câu)!`);
+    } else if (autoRestoredKind === "exam") {
+      toast("💾 Đã tự động khôi phục đề thi thử đang làm dở!");
+    }
+  }
   if (window.self !== window.top) {
     try { window.parent.postMessage({ type: "bio:ready" }, "*"); } catch {}
     emitPortalStats();
