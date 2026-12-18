@@ -15,6 +15,8 @@
 
   const PDF_DB = window.BIO12_CK1_PDF || { categories: [], mc: [], tf: [], sa: [], essays: [], exams: [] };
   const MOCK5_DB = window.BIO12_CK1_MOCK5 || { mc: [], tf: [], sa: [], exams: [] };
+  const DIAG_MAP = window.BIO12_DIAG_MAP || {};
+  const SGK_REFS = window.BIO12_SGK_REFS || {};
   const EXP_MM = window.BIO12_EXPLAIN_MM || {};
   const EXP_PDF = window.BIO12_EXPLAIN_PDF || {};
   const EXP_MC = { ...(EXP_MM.mc || {}), ...(EXP_PDF.mc || {}) };
@@ -87,6 +89,7 @@
     ...DB.tf.map((q) => ({ type: "tf", id: q.id, cat: q.cat, data: q })),
     ...DB.sa.map((q) => ({ type: "sa", id: q.id, cat: q.cat, data: q })),
   ];
+  const PDF_ITEMS = ALL_ITEMS.filter((x) => (x.data.source || "lab") === "pdf");
 
   // =========================================================================
   // Persistent Store
@@ -97,6 +100,7 @@
       mastered: {},
       wrong: {},
       fcMastered: {},
+      pdfWrongNotes: {},
       history: [],
       bestRatioScore: 0,
     };
@@ -109,6 +113,7 @@
         mastered: p.mastered || {},
         wrong: p.wrong || {},
         fcMastered: p.fcMastered || {},
+        pdfWrongNotes: p.pdfWrongNotes && typeof p.pdfWrongNotes === "object" ? p.pdfWrongNotes : {},
         history: Array.isArray(p.history) ? p.history : [],
         bestRatioScore: Number(p.bestRatioScore) || 0,
       };
@@ -184,6 +189,26 @@
       reviewFilter: "all",
       lastResult: null,
       timerId: null,
+    },
+    pdfDrill: {
+      phase: "setup", // setup | taking | result
+      scope: "all", // all | mc | tf | sa | wrong
+      cat: "all",
+      durationMin: 0, // 0 = untimed
+      customMin: "",
+      shuffle: false,
+      splitView: true,
+      items: [],
+      optOrders: {},
+      mcAns: {},
+      tfAns: {},
+      saAns: {},
+      remainSec: 0,
+      elapsedSec: 0,
+      paused: false,
+      timerId: null,
+      reviewFilter: "all",
+      lastResult: null,
     },
     games: {
       sub: "flashcard",
@@ -289,11 +314,13 @@
     return `
       <div class="exp-box ${ok ? "" : "is-wrong"}">
         <div class="exp-head">${headText}</div>
+        ${renderSgkCite(q.id)}
         ${wrongDiagHtml}
         ${conceptHtml}
         ${stepsHtml}
         ${othersHtml}
         ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
+        ${renderDiagAid(q.id)}
       </div>`;
   }
 
@@ -330,10 +357,12 @@
     return `
       <div class="exp-box ${ok ? "" : "is-wrong"}">
         <div class="exp-head">${headText}</div>
+        ${renderSgkCite(q.id)}
         ${conceptHtml}
         ${stepsHtml}
         ${mistakeHtml}
         ${q.tip ? `<div class="exp-tip">💡 ${fmtBio(q.tip)}</div>` : ""}
+        ${renderDiagAid(q.id)}
       </div>`;
   }
 
@@ -348,6 +377,23 @@
   function renderQuestionFigure(q) {
     if (!q || !q.img) return "";
     return `<figure class="q-figure"><img src="${esc(q.img)}" alt="Hình minh họa câu hỏi" loading="lazy" /></figure>`;
+  }
+
+  function renderSgkCite(qId) {
+    const ref = SGK_REFS[qId];
+    if (!ref) return "";
+    return `<div class="sgk-cite-bar">📖 <strong>${esc(ref.sgkRef)}:</strong> ${fmtBio(ref.sgkRule)}</div>`;
+  }
+
+  function renderDiagAid(qId) {
+    const d = DIAG_MAP[qId];
+    if (!d) return "";
+    return `<figure class="q-figure diag-aid" style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-soft, #f8fafc)">
+      <div style="font-size:12.5px;font-weight:800;color:var(--primary);margin-bottom:6px">🖼️ ${esc(d.title)}</div>
+      <img src="${esc(d.img)}" alt="${esc(d.title)}" loading="lazy" style="width:100%;max-width:720px;height:auto;border-radius:6px;background:#fff" />
+      ${d.legend ? `<figcaption style="font-size:12.3px;color:var(--text-primary);margin-top:7px;line-height:1.45;text-align:left"><strong>Chú thích hình (theo số):</strong> ${fmtBio(d.legend)}</figcaption>` : ""}
+      <figcaption style="font-size:12.3px;color:var(--text-secondary);margin-top:4px;line-height:1.45;text-align:left"><strong>Mẹo nhớ nhanh:</strong> ${fmtBio(d.caption)}</figcaption>
+    </figure>`;
   }
 
   function normVi(s) {
@@ -798,6 +844,26 @@
       );
       return;
     }
+    if (state.tab === "pdfdrill" && state.pdfDrill.phase === "taking" && nextTab !== "pdfdrill") {
+      openModal(
+        "Đang luyện Đề cương PDF",
+        "<p>Bạn đang làm dở bài luyện Đề cương PDF. Rời khỏi tab này sẽ <strong>tạm dừng đồng hồ</strong>, bài làm của bạn vẫn được giữ nguyên.</p>",
+        [
+          { label: "Ở lại làm tiếp", cls: "btn-primary" },
+          {
+            label: "Tạm dừng & chuyển tab",
+            onClick: () => {
+              state.pdfDrill.paused = true;
+              state.tab = nextTab;
+              syncNav();
+              render();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+        ]
+      );
+      return;
+    }
     state.tab = nextTab;
     syncNav();
     render();
@@ -808,6 +874,10 @@
     document.querySelectorAll(".nav-tab").forEach((b) => {
       b.classList.toggle("active", b.dataset.tab === state.tab);
     });
+    const excnt = document.getElementById("navCountExam");
+    if (excnt) excnt.textContent = String(DB.exams.length);
+    const pdfcnt = document.getElementById("navCountPdf");
+    if (pdfcnt) pdfcnt.textContent = String(PDF_ITEMS.length);
     const cnt = document.getElementById("navCountPractice");
     if (cnt) cnt.textContent = String(ALL_ITEMS.length);
     const ecnt = document.getElementById("navCountEssay");
@@ -818,6 +888,7 @@
     const main = document.getElementById("mainContent");
     if (state.tab === "lab") main.innerHTML = renderLabView();
     else if (state.tab === "exam") main.innerHTML = renderExamView();
+    else if (state.tab === "pdfdrill") main.innerHTML = renderPdfDrillView();
     else if (state.tab === "practice") main.innerHTML = renderPracticeView();
     else if (state.tab === "essay") main.innerHTML = renderEssayView();
     else if (state.tab === "games") main.innerHTML = renderGamesView();
@@ -1867,6 +1938,7 @@
                   ${catBadge(q.cat)}
                 </div>
                 <div class="passage-box">${fmtBio(q.passage)}</div>
+                ${renderSgkCite(q.id)}
                 ${renderQuestionFigure(q)}
                 <div class="tf-list">
                   ${q.statements
@@ -1886,6 +1958,7 @@
                     })
                     .join("")}
                 </div>
+                ${renderDiagAid(q.id)}
               </div>`;
           })
           .join("")}
@@ -1947,11 +2020,767 @@
                     <ul>${es.points.map((pt) => `<li>${fmtBio(pt)}</li>`).join("")}</ul>
                   </div>
                   <div class="essay-solution"><strong>✨ Đáp án gợi ý chi tiết:</strong>\n${fmtBio(es.modelAnswer)}</div>
+                  ${renderDiagAid(es.id)}
                 </article>`;
             })
             .join("")}`
             : ""
         }
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // TAB 2B: PDF DRILL STUDIO (SPLIT-SCREEN PDF + CUSTOM TIMER + REMEDIATION)
+  // =========================================================================
+  const CHAPTER_REMEDIATION = {
+    pdf_cd1: {
+      title: "CĐ1: Gene, Đột biến gene & Công nghệ DNA",
+      fix: "Ôn lại 3 vùng của gene (3' Điều hòa → Mã hóa → 5' Kết thúc), phân biệt Exon/Intron, nhớ A=T (2H) & G≡C (3H), Restrictase cắt vs Ligase nối, và dùng cDNA cho E. coli.",
+      actionTab: "theory",
+      actionLabel: "📖 Xem tóm tắt Chương 1",
+    },
+    pdf_cd2: {
+      title: "CĐ2: NST, Nguyên phân & Giảm phân",
+      fix: "Thuộc thứ tự xoắn 2 → 10 → 30 → 300 → 700 → 1400 nm; phân biệt Kì giữa Nguyên phân xếp 1 HÀNG vs Kì giữa Giảm phân I xếp 2 HÀNG.",
+      actionTab: "theory",
+      actionLabel: "📖 Ôn lại NST & Phân bào",
+    },
+    pdf_cd3: {
+      title: "CĐ3: Đột biến cấu trúc & số lượng NST",
+      fix: "Nhớ mẹo: Đảo đoạn KHÔNG đổi chiều dài/số gene; Chuyển đoạn đổi nhóm liên kết; 3n bất thụ tạo quả không hạt; Down = 3 NST 21 (2n+1), Turner = XO (2n-1).",
+      actionTab: "theory",
+      actionLabel: "📖 Ôn lại Đột biến NST",
+    },
+    pdf_cd4: {
+      title: "CĐ4: Quy luật Mendel & Mở rộng học thuyết",
+      fix: "Tập tách từng cặp (Aa×Aa → 3/4 A- : 1/4 aa) rồi NHÂN lại; nhớ tỉ lệ nhận biết: 1:2:1 (trội không hoàn toàn) và 9:7 / 9:6:1 (tương tác bổ sung).",
+      actionTab: "lab",
+      actionSub: "punnett",
+      actionLabel: "🧪 Thực hành Bảng Punnett",
+    },
+    pdf_cd5: {
+      title: "CĐ5: Liên kết, Hoán vị f% & Giới tính",
+      fix: "Nhớ Dị hợp ĐỀU AB/ab (giao tử LK: AB, ab) vs CHÉO Ab/aB (giao tử LK: Ab, aB); LK = (100%−f)/2, HV = f/2; ruồi giấm ĐỰC không hoán vị; % TB hoán vị = 2×f; X không tương đồng di truyền chéo.",
+      actionTab: "lab",
+      actionSub: "morgan",
+      actionLabel: "🧬 Kéo thanh trượt Hoán vị f%",
+    },
+  };
+
+  function getPdfWrongIds() {
+    const notes = store.pdfWrongNotes || {};
+    return PDF_ITEMS.filter((it) => notes[it.id] || store.wrong[it.id]).map((it) => it.id);
+  }
+
+  function getPdfDrillPool(scopeOverride, catOverride) {
+    const pd = state.pdfDrill;
+    const sc = scopeOverride || pd.scope;
+    const cat = catOverride || pd.cat;
+    const wrongSet = new Set(getPdfWrongIds());
+    return PDF_ITEMS.filter((it) => {
+      if (sc === "mc" && it.type !== "mc") return false;
+      if (sc === "tf" && it.type !== "tf") return false;
+      if (sc === "sa" && it.type !== "sa") return false;
+      if (sc === "wrong" && !wrongSet.has(it.id)) return false;
+      if (cat !== "all" && it.cat !== cat) return false;
+      return true;
+    });
+  }
+
+  function buildWrongFixHint(it, userAns) {
+    const q = it.data;
+    const ref = SGK_REFS[it.id];
+    const parts = [];
+    if (it.type === "mc") {
+      if (userAns !== undefined && q.wrongReasons && q.wrongReasons[userAns]) {
+        parts.push(`Lí do nhầm: ${q.wrongReasons[userAns]}`);
+      } else if (userAns === undefined) {
+        parts.push("Câu này bị bỏ trống — đọc kỹ lại từ khóa trọng tâm và chốt đáp án nhé.");
+      }
+      if (q.concept) parts.push(`Chìa khóa nhớ: ${q.concept}`);
+    } else if (it.type === "tf") {
+      const uMap = userAns || {};
+      const badSts = (q.statements || []).filter((st) => uMap[st.key] !== st.answer);
+      if (badSts.length) {
+        const first = badSts[0];
+        parts.push(
+          `Sai ${badSts.length}/4 ý (chú ý ý ${first.key}: đáp án là ${first.answer ? "ĐÚNG" : "SAI"}). ${first.trapNote || first.deepExplanation || first.explanation || ""}`
+        );
+      }
+    } else {
+      if (q.commonMistakes) parts.push(`Lỗi hay tính nhầm: ${q.commonMistakes}`);
+      if (q.concept) parts.push(`Công thức: ${q.concept}`);
+    }
+    if (ref && ref.sgkRule) parts.push(`Kiến thức SGK (${ref.sgkRef}): ${ref.sgkRule}`);
+    return parts.join(" ");
+  }
+
+  function stopPdfDrillTimer() {
+    if (state.pdfDrill.timerId) {
+      clearInterval(state.pdfDrill.timerId);
+      state.pdfDrill.timerId = null;
+    }
+  }
+
+  function startPdfDrillTimer() {
+    stopPdfDrillTimer();
+    state.pdfDrill.timerId = setInterval(() => {
+      const pd = state.pdfDrill;
+      if (pd.phase !== "taking" || pd.paused) return;
+      pd.elapsedSec += 1;
+      const el = document.getElementById("pdfTimerDisplay");
+      if (pd.durationMin > 0) {
+        pd.remainSec = Math.max(0, pd.remainSec - 1);
+        if (el) {
+          el.textContent = `⏱ ${fmtTime(pd.remainSec)}`;
+          el.className = `timer-pill ${pd.remainSec <= 60 ? "danger" : pd.remainSec <= 240 ? "warn" : ""}`;
+        }
+        if (pd.remainSec <= 0) {
+          stopPdfDrillTimer();
+          toast("⏰ Hết thời gian! Hệ thống tự động nộp bài và phân tích lỗi sai cho bạn.");
+          gradePdfDrill();
+        }
+      } else if (el) {
+        el.textContent = `⏱ Đã làm: ${fmtTime(pd.elapsedSec)}`;
+      }
+    }, 1000);
+  }
+
+  function getEffectivePdfMinutes() {
+    const pd = state.pdfDrill;
+    const cm = Number(pd.customMin);
+    if (String(pd.customMin || "").trim() !== "" && Number.isFinite(cm) && cm > 0) {
+      return Math.min(240, Math.round(cm));
+    }
+    return pd.durationMin;
+  }
+
+  function startPdfDrill(customItems) {
+    const pd = state.pdfDrill;
+    const pool = Array.isArray(customItems) && customItems.length ? customItems.slice() : getPdfDrillPool();
+    if (!pool.length) {
+      toast("Chưa có câu hỏi nào khớp phạm vi bạn chọn!");
+      return;
+    }
+    const items = pd.shuffle ? shuffleArr(pool) : pool.slice();
+    const optOrders = {};
+    items.forEach((it) => {
+      if (it.type === "mc") {
+        optOrders[it.id] = pd.shuffle ? shuffleArr([0, 1, 2, 3]) : [0, 1, 2, 3];
+      }
+    });
+    const mins = getEffectivePdfMinutes();
+    stopPdfDrillTimer();
+    pd.phase = "taking";
+    pd.items = items;
+    pd.optOrders = optOrders;
+    pd.mcAns = {};
+    pd.tfAns = {};
+    pd.saAns = {};
+    pd.durationMin = mins;
+    pd.remainSec = mins * 60;
+    pd.elapsedSec = 0;
+    pd.paused = false;
+    pd.reviewFilter = "all";
+    pd.lastResult = null;
+    startPdfDrillTimer();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function shufflePdfDrillCurrent() {
+    const pd = state.pdfDrill;
+    if (!pd.items || !pd.items.length) return;
+    pd.shuffle = true;
+    pd.items = shuffleArr(pd.items);
+    pd.items.forEach((it) => {
+      if (it.type === "mc") {
+        pd.optOrders[it.id] = shuffleArr([0, 1, 2, 3]);
+      }
+    });
+    render();
+    toast("🔀 Đã xáo trộn ngẫu nhiên toàn bộ câu hỏi và đáp án!");
+  }
+
+  function gradePdfDrill() {
+    stopPdfDrillTimer();
+    const pd = state.pdfDrill;
+    let earned = 0;
+    let totalW = 0;
+    let rightCount = 0;
+    const wrongItems = [];
+    const perCat = {};
+    const statusMap = {};
+
+    pd.items.forEach((it) => {
+      if (!perCat[it.cat]) perCat[it.cat] = { cat: it.cat, total: 0, right: 0, wrong: 0 };
+      perCat[it.cat].total += 1;
+
+      let ok = false;
+      let pts = 0;
+      let maxPts = 1;
+      let userAns;
+
+      if (it.type === "mc") {
+        userAns = pd.mcAns[it.id];
+        ok = userAns === it.data.answer;
+        pts = ok ? 1 : 0;
+        maxPts = 1;
+      } else if (it.type === "tf") {
+        userAns = pd.tfAns[it.id] || {};
+        let rc = 0;
+        it.data.statements.forEach((st) => {
+          if (userAns[st.key] === st.answer) rc += 1;
+        });
+        pts = TF_POINTS_STD[rc] || 0;
+        maxPts = 1;
+        ok = rc === 4;
+        statusMap[it.id] = { ok, rightCnt: rc, pts };
+      } else {
+        userAns = pd.saAns[it.id];
+        ok = checkShortAnswer(it.data, userAns);
+        pts = ok ? 1 : 0;
+        maxPts = 1;
+      }
+
+      if (it.type !== "tf") statusMap[it.id] = { ok, pts };
+      earned += pts;
+      totalW += maxPts;
+      markProgress(it.id, ok);
+
+      if (ok) {
+        rightCount += 1;
+        perCat[it.cat].right += 1;
+      } else {
+        perCat[it.cat].wrong += 1;
+        wrongItems.push(it);
+        const prev = (store.pdfWrongNotes && store.pdfWrongNotes[it.id]) || {};
+        if (!store.pdfWrongNotes) store.pdfWrongNotes = {};
+        store.pdfWrongNotes[it.id] = {
+          count: (prev.count || 0) + 1,
+          lastWrongAt: Date.now(),
+          note: prev.note || "",
+          lastHint: buildWrongFixHint(it, userAns),
+        };
+      }
+    });
+
+    saveStore();
+    const score10 = totalW > 0 ? Math.round((earned / totalW) * 10 * 100) / 100 : 0;
+    pd.lastResult = {
+      score10,
+      rightCount,
+      wrongCount: wrongItems.length,
+      total: pd.items.length,
+      usedSec: Math.max(1, pd.elapsedSec),
+      wrongIds: wrongItems.map((x) => x.id),
+      perCat: Object.values(perCat),
+      statusMap,
+    };
+    pd.phase = "result";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderPdfDrillView() {
+    if (state.pdfDrill.phase === "taking") return renderPdfDrillTaking();
+    if (state.pdfDrill.phase === "result") return renderPdfDrillResult();
+    return renderPdfDrillSetup();
+  }
+
+  function renderPdfDrillSetup() {
+    const pd = state.pdfDrill;
+    const wrongIds = getPdfWrongIds();
+    const mcCnt = PDF_ITEMS.filter((x) => x.type === "mc").length;
+    const tfCnt = PDF_ITEMS.filter((x) => x.type === "tf").length;
+    const saCnt = PDF_ITEMS.filter((x) => x.type === "sa").length;
+    const previewPool = getPdfDrillPool();
+    const effMin = getEffectivePdfMinutes();
+    const pdfCats = PDF_DB.categories || [];
+    const savedNoteEntries = Object.keys(store.pdfWrongNotes || {})
+      .map((id) => PDF_ITEMS.find((x) => x.id === id))
+      .filter(Boolean);
+
+    return `
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">📄 Luyện Trực Tiếp Đề Cương PDF (${PDF_ITEMS.length} Câu + Xem PDF Song Song)</h2>
+            <p class="section-sub">Xem file PDF đề cương gốc ngay bên trái hoặc xem từng ảnh cắt từ PDF, tùy chỉnh thời gian, xáo trộn câu hỏi, chấm bài kèm giải thích chi tiết &amp; chẩn đoán lỗi sai cho người mất gốc!</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 Mở PDF đề gốc</a>
+            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 Mở PDF giải 87 trang</a>
+          </div>
+        </div>
+
+        <div class="pdf-setup-grid">
+          <div class="card pdf-setup-box">
+            <h3 style="margin:0 0 10px 0;font-size:16.5px">1️⃣ Chọn phạm vi câu hỏi trong Đề cương PDF</h3>
+            <div class="filter-row" style="margin-bottom:10px">
+              <button type="button" class="chip ${pd.scope === "all" ? "active" : ""}" data-pdf-scope="all">Trọn bộ PDF (${PDF_ITEMS.length})</button>
+              <button type="button" class="chip ${pd.scope === "mc" ? "active" : ""}" data-pdf-scope="mc">Trắc nghiệm (${mcCnt})</button>
+              <button type="button" class="chip ${pd.scope === "tf" ? "active" : ""}" data-pdf-scope="tf">Đúng / Sai (${tfCnt})</button>
+              <button type="button" class="chip ${pd.scope === "sa" ? "active" : ""}" data-pdf-scope="sa">Trả lời ngắn (${saCnt})</button>
+              <button type="button" class="chip ${pd.scope === "wrong" ? "active" : ""}" data-pdf-scope="wrong">📓 Sổ lỗi sai (${wrongIds.length})</button>
+            </div>
+            <div style="font-size:13px;font-weight:800;color:var(--text-secondary);margin-bottom:6px">Lọc theo Chuyên đề Đề cương:</div>
+            <div class="filter-row">
+              <button type="button" class="chip ${pd.cat === "all" ? "active" : ""}" data-pdf-cat="all">Tất cả 5 CĐ</button>
+              ${pdfCats
+                .map(
+                  (c) => `<button type="button" class="chip ${pd.cat === c.id ? "active" : ""}" data-pdf-cat="${c.id}">${c.emoji} ${esc(c.short)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+
+          <div class="card pdf-setup-box">
+            <h3 style="margin:0 0 10px 0;font-size:16.5px">2️⃣ Cài đặt Thời gian, Xáo trộn &amp; Giao diện PDF</h3>
+            <div class="filter-row" style="margin-bottom:10px;align-items:center">
+              <button type="button" class="chip ${effMin === 0 ? "active" : ""}" data-pdf-min="0">∞ Tự do</button>
+              ${[15, 30, 45, 60, 90]
+                .map(
+                  (m) => `<button type="button" class="chip ${effMin === m ? "active" : ""}" data-pdf-min="${m}">${m} phút</button>`
+                )
+                .join("")}
+              <input id="pdfCustomMin" class="pdf-custom-min" type="number" min="1" max="240" placeholder="Tự nhập phút" value="${esc(pd.customMin)}" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+              <label class="chip" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:fit-content">
+                <input type="checkbox" id="pdfShuffleToggle" ${pd.shuffle ? "checked" : ""} />
+                <span>🔀 Xáo trộn thứ tự câu hỏi &amp; đảo đáp án A/B/C/D</span>
+              </label>
+              <label class="chip" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:fit-content">
+                <input type="checkbox" id="pdfSplitToggle" ${pd.splitView ? "checked" : ""} />
+                <span>📖 Chia đôi màn hình: Bên trái xem PDF gốc • Bên phải chọn đáp án</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;border-color:var(--primary-border);background:linear-gradient(155deg, var(--surface) 0%, var(--primary-soft) 100%)">
+          <div>
+            <div style="font-size:16.5px;font-weight:800;color:var(--primary)">
+              Sẵn sàng: ${previewPool.length} câu hỏi • ${effMin > 0 ? `Giới hạn ${effMin} phút` : "Không giới hạn thời gian"} • ${pd.shuffle ? "Đã bật xáo trộn" : "Đúng thứ tự Đề cương"}
+            </div>
+            <div style="font-size:13.5px;color:var(--text-secondary);margin-top:3px">
+              Tất cả câu có hình trong PDF đều đã được cắt nét rõ kèm phía trên mỗi câu hỏi; sau khi ấn Nộp bài sẽ hiện giải thích chuẩn SGK Kết nối tri thức và hình vẽ minh họa!
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${
+              wrongIds.length
+                ? `<button type="button" class="btn btn-peach" id="pdfStartWrongBtn">🎯 Ôn ${wrongIds.length} câu từng sai (xáo trộn)</button>`
+                : ""
+            }
+            <button type="button" class="btn btn-primary" id="pdfStartBtn" ${previewPool.length === 0 ? "disabled" : ""}>🚀 Bắt đầu luyện Đề cương PDF →</button>
+          </div>
+        </div>
+
+        ${
+          savedNoteEntries.length
+            ? `
+          <div class="card" style="padding:18px 20px">
+            <div class="section-header-row" style="margin-bottom:10px">
+              <div>
+                <h3 style="margin:0;font-size:17px">📓 Sổ Tay Lỗi Sai Đề Cương PDF (${savedNoteEntries.length} câu đã ghi nhận)</h3>
+                <p class="section-sub" style="margin:2px 0 0 0">Hệ thống tự lưu lại các câu bạn làm sai cùng gợi ý sửa lỗi và ghi chú riêng của bạn.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-soft-danger" id="pdfClearAllNotesBtn">Xóa toàn bộ sổ lỗi</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              ${savedNoteEntries
+                .map((it) => {
+                  const rec = store.pdfWrongNotes[it.id] || {};
+                  const title = it.type === "tf" ? it.data.title : it.data.question;
+                  return `
+                    <div class="wrong-note-box">
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+                        <div style="font-weight:800;font-size:14px">
+                          ${catBadge(it.cat)} <span class="badge badge-danger" style="margin-left:4px">Sai ${rec.count || 1} lần</span>
+                          <div style="margin-top:5px">${fmtBio(title)}</div>
+                        </div>
+                        <button type="button" class="btn btn-sm" data-pdf-clearnote="${it.id}">✓ Đã hiểu, gỡ</button>
+                      </div>
+                      ${rec.lastHint ? `<div style="font-size:13px;margin-top:6px;line-height:1.45"><strong>💡 Gợi ý khắc phục:</strong> ${fmtBio(rec.lastHint)}</div>` : ""}
+                      <textarea class="wrong-note-ta" data-pdfnote="${it.id}" placeholder="Viết tự nhắc bản thân cho câu này (vd: Nhớ đổi Ab/aB sang hoán vị = f/2)...">${esc(rec.note || "")}</textarea>
+                    </div>`;
+                })
+                .join("")}
+            </div>
+          </div>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  function countPdfDrillDone() {
+    const pd = state.pdfDrill;
+    let done = 0;
+    pd.items.forEach((it) => {
+      if (it.type === "mc" && pd.mcAns[it.id] !== undefined) done += 1;
+      else if (it.type === "tf" && Object.keys(pd.tfAns[it.id] || {}).length === 4) done += 1;
+      else if (it.type === "sa" && String(pd.saAns[it.id] || "").trim() !== "") done += 1;
+    });
+    return done;
+  }
+
+  function renderPdfDrillQuestionCard(it, idx) {
+    const pd = state.pdfDrill;
+    const q = it.data;
+    if (it.type === "mc") {
+      const order = pd.optOrders[it.id] || [0, 1, 2, 3];
+      const picked = pd.mcAns[it.id];
+      return `
+        <div class="card q-card" id="pd-q-${idx}">
+          <div class="q-card-head">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="badge badge-green">Câu ${idx + 1} • Trắc nghiệm</span>
+              ${catBadge(q.cat)}
+            </div>
+            <span class="badge badge-neutral">${esc(q.level || "Ôn thi")}</span>
+          </div>
+          <p class="q-stem">${fmtBio(q.question)}</p>
+          ${renderQuestionFigure(q)}
+          <div class="options-list">
+            ${order
+              .map(
+                (origIdx, pos) => `
+              <button type="button" class="opt-btn ${picked === origIdx ? "selected" : ""}" data-pd-mc="${it.id}" data-val="${origIdx}">
+                <span class="opt-key">${OPT_LETTERS[pos]}</span>
+                <span>${fmtBio(q.options[origIdx])}</span>
+              </button>`
+              )
+              .join("")}
+          </div>
+        </div>`;
+    }
+    if (it.type === "tf") {
+      const ansMap = pd.tfAns[it.id] || {};
+      return `
+        <div class="card q-card" id="pd-q-${idx}">
+          <div class="q-card-head">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="badge badge-lavender">Câu ${idx + 1} • Đúng/Sai</span>
+              ${catBadge(q.cat)}
+            </div>
+          </div>
+          <h4 style="margin:0 0 8px 0">${esc(q.title)}</h4>
+          <div class="passage-box">${fmtBio(q.passage)}</div>
+          ${renderQuestionFigure(q)}
+          <div class="tf-list">
+            ${q.statements
+              .map((st) => {
+                const v = ansMap[st.key];
+                return `
+                  <div class="tf-row">
+                    <div class="tf-row-main">
+                      <div><strong>${st.key})</strong> ${fmtBio(st.text)}</div>
+                      <div class="tf-toggles">
+                        <button type="button" class="tf-pill ${v === true ? "picked-true" : ""}" data-pd-tf="${it.id}" data-key="${st.key}" data-val="true">Đúng</button>
+                        <button type="button" class="tf-pill ${v === false ? "picked-false" : ""}" data-pd-tf="${it.id}" data-key="${st.key}" data-val="false">Sai</button>
+                      </div>
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+    }
+    const val = pd.saAns[it.id] || "";
+    return `
+      <div class="card q-card" id="pd-q-${idx}">
+        <div class="q-card-head">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="badge badge-amber">Câu ${idx + 1} • Trả lời ngắn</span>
+            ${catBadge(q.cat)}
+          </div>
+        </div>
+        <p class="q-stem">${fmtBio(q.question)}</p>
+        ${renderQuestionFigure(q)}
+        <div class="sa-wrap">
+          <input class="sa-input" type="text" placeholder="Nhập đáp số của bạn..." value="${esc(val)}" data-pd-sa="${it.id}" />
+          <span style="font-weight:700;color:var(--text-muted)">${esc(q.unit || "")}</span>
+        </div>
+      </div>`;
+  }
+
+  function renderPdfDrillTaking() {
+    const pd = state.pdfDrill;
+    const totalDone = countPdfDrillDone();
+    const timerCls =
+      pd.durationMin > 0
+        ? pd.remainSec <= 60
+          ? "danger"
+          : pd.remainSec <= 240
+          ? "warn"
+          : ""
+        : "";
+    const timerText = pd.durationMin > 0 ? `⏱ ${fmtTime(pd.remainSec)}` : `⏱ Đã làm: ${fmtTime(pd.elapsedSec)}`;
+
+    const questionCardsHtml = pd.items.map((it, idx) => renderPdfDrillQuestionCard(it, idx)).join("");
+
+    return `
+      <div class="container">
+        <div class="exam-sticky-bar">
+          <div>
+            <strong style="font-size:15.5px">📄 Đang luyện Đề cương PDF (${pd.items.length} câu)</strong>
+            <div style="font-size:12.5px;color:var(--text-muted)">
+              Đã làm: <strong id="pdfDoneCount">${totalDone}/${pd.items.length}</strong> câu • ${pd.shuffle ? "🔀 Đã xáo trộn" : "Theo thứ tự đề cương"}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="pdfTimerDisplay" class="timer-pill ${timerCls}">${timerText}</span>
+            <button type="button" class="btn btn-sm" id="pdfToggleSplitBtn">${pd.splitView ? "🙈 Ẩn PDF bên trái" : "📖 Hiện PDF bên trái"}</button>
+            <button type="button" class="btn btn-sm" id="pdfReshuffleBtn">🔀 Xáo trộn câu</button>
+            <button type="button" class="btn btn-sm" id="pdfPauseBtn">${pd.paused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="pdfSubmitBtn">✅ Nộp bài &amp; Chấm điểm</button>
+            <button type="button" class="btn btn-soft-danger btn-sm" id="pdfQuitBtn">Thoát</button>
+          </div>
+        </div>
+
+        ${
+          pd.splitView
+            ? `
+          <div class="pdf-split-shell">
+            <aside class="card pdf-viewer-pane">
+              <div class="pdf-viewer-head">
+                <strong style="font-size:13px">📄 Đề cương Sinh 12 gốc (15 trang)</strong>
+                <a class="btn btn-sm" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">Mở PDF gốc ↗</a>
+              </div>
+              <div class="pdf-page-jump">
+                ${Array.from({ length: 15 }, (_, k) => `<button type="button" class="pdf-jump-btn" data-pdfjump="pdf-pg-${k + 1}">Tr.${k + 1}</button>`).join("")}
+              </div>
+              <div class="pdf-pages-scroll" id="pdfPagesScroll">
+                ${Array.from({ length: 15 }, (_, k) => {
+                  const num = String(k + 1).padStart(2, "0");
+                  return `<figure class="pdf-page-fig" id="pdf-pg-${k + 1}"><img class="pdf-page-img" src="img/pdf_p${num}.jpg" alt="Đề cương Sinh 12 trang ${k + 1}" loading="lazy" /><figcaption class="pdf-page-cap">Trang ${k + 1} / 15</figcaption></figure>`;
+                }).join("")}
+              </div>
+            </aside>
+            <div>${questionCardsHtml}</div>
+          </div>`
+            : `
+          <div class="exam-workspace">
+            <div>${questionCardsHtml}</div>
+            <aside class="card exam-sidebar">
+              <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--primary)">Danh sách ${pd.items.length} câu hỏi</div>
+              <div class="palette-grid">
+                ${pd.items
+                  .map((it, i) => {
+                    const isAns =
+                      it.type === "mc"
+                        ? pd.mcAns[it.id] !== undefined
+                        : it.type === "tf"
+                        ? Object.keys(pd.tfAns[it.id] || {}).length === 4
+                        : String(pd.saAns[it.id] || "").trim() !== "";
+                    return `<button type="button" id="pd-pal-${it.id}" class="pal-btn ${isAns ? "answered" : ""}" data-scroll="pd-q-${i}">${i + 1}</button>`;
+                  })
+                  .join("")}
+              </div>
+              <button type="button" class="btn btn-soft-danger btn-sm" style="width:100%;margin-top:8px" id="pdfQuitBtnSide">← Quay lại cài đặt</button>
+            </aside>
+          </div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderPdfDrillResult() {
+    const pd = state.pdfDrill;
+    const res = pd.lastResult;
+    const pct = Math.round(res.score10 * 10);
+    const cheer =
+      res.score10 >= 9
+        ? "🌟 Quá đỉnh luôn! Nắm chắc gần trọn Đề cương PDF rồi!"
+        : res.score10 >= 7
+        ? "🌱 Rất ổn áp! Ôn kỹ các câu sai & sơ đồ bên dưới để chốt 9–10 nha!"
+        : "💪 Khởi đầu tuyệt vời cho người đang lấy lại gốc! Đọc chậm từng bước giải & làm lại các câu sai bên dưới nhé!";
+
+    const sortedCats = res.perCat
+      .slice()
+      .sort((a, b) => a.right / Math.max(1, a.total) - b.right / Math.max(1, b.total));
+
+    return `
+      <div class="container">
+        <div class="card result-hero">
+          <div class="score-circle" style="--pct:${pct}">
+            <div class="score-circle-inner">
+              <div class="score-num">${res.score10.toFixed(2)}</div>
+              <div style="font-size:12px;color:var(--text-muted);font-weight:700">/ 10 điểm</div>
+            </div>
+          </div>
+          <div>
+            <span class="badge badge-green">📄 Kết quả Luyện Đề cương PDF • Thời gian ${fmtTime(res.usedSec)}</span>
+            <h2 style="margin:8px 0 4px 0">${cheer}</h2>
+            <div class="result-breakdown">
+              <div class="rb-box">
+                <div class="rb-val" style="color:var(--success)">${res.rightCount} / ${res.total}</div>
+                <div class="rb-lbl">Câu làm đúng</div>
+              </div>
+              <div class="rb-box">
+                <div class="rb-val" style="color:var(--danger)">${res.wrongCount} / ${res.total}</div>
+                <div class="rb-lbl">Câu sai / chưa trọn</div>
+              </div>
+              <div class="rb-box">
+                <div class="rb-val" style="color:var(--primary)">${pct}%</div>
+                <div class="rb-lbl">Mức hoàn thành</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button type="button" class="btn btn-sm" id="pdfBackSetupBtn">← Đổi phạm vi / Cài đặt</button>
+              <button type="button" class="btn btn-primary btn-sm" id="pdfRetryShuffleBtn">🔀 Xáo trộn &amp; Làm lại bộ này</button>
+              ${
+                res.wrongIds.length
+                  ? `<button type="button" class="btn btn-peach btn-sm" id="pdfRetryWrongBtn">🎯 Làm lại ngay ${res.wrongIds.length} câu sai (đã trộn)</button>`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px;margin-bottom:18px">
+          <h3 style="margin:0 0 4px 0;font-size:17px">🧠 Chẩn đoán Lỗ hổng &amp; Gợi ý Khắc phục theo Chuyên đề</h3>
+          <p class="section-sub" style="margin:0">Hệ thống xếp chuyên đề yếu nhất lên đầu và gợi ý cách sửa lỗi cho từng phần:</p>
+          <div class="remediation-grid">
+            ${sortedCats
+              .map((c) => {
+                const rem = CHAPTER_REMEDIATION[c.cat] || { title: c.cat, fix: "", actionTab: "theory", actionLabel: "Ôn lí thuyết" };
+                const rate = Math.round((c.right / Math.max(1, c.total)) * 100);
+                const weak = c.wrong > 0 && rate < 75;
+                return `
+                  <div class="remediation-card ${weak ? "is-weak" : ""}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+                      <strong style="font-size:13.8px">${esc(rem.title)}</strong>
+                      <span class="badge ${weak ? "badge-danger" : "badge-green"}">${c.right}/${c.total} đúng (${rate}%)</span>
+                    </div>
+                    <div class="bar-track" style="margin-bottom:8px"><div class="bar-fill" style="width:${rate}%;background:${weak ? "var(--danger)" : "var(--success)"}"></div></div>
+                    <p style="margin:0 0 8px 0;font-size:12.8px;line-height:1.45;color:var(--text-secondary)"><strong>💡 Gợi ý sửa lỗi:</strong> ${esc(rem.fix)}</p>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <button type="button" class="btn btn-sm" data-pdf-drillcat="${c.cat}">🎯 Luyện riêng CĐ này</button>
+                      <button type="button" class="btn btn-sm" data-pdf-nav="${rem.actionTab}" data-pdf-navsub="${rem.actionSub || ""}">${esc(rem.actionLabel)}</button>
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>
+        </div>
+
+        <div class="section-header-row">
+          <h3 class="section-title">🔎 Giải Đáp Siêu Chi Tiết Câu Đúng &amp; Câu Sai (Bám Sát SGK KNTT)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="chip ${pd.reviewFilter === "all" ? "active" : ""}" data-pdrev="all">Tất cả (${res.total})</button>
+            <button type="button" class="chip ${pd.reviewFilter === "wrong" ? "active" : ""}" data-pdrev="wrong">❌ Chỉ câu sai (${res.wrongCount})</button>
+            <button type="button" class="chip ${pd.reviewFilter === "right" ? "active" : ""}" data-pdrev="right">✅ Chỉ câu đúng (${res.rightCount})</button>
+          </div>
+        </div>
+
+        ${pd.items
+          .map((it, idx) => {
+            const q = it.data;
+            const stInfo = res.statusMap[it.id] || { ok: false };
+            const ok = !!stInfo.ok;
+            if (pd.reviewFilter === "wrong" && ok) return "";
+            if (pd.reviewFilter === "right" && !ok) return "";
+            const noteRec = (store.pdfWrongNotes && store.pdfWrongNotes[it.id]) || {};
+
+            const wrongBoxHtml = !ok
+              ? `<div class="wrong-note-box">
+                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                     <strong style="font-size:13.5px;color:#92400e">📓 Đã lưu vào Sổ Lỗi Sai • Gợi ý khắc phục:</strong>
+                     <button type="button" class="btn btn-sm" data-pdf-clearnote="${it.id}">✓ Đã hiểu, gỡ khỏi sổ lỗi</button>
+                   </div>
+                   <div style="font-size:13px;margin-top:4px;line-height:1.45">${fmtBio(noteRec.lastHint || buildWrongFixHint(it, it.type === "mc" ? pd.mcAns[it.id] : it.type === "tf" ? pd.tfAns[it.id] : pd.saAns[it.id]))}</div>
+                   <textarea class="wrong-note-ta" data-pdfnote="${it.id}" placeholder="Ghi chú tự nhắc bản thân cho câu này để lần sau không dính bẫy...">${esc(noteRec.note || "")}</textarea>
+                 </div>`
+              : "";
+
+            if (it.type === "mc") {
+              const picked = pd.mcAns[it.id];
+              const order = pd.optOrders[it.id] || [0, 1, 2, 3];
+              return `
+                <div class="card q-card">
+                  <div class="q-card-head">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                      <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} • ${ok ? "Đúng" : "Sai"}</span>
+                      ${catBadge(q.cat)}
+                    </div>
+                  </div>
+                  <p class="q-stem">${fmtBio(q.question)}</p>
+                  ${renderQuestionFigure(q)}
+                  <div class="options-list">
+                    ${order
+                      .map((origIdx, pos) => {
+                        const cls = origIdx === q.answer ? "correct" : origIdx === picked && !ok ? "wrong" : "";
+                        return `
+                          <div class="opt-btn ${cls}" style="cursor:default">
+                            <span class="opt-key">${OPT_LETTERS[pos]}</span>
+                            <span>${fmtBio(q.options[origIdx])}</span>
+                          </div>`;
+                      })
+                      .join("")}
+                  </div>
+                  ${renderMcExplanation(q, picked, order)}
+                  ${wrongBoxHtml}
+                </div>`;
+            }
+
+            if (it.type === "tf") {
+              const userMap = pd.tfAns[it.id] || {};
+              return `
+                <div class="card q-card">
+                  <div class="q-card-head">
+                    <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} (Đ/S) • Đúng ${stInfo.rightCnt || 0}/4 ý (+${(stInfo.pts || 0).toFixed(2)}đ)</span>
+                    ${catBadge(q.cat)}
+                  </div>
+                  <h4 style="margin:0 0 8px 0">${esc(q.title)}</h4>
+                  <div class="passage-box">${fmtBio(q.passage)}</div>
+                  ${renderSgkCite(q.id)}
+                  ${renderQuestionFigure(q)}
+                  <div class="tf-list">
+                    ${q.statements
+                      .map((st) => {
+                        const u = userMap[st.key];
+                        const stOk = u === st.answer;
+                        return `
+                          <div class="tf-row ${stOk ? "ok" : "bad"}">
+                            <div class="tf-row-main">
+                              <div><strong>${st.key})</strong> ${fmtBio(st.text)}</div>
+                              <span class="badge ${stOk ? "badge-green" : "badge-danger"}">
+                                Đáp án: ${st.answer ? "ĐÚNG" : "SAI"} ${u === undefined ? "(Bỏ trống)" : stOk ? "✓" : "✗"}
+                              </span>
+                            </div>
+                            <div class="tf-row-exp">${renderTfStatementExp(st, u, stOk)}</div>
+                          </div>`;
+                      })
+                      .join("")}
+                  </div>
+                  ${renderDiagAid(q.id)}
+                  ${wrongBoxHtml}
+                </div>`;
+            }
+
+            const userVal = pd.saAns[it.id] || "(Bỏ trống)";
+            return `
+              <div class="card q-card">
+                <div class="q-card-head">
+                  <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} (Trả lời ngắn) • ${ok ? "Đúng" : "Sai"}</span>
+                  ${catBadge(q.cat)}
+                </div>
+                <p class="q-stem">${fmtBio(q.question)}</p>
+                ${renderQuestionFigure(q)}
+                <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:700">
+                  <span>Bạn nhập: <strong style="color:${ok ? "var(--success)" : "var(--danger)"}">${esc(userVal)}</strong></span>
+                  <span>Đáp án chuẩn: <strong style="color:var(--primary)">${esc(q.answer)} ${esc(q.unit || "")}</strong></span>
+                </div>
+                ${renderSaExplanation(q, ok, userVal)}
+                ${wrongBoxHtml}
+              </div>`;
+          })
+          .join("")}
       </div>
     `;
   }
@@ -2133,6 +2962,7 @@
           </div>
           <h4 style="margin:0 0 8px 0">${esc(q.title)}</h4>
           <div class="passage-box">${fmtBio(q.passage)}</div>
+          ${submitted ? renderSgkCite(q.id) : ""}
           ${renderQuestionFigure(q)}
           <div class="tf-list">
             ${q.statements
@@ -2174,6 +3004,7 @@
               })
               .join("")}
           </div>
+          ${submitted ? renderDiagAid(q.id) : ""}
         </div>`;
     }
 
@@ -2219,7 +3050,10 @@
             <h2 class="section-title">✍️ Tự Luận Trọng Tâm Đề Cương PDF (${list.length} Câu)</h2>
             <p class="section-sub">Luyện viết đầy đủ lí thuyết NST giới tính, tư vấn di truyền và 2 bài toán phả hệ (Máu khó đông &amp; PKU). Đã nắm: <strong>${doneCnt}/${list.length}</strong> câu.</p>
           </div>
-          <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 Mở file PDF gốc</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 PDF Giải chi tiết KNTT</a>
+            <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 PDF đề gốc</a>
+          </div>
         </div>
 
         ${list
@@ -2254,7 +3088,8 @@
                          <strong>📌 Ý chính ăn trọn điểm:</strong>
                          <ul>${es.points.map((pt) => `<li>${fmtBio(pt)}</li>`).join("")}</ul>
                        </div>
-                       <div class="essay-solution"><strong>✨ Đáp án gợi ý chi tiết:</strong>\n${fmtBio(es.modelAnswer)}</div>`
+                       <div class="essay-solution"><strong>✨ Đáp án gợi ý chi tiết:</strong>\n${fmtBio(es.modelAnswer)}</div>
+                       ${renderDiagAid(es.id)}`
                     : ""
                 }
               </article>`;
@@ -3094,6 +3929,215 @@
     root.querySelectorAll('[data-peek="1"]').forEach((el) => {
       el.addEventListener("click", () => el.classList.toggle("masked"));
     });
+
+    // PDF Drill Studio events
+    root.querySelectorAll("[data-pdf-scope]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.scope = b.dataset.pdfScope;
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pdf-cat]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.cat = b.dataset.pdfCat;
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pdf-min]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.durationMin = Number(b.dataset.pdfMin) || 0;
+        state.pdfDrill.customMin = "";
+        render();
+      });
+    });
+    const pdfCustomMin = document.getElementById("pdfCustomMin");
+    if (pdfCustomMin) {
+      pdfCustomMin.addEventListener("input", (e) => {
+        state.pdfDrill.customMin = e.target.value;
+      });
+    }
+    const pdfShufTgl = document.getElementById("pdfShuffleToggle");
+    if (pdfShufTgl) {
+      pdfShufTgl.addEventListener("change", (e) => {
+        state.pdfDrill.shuffle = e.target.checked;
+        render();
+      });
+    }
+    const pdfSplitTgl = document.getElementById("pdfSplitToggle");
+    if (pdfSplitTgl) {
+      pdfSplitTgl.addEventListener("change", (e) => {
+        state.pdfDrill.splitView = e.target.checked;
+      });
+    }
+    const pdfStartBtn = document.getElementById("pdfStartBtn");
+    if (pdfStartBtn) {
+      pdfStartBtn.addEventListener("click", () => startPdfDrill());
+    }
+    const pdfStartWrongBtn = document.getElementById("pdfStartWrongBtn");
+    if (pdfStartWrongBtn) {
+      pdfStartWrongBtn.addEventListener("click", () => {
+        const prevShuf = state.pdfDrill.shuffle;
+        state.pdfDrill.shuffle = true;
+        const wrongSet = new Set(getPdfWrongIds());
+        startPdfDrill(PDF_ITEMS.filter((x) => wrongSet.has(x.id)));
+        state.pdfDrill.shuffle = prevShuf;
+      });
+    }
+    const pdfClearAllNotes = document.getElementById("pdfClearAllNotesBtn");
+    if (pdfClearAllNotes) {
+      pdfClearAllNotes.addEventListener("click", () => {
+        store.pdfWrongNotes = {};
+        saveStore();
+        render();
+        toast("Đã xóa sạch sổ tay lỗi sai Đề cương PDF.");
+      });
+    }
+    root.querySelectorAll("[data-pd-mc]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.mcAns[b.dataset.pdMc] = Number(b.dataset.val);
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pd-tf]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.dataset.pdTf;
+        if (!state.pdfDrill.tfAns[id]) state.pdfDrill.tfAns[id] = {};
+        state.pdfDrill.tfAns[id][b.dataset.key] = b.dataset.val === "true";
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pd-sa]").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const id = inp.dataset.pdSa;
+        state.pdfDrill.saAns[id] = e.target.value;
+        const dc = document.getElementById("pdfDoneCount");
+        if (dc) dc.textContent = `${countPdfDrillDone()}/${state.pdfDrill.items.length}`;
+        const pal = document.getElementById(`pd-pal-${id}`);
+        if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
+      });
+    });
+    root.querySelectorAll("[data-pdfjump]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const box = document.getElementById("pdfPagesScroll");
+        const target = document.getElementById(b.dataset.pdfjump);
+        if (box && target) {
+          box.scrollTo({ top: target.offsetTop - box.offsetTop - 8, behavior: "smooth" });
+        }
+      });
+    });
+    const pdfToggleSplit = document.getElementById("pdfToggleSplitBtn");
+    if (pdfToggleSplit) {
+      pdfToggleSplit.addEventListener("click", () => {
+        state.pdfDrill.splitView = !state.pdfDrill.splitView;
+        render();
+      });
+    }
+    const pdfReshuffle = document.getElementById("pdfReshuffleBtn");
+    if (pdfReshuffle) {
+      pdfReshuffle.addEventListener("click", shufflePdfDrillCurrent);
+    }
+    const pdfPause = document.getElementById("pdfPauseBtn");
+    if (pdfPause) {
+      pdfPause.addEventListener("click", () => {
+        state.pdfDrill.paused = !state.pdfDrill.paused;
+        render();
+      });
+    }
+    const pdfSubmit = document.getElementById("pdfSubmitBtn");
+    if (pdfSubmit) {
+      pdfSubmit.addEventListener("click", () => {
+        const missing = state.pdfDrill.items.length - countPdfDrillDone();
+        if (missing > 0) {
+          openModal(
+            "Xác nhận nộp bài Luyện PDF",
+            `<p>Bạn vẫn còn <strong>${missing} câu</strong> chưa điền hết đáp án. Bạn muốn nộp bài luôn để xem chấm điểm &amp; lời giải chi tiết chứ?</p>`,
+            [
+              { label: "Làm tiếp", cls: "" },
+              { label: "Nộp bài ngay", cls: "btn-primary", onClick: gradePdfDrill },
+            ]
+          );
+        } else {
+          gradePdfDrill();
+        }
+      });
+    }
+    ["pdfQuitBtn", "pdfQuitBtnSide"].forEach((btnId) => {
+      const qb = document.getElementById(btnId);
+      if (qb) {
+        qb.addEventListener("click", () => {
+          stopPdfDrillTimer();
+          state.pdfDrill.phase = "setup";
+          render();
+        });
+      }
+    });
+    const pdfBackSetup = document.getElementById("pdfBackSetupBtn");
+    if (pdfBackSetup) {
+      pdfBackSetup.addEventListener("click", () => {
+        state.pdfDrill.phase = "setup";
+        render();
+      });
+    }
+    const pdfRetryShuffle = document.getElementById("pdfRetryShuffleBtn");
+    if (pdfRetryShuffle) {
+      pdfRetryShuffle.addEventListener("click", () => {
+        const prevShuf = state.pdfDrill.shuffle;
+        state.pdfDrill.shuffle = true;
+        startPdfDrill(state.pdfDrill.items);
+        state.pdfDrill.shuffle = prevShuf;
+      });
+    }
+    const pdfRetryWrong = document.getElementById("pdfRetryWrongBtn");
+    if (pdfRetryWrong) {
+      pdfRetryWrong.addEventListener("click", () => {
+        const res = state.pdfDrill.lastResult;
+        if (!res || !res.wrongIds.length) return;
+        const wSet = new Set(res.wrongIds);
+        const prevShuf = state.pdfDrill.shuffle;
+        state.pdfDrill.shuffle = true;
+        startPdfDrill(PDF_ITEMS.filter((x) => wSet.has(x.id)));
+        state.pdfDrill.shuffle = prevShuf;
+      });
+    }
+    root.querySelectorAll("[data-pdrev]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.reviewFilter = b.dataset.pdrev;
+        render();
+      });
+    });
+    root.querySelectorAll("[data-pdfnote]").forEach((ta) => {
+      ta.addEventListener("input", (e) => {
+        const qId = ta.dataset.pdfnote;
+        if (!store.pdfWrongNotes) store.pdfWrongNotes = {};
+        if (!store.pdfWrongNotes[qId]) store.pdfWrongNotes[qId] = { count: 1, lastWrongAt: Date.now() };
+        store.pdfWrongNotes[qId].note = e.target.value;
+        saveStore();
+      });
+    });
+    root.querySelectorAll("[data-pdf-clearnote]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const qId = b.dataset.pdfClearnote;
+        if (store.pdfWrongNotes) delete store.pdfWrongNotes[qId];
+        delete store.wrong[qId];
+        saveStore();
+        render();
+        toast("🌱 Đã gỡ khỏi Sổ tay lỗi sai!");
+      });
+    });
+    root.querySelectorAll("[data-pdf-drillcat]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.pdfDrill.scope = "all";
+        state.pdfDrill.cat = b.dataset.pdfDrillcat;
+        startPdfDrill();
+      });
+    });
+    root.querySelectorAll("[data-pdf-nav]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const sub = b.dataset.pdfNavsub;
+        if (b.dataset.pdfNav === "lab" && sub) state.labSub = sub;
+        setTab(b.dataset.pdfNav);
+      });
+    });
   }
 
   // =========================================================================
@@ -3106,12 +4150,7 @@
   document.getElementById("themeToggle").addEventListener("click", () => {
     store.theme = store.theme === "dark" ? "light" : "dark";
     saveStore();
-    const navPr = document.getElementById("navCountPractice");
-  if (navPr) navPr.textContent = ALL_ITEMS.length;
-  const navEx = document.getElementById("navCountExam");
-  if (navEx) navEx.textContent = DB.exams.length;
-
-  applyTheme();
+    applyTheme();
   });
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("modalBackdrop").addEventListener("click", (e) => {
@@ -3167,7 +4206,7 @@
   } else if (initHash === "pdf") {
     state.tab = "practice";
     state.practice.source = "pdf";
-  } else if (["lab", "exam", "practice", "essay", "games", "theory"].includes(initHash)) {
+  } else if (["lab", "exam", "pdfdrill", "practice", "essay", "games", "theory"].includes(initHash)) {
     state.tab = initHash;
   }
 
@@ -3178,12 +4217,7 @@
       if (!d || typeof d !== "object") return;
       if (d.type === "portal:theme" && (d.theme === "dark" || d.theme === "light")) {
         store.theme = d.theme;
-        const navPr = document.getElementById("navCountPractice");
-  if (navPr) navPr.textContent = ALL_ITEMS.length;
-  const navEx = document.getElementById("navCountExam");
-  if (navEx) navEx.textContent = DB.exams.length;
-
-  applyTheme();
+        applyTheme();
       } else if (d.type === "portal:bioNavigate") {
         if (d.target === "morgan") {
           state.labSub = "morgan";
@@ -3193,7 +4227,7 @@
           state.practice.cat = "all";
           state.practice.idx = 0;
           setTab("practice");
-        } else if (["lab", "exam", "practice", "essay", "games", "theory"].includes(d.target)) {
+        } else if (["lab", "exam", "pdfdrill", "practice", "essay", "games", "theory"].includes(d.target)) {
           setTab(d.target);
         }
       } else if (d.type === "portal:pingStats") {
@@ -3201,11 +4235,6 @@
       }
     });
   }
-
-  const navPr = document.getElementById("navCountPractice");
-  if (navPr) navPr.textContent = ALL_ITEMS.length;
-  const navEx = document.getElementById("navCountExam");
-  if (navEx) navEx.textContent = DB.exams.length;
 
   applyTheme();
   syncNav();
