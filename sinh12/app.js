@@ -130,6 +130,163 @@
     emitPortalStats();
   }
 
+  const AUTOSAVE_KEY = "bio12_autosave_v1";
+  let lastExamSavedClock = "";
+  let lastPdfSavedClock = "";
+
+  function fmtSavedClock(ts) {
+    try {
+      const d = new Date(ts || Date.now());
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    } catch {
+      return "vừa xong";
+    }
+  }
+
+  function loadAutoSave() {
+    try {
+      const raw = localStorage.getItem(AUTOSAVE_KEY);
+      if (!raw) return { exam: null, pdfDrill: null, essayDrafts: {} };
+      const d = JSON.parse(raw);
+      return {
+        exam: d && d.exam ? d.exam : null,
+        pdfDrill: d && d.pdfDrill ? d.pdfDrill : null,
+        essayDrafts: d && d.essayDrafts && typeof d.essayDrafts === "object" ? d.essayDrafts : {},
+      };
+    } catch {
+      return { exam: null, pdfDrill: null, essayDrafts: {} };
+    }
+  }
+
+  function writeAutoSave(data) {
+    try {
+      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data));
+    } catch {}
+  }
+
+  function saveExamDraft() {
+    const ex = state.exam;
+    if (ex.phase !== "taking" || !ex.current) return;
+    const now = Date.now();
+    const cur = loadAutoSave();
+    cur.exam = {
+      spec: ex.current,
+      mcAns: ex.mcAns,
+      tfAns: ex.tfAns,
+      saAns: ex.saAns,
+      essayAns: ex.essayAns,
+      remainSec: ex.remainSec,
+      savedAt: now,
+    };
+    writeAutoSave(cur);
+    lastExamSavedClock = fmtSavedClock(now);
+    const badge = document.getElementById("examAutoSaveBadge");
+    if (badge) badge.textContent = `💾 Đã lưu ${lastExamSavedClock}`;
+  }
+
+  function clearExamDraft() {
+    const cur = loadAutoSave();
+    cur.exam = null;
+    writeAutoSave(cur);
+    lastExamSavedClock = "";
+  }
+
+  function resumeExamDraft() {
+    const saved = loadAutoSave().exam;
+    if (!saved || !saved.spec) return;
+    stopExamTimer();
+    state.exam.current = saved.spec;
+    state.exam.phase = "taking";
+    state.exam.mcAns = saved.mcAns || {};
+    state.exam.tfAns = saved.tfAns || {};
+    state.exam.saAns = saved.saAns || {};
+    state.exam.essayAns = saved.essayAns || {};
+    state.exam.remainSec = Math.max(10, Number(saved.remainSec) || saved.spec.duration_min * 60);
+    state.exam.paused = false;
+    state.exam.reviewFilter = "all";
+    state.exam.lastResult = null;
+    lastExamSavedClock = fmtSavedClock(saved.savedAt);
+    startExamTimer();
+    render();
+    toast("💾 Đã khôi phục đề thi thử đang làm dở!");
+  }
+
+  function savePdfDrillDraft() {
+    const pd = state.pdfDrill;
+    if (pd.phase !== "taking" || !pd.items || !pd.items.length) return;
+    const now = Date.now();
+    const cur = loadAutoSave();
+    cur.pdfDrill = {
+      scope: pd.scope,
+      cat: pd.cat,
+      durationMin: pd.durationMin,
+      customMin: pd.customMin,
+      shuffle: pd.shuffle,
+      splitView: pd.splitView,
+      viewerMode: pd.viewerMode,
+      itemIds: pd.items.map((x) => x.id),
+      optOrders: pd.optOrders,
+      mcAns: pd.mcAns,
+      tfAns: pd.tfAns,
+      saAns: pd.saAns,
+      remainSec: pd.remainSec,
+      elapsedSec: pd.elapsedSec,
+      savedAt: now,
+    };
+    writeAutoSave(cur);
+    lastPdfSavedClock = fmtSavedClock(now);
+    const badge = document.getElementById("pdfAutoSaveBadge");
+    if (badge) badge.textContent = `💾 Đã lưu ${lastPdfSavedClock}`;
+  }
+
+  function clearPdfDrillDraft() {
+    const cur = loadAutoSave();
+    cur.pdfDrill = null;
+    writeAutoSave(cur);
+    lastPdfSavedClock = "";
+  }
+
+  function resumePdfDrillDraft() {
+    const saved = loadAutoSave().pdfDrill;
+    if (!saved || !Array.isArray(saved.itemIds) || !saved.itemIds.length) return;
+    const itemMap = Object.fromEntries(PDF_ITEMS.map((x) => [x.id, x]));
+    const items = saved.itemIds.map((id) => itemMap[id]).filter(Boolean);
+    if (!items.length) {
+      clearPdfDrillDraft();
+      return;
+    }
+    stopPdfDrillTimer();
+    const pd = state.pdfDrill;
+    pd.phase = "taking";
+    pd.scope = saved.scope || "all";
+    pd.cat = saved.cat || "all";
+    pd.durationMin = Number(saved.durationMin) || 0;
+    pd.customMin = saved.customMin || "";
+    pd.shuffle = !!saved.shuffle;
+    pd.splitView = saved.splitView !== false;
+    pd.viewerMode = saved.viewerMode || "quiz";
+    pd.items = items;
+    pd.optOrders = saved.optOrders || {};
+    pd.mcAns = saved.mcAns || {};
+    pd.tfAns = saved.tfAns || {};
+    pd.saAns = saved.saAns || {};
+    pd.remainSec = Number(saved.remainSec) || 0;
+    pd.elapsedSec = Number(saved.elapsedSec) || 0;
+    pd.paused = false;
+    pd.reviewFilter = "all";
+    pd.lastResult = null;
+    lastPdfSavedClock = fmtSavedClock(saved.savedAt);
+    startPdfDrillTimer();
+    render();
+    toast("💾 Đã khôi phục bài Luyện Đề cương PDF đang làm dở!");
+  }
+
+  function saveEssayDrafts() {
+    const cur = loadAutoSave();
+    cur.essayDrafts = state.essay.drafts || {};
+    writeAutoSave(cur);
+  }
+
   function emitPortalStats() {
     if (window.self === window.top) return;
     try {
@@ -1338,8 +1495,32 @@
             </div>`;
     };
 
+    const savedExamDraft = loadAutoSave().exam;
+    const examDraftBanner = (() => {
+      if (!savedExamDraft || !savedExamDraft.spec) return "";
+      const ex = savedExamDraft.spec;
+      const mcDone = (ex.mc_ids || []).filter((id) => (savedExamDraft.mcAns || {})[id] !== undefined).length;
+      const tfDone = (ex.tf_ids || []).filter((id) => Object.keys(((savedExamDraft.tfAns || {})[id] || {})).length === 4).length;
+      const saDone = (ex.sa_ids || []).filter((id) => String((savedExamDraft.saAns || {})[id] || "").trim() !== "").length;
+      const totalQ = (ex.mc_ids || []).length + (ex.tf_ids || []).length + (ex.sa_ids || []).length;
+      return `
+        <div class="card" style="padding:14px 18px;margin-bottom:16px;border-color:var(--primary-border);background:linear-gradient(155deg, var(--surface) 0%, var(--primary-soft) 100%);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:800;font-size:15px;color:var(--primary)">💾 Phát hiện đề thi đang làm dở: ${esc(ex.name)}</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:2px">
+              Đã làm <strong>${mcDone + tfDone + saDone}/${totalQ}</strong> câu • Còn <strong>${fmtTime(savedExamDraft.remainSec || 0)}</strong> • Lưu lúc ${fmtSavedClock(savedExamDraft.savedAt)}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="examResumeDraftBtn">▶ Tiếp tục làm tiếp</button>
+            <button type="button" class="btn btn-sm btn-soft-danger" id="examDiscardDraftBtn">🗑️ Xóa bản nháp</button>
+          </div>
+        </div>`;
+    })();
+
     return `
       <div class="container">
+        ${examDraftBanner}
         <div class="section-header-row">
           <div>
             <h2 class="section-title">⚡ Luyện Đề Thi Thử CK1 &amp; Mendel–Morgan (Thang 10)</h2>
@@ -1506,6 +1687,7 @@
     state.exam.reviewFilter = "all";
     state.exam.lastResult = null;
     startExamTimer();
+    saveExamDraft();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1515,6 +1697,7 @@
     state.exam.timerId = setInterval(() => {
       if (state.exam.phase !== "taking" || state.exam.paused) return;
       state.exam.remainSec -= 1;
+      if (state.exam.remainSec % 5 === 0) saveExamDraft();
       const el = document.getElementById("examTimerDisplay");
       if (el) {
         el.textContent = `⏱ ${fmtTime(state.exam.remainSec)}`;
@@ -1555,6 +1738,7 @@
             <div style="font-size:12.5px;color:var(--text-muted)">Đã làm: <strong>${totalDone}/${totalQ}</strong> câu • Điểm tối đa 10,0</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="examAutoSaveBadge" class="badge badge-green">${lastExamSavedClock ? `💾 Đã lưu ${lastExamSavedClock}` : "💾 Tự động lưu"}</span>
             <span id="examTimerDisplay" class="timer-pill ${state.exam.remainSec <= 60 ? "danger" : state.exam.remainSec <= 240 ? "warn" : ""}">⏱ ${fmtTime(state.exam.remainSec)}</span>
             <button class="btn btn-sm" id="examPauseBtn">${state.exam.paused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}</button>
             <button class="btn btn-primary btn-sm" id="examSubmitBtn">Nộp bài &amp; Chấm điểm</button>
@@ -1825,6 +2009,7 @@
     });
     if (store.history.length > 20) store.history.length = 20;
     saveStore();
+    clearExamDraft();
 
     state.exam.phase = "result";
     render();
@@ -2133,6 +2318,7 @@
       const el = document.getElementById("pdfTimerDisplay");
       if (pd.durationMin > 0) {
         pd.remainSec = Math.max(0, pd.remainSec - 1);
+        if (pd.elapsedSec % 5 === 0) savePdfDrillDraft();
         if (el) {
           el.textContent = `⏱ ${fmtTime(pd.remainSec)}`;
           el.className = `timer-pill ${pd.remainSec <= 60 ? "danger" : pd.remainSec <= 240 ? "warn" : ""}`;
@@ -2142,8 +2328,9 @@
           toast("⏰ Hết thời gian! Hệ thống tự động nộp bài và phân tích lỗi sai cho bạn.");
           gradePdfDrill();
         }
-      } else if (el) {
-        el.textContent = `⏱ Đã làm: ${fmtTime(pd.elapsedSec)}`;
+      } else {
+        if (pd.elapsedSec % 5 === 0) savePdfDrillDraft();
+        if (el) el.textContent = `⏱ Đã làm: ${fmtTime(pd.elapsedSec)}`;
       }
     }, 1000);
   }
@@ -2186,6 +2373,7 @@
     pd.reviewFilter = "all";
     pd.lastResult = null;
     startPdfDrillTimer();
+    savePdfDrillDraft();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -2200,6 +2388,7 @@
         pd.optOrders[it.id] = shuffleArr([0, 1, 2, 3]);
       }
     });
+    savePdfDrillDraft();
     render();
     toast("🔀 Đã xáo trộn ngẫu nhiên toàn bộ câu hỏi và đáp án!");
   }
@@ -2268,6 +2457,7 @@
     });
 
     saveStore();
+    clearPdfDrillDraft();
     const score10 = totalW > 0 ? Math.round((earned / totalW) * 10 * 100) / 100 : 0;
     pd.lastResult = {
       score10,
@@ -2303,8 +2493,40 @@
       .map((id) => PDF_ITEMS.find((x) => x.id === id))
       .filter(Boolean);
 
+    const savedPdfDraft = loadAutoSave().pdfDrill;
+    const pdfDraftBanner = (() => {
+      if (!savedPdfDraft || !Array.isArray(savedPdfDraft.itemIds) || !savedPdfDraft.itemIds.length) return "";
+      let dDone = 0;
+      const itemMap = Object.fromEntries(PDF_ITEMS.map((x) => [x.id, x]));
+      savedPdfDraft.itemIds.forEach((id) => {
+        const it = itemMap[id];
+        if (!it) return;
+        if (it.type === "mc" && (savedPdfDraft.mcAns || {})[id] !== undefined) dDone += 1;
+        else if (it.type === "tf" && Object.keys((savedPdfDraft.tfAns || {})[id] || {}).length === 4) dDone += 1;
+        else if (it.type === "sa" && String((savedPdfDraft.saAns || {})[id] || "").trim() !== "") dDone += 1;
+      });
+      const timeInfo =
+        Number(savedPdfDraft.durationMin) > 0
+          ? `Còn ${fmtTime(savedPdfDraft.remainSec || 0)}`
+          : `Đã làm ${fmtTime(savedPdfDraft.elapsedSec || 0)}`;
+      return `
+        <div class="card" style="padding:14px 18px;margin-bottom:16px;border-color:var(--primary-border);background:linear-gradient(155deg, var(--surface) 0%, var(--primary-soft) 100%);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:800;font-size:15px;color:var(--primary)">💾 Phát hiện bài Luyện Đề cương PDF đang làm dở</div>
+            <div style="font-size:13px;color:var(--text-secondary);margin-top:2px">
+              Đã làm <strong>${dDone}/${savedPdfDraft.itemIds.length}</strong> câu • <strong>${timeInfo}</strong> • Tự động lưu lúc ${fmtSavedClock(savedPdfDraft.savedAt)}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="pdfResumeDraftBtn">▶ Tiếp tục làm tiếp</button>
+            <button type="button" class="btn btn-sm btn-soft-danger" id="pdfDiscardDraftBtn">🗑️ Xóa bản nháp</button>
+          </div>
+        </div>`;
+    })();
+
     return `
       <div class="container">
+        ${pdfDraftBanner}
         <div class="section-header-row">
           <div>
             <h2 class="section-title">📄 Luyện Đề Cương PDF Mới 87 Trang (${PDF_ITEMS.length} Câu • SGK KNTT + 12 Hình Vẽ)</h2>
@@ -2539,6 +2761,7 @@
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="pdfAutoSaveBadge" class="badge badge-green">${lastPdfSavedClock ? `💾 Đã lưu ${lastPdfSavedClock}` : "💾 Tự động lưu"}</span>
             <span id="pdfTimerDisplay" class="timer-pill ${timerCls}">${timerText}</span>
             <button type="button" class="btn btn-sm" id="pdfToggleSplitBtn">${pd.splitView ? "🙈 Ẩn PDF bên trái" : "📖 Hiện PDF bên trái"}</button>
             <button type="button" class="btn btn-sm" id="pdfReshuffleBtn">🔀 Xáo trộn câu</button>
@@ -3466,9 +3689,20 @@
         toast("Đã xóa lịch sử điểm thi.");
       });
     }
+    const examResume = document.getElementById("examResumeDraftBtn");
+    if (examResume) examResume.addEventListener("click", resumeExamDraft);
+    const examDiscard = document.getElementById("examDiscardDraftBtn");
+    if (examDiscard) {
+      examDiscard.addEventListener("click", () => {
+        clearExamDraft();
+        render();
+        toast("Đã xóa bản nháp đề thi thử.");
+      });
+    }
     root.querySelectorAll("[data-ex-mc]").forEach((b) => {
       b.addEventListener("click", () => {
         state.exam.mcAns[b.dataset.exMc] = Number(b.dataset.val);
+        saveExamDraft();
         render();
       });
     });
@@ -3477,12 +3711,14 @@
         const id = b.dataset.exTf;
         if (!state.exam.tfAns[id]) state.exam.tfAns[id] = {};
         state.exam.tfAns[id][b.dataset.key] = b.dataset.val === "true";
+        saveExamDraft();
         render();
       });
     });
     root.querySelectorAll("[data-ex-sa]").forEach((inp) => {
       inp.addEventListener("input", (e) => {
         state.exam.saAns[inp.dataset.exSa] = e.target.value;
+        saveExamDraft();
       });
     });
     root.querySelectorAll("[data-exessay]").forEach((ta) => {
@@ -3491,6 +3727,7 @@
         state.exam.essayAns[eid] = e.target.value;
         const pal = document.getElementById(`pal-es-${eid}`);
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
+        saveExamDraft();
       });
     });
     root.querySelectorAll("[data-scroll]").forEach((b) => {
@@ -3539,6 +3776,7 @@
             cls: "btn-soft-danger",
             onClick: () => {
               stopExamTimer();
+              clearExamDraft();
               state.exam.phase = "hub";
               render();
             },
@@ -3902,6 +4140,7 @@
     root.querySelectorAll("[data-es-draft]").forEach((ta) => {
       ta.addEventListener("input", (e) => {
         state.essay.drafts[ta.dataset.esDraft] = e.target.value;
+        saveEssayDrafts();
       });
     });
     root.querySelectorAll("[data-es-toggle]").forEach((b) => {
@@ -3939,6 +4178,16 @@
     });
 
     // PDF Drill Studio events
+    const pdfResume = document.getElementById("pdfResumeDraftBtn");
+    if (pdfResume) pdfResume.addEventListener("click", resumePdfDrillDraft);
+    const pdfDiscard = document.getElementById("pdfDiscardDraftBtn");
+    if (pdfDiscard) {
+      pdfDiscard.addEventListener("click", () => {
+        clearPdfDrillDraft();
+        render();
+        toast("Đã xóa bản nháp Luyện Đề cương PDF.");
+      });
+    }
     root.querySelectorAll("[data-pdf-scope]").forEach((b) => {
       b.addEventListener("click", () => {
         state.pdfDrill.scope = b.dataset.pdfScope;
@@ -4003,6 +4252,7 @@
     root.querySelectorAll("[data-pd-mc]").forEach((b) => {
       b.addEventListener("click", () => {
         state.pdfDrill.mcAns[b.dataset.pdMc] = Number(b.dataset.val);
+        savePdfDrillDraft();
         render();
       });
     });
@@ -4011,6 +4261,7 @@
         const id = b.dataset.pdTf;
         if (!state.pdfDrill.tfAns[id]) state.pdfDrill.tfAns[id] = {};
         state.pdfDrill.tfAns[id][b.dataset.key] = b.dataset.val === "true";
+        savePdfDrillDraft();
         render();
       });
     });
@@ -4022,6 +4273,7 @@
         if (dc) dc.textContent = `${countPdfDrillDone()}/${state.pdfDrill.items.length}`;
         const pal = document.getElementById(`pd-pal-${id}`);
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
+        savePdfDrillDraft();
       });
     });
     const postToNewPdfViewer = (payload) => {
@@ -4108,9 +4360,11 @@
       const qb = document.getElementById(btnId);
       if (qb) {
         qb.addEventListener("click", () => {
+          savePdfDrillDraft();
           stopPdfDrillTimer();
           state.pdfDrill.phase = "setup";
           render();
+          toast("💾 Đã lưu tạm bài làm của bạn — bấm Tiếp tục bất kỳ lúc nào!");
         });
       }
     });
@@ -4278,6 +4532,20 @@
       }
     });
   }
+
+  state.essay.drafts = loadAutoSave().essayDrafts || {};
+  window.addEventListener("beforeunload", () => {
+    saveExamDraft();
+    savePdfDrillDraft();
+    saveEssayDrafts();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      saveExamDraft();
+      savePdfDrillDraft();
+      saveEssayDrafts();
+    }
+  });
 
   applyTheme();
   syncNav();
