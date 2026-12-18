@@ -1029,8 +1029,14 @@ html.is-embedded .topbar-inner { min-height: 54px; padding-top: 5px; padding-bot
   font-weight: 800;
   cursor: pointer;
 }
-.pdf-jump-btn:hover {
+.pdf-jump-btn:hover,
+.pdf-jump-btn.active {
   border-color: var(--primary);
+  color: #ffffff;
+  background: var(--primary);
+}
+.pdf-jump-btn:hover:not(.active) {
+  background: var(--primary-soft);
   color: var(--primary);
 }
 .pdf-pages-scroll {

@@ -198,6 +198,7 @@
       customMin: "",
       shuffle: false,
       splitView: true,
+      viewerMode: "quiz", // quiz | full
       items: [],
       optOrders: {},
       mcAns: {},
@@ -2306,12 +2307,12 @@
       <div class="container">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">📄 Luyện Trực Tiếp Đề Cương PDF (${PDF_ITEMS.length} Câu + Xem PDF Song Song)</h2>
-            <p class="section-sub">Xem file PDF đề cương gốc ngay bên trái hoặc xem từng ảnh cắt từ PDF, tùy chỉnh thời gian, xáo trộn câu hỏi, chấm bài kèm giải thích chi tiết &amp; chẩn đoán lỗi sai cho người mất gốc!</p>
+            <h2 class="section-title">📄 Luyện Đề Cương PDF Mới 87 Trang (${PDF_ITEMS.length} Câu • SGK KNTT + 12 Hình Vẽ)</h2>
+            <p class="section-sub">Tích hợp trực tiếp <strong>bản PDF mới 87 trang (chuẩn SGK KNTT + 12 hình vẽ khoa học)</strong> ngay bên trái (bật/tắt ẩn đáp án khi luyện), kèm trắc nghiệm tương tác bên phải, tùy chọn thời gian, xáo trộn &amp; sổ tay khắc phục lỗi sai!</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 Mở PDF đề gốc</a>
-            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 Mở PDF giải 87 trang</a>
+            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 Mở PDF mới 87 trang (In/Tải)</a>
+            <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 PDF gốc trường</a>
           </div>
         </div>
 
@@ -2354,7 +2355,7 @@
               </label>
               <label class="chip" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:fit-content">
                 <input type="checkbox" id="pdfSplitToggle" ${pd.splitView ? "checked" : ""} />
-                <span>📖 Chia đôi màn hình: Bên trái xem PDF gốc • Bên phải chọn đáp án</span>
+                <span>📖 Chia đôi màn hình: Bên trái xem bản PDF mới • Bên phải chọn đáp án</span>
               </label>
             </div>
           </div>
@@ -2441,7 +2442,10 @@
               <span class="badge badge-green">Câu ${idx + 1} • Trắc nghiệm</span>
               ${catBadge(q.cat)}
             </div>
-            <span class="badge badge-neutral">${esc(q.level || "Ôn thi")}</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button type="button" class="pdf-jump-btn" data-pdf-sync="${it.id}">👁 Xem trên PDF</button>
+              <span class="badge badge-neutral">${esc(q.level || "Ôn thi")}</span>
+            </div>
           </div>
           <p class="q-stem">${fmtBio(q.question)}</p>
           ${renderQuestionFigure(q)}
@@ -2467,6 +2471,7 @@
               <span class="badge badge-lavender">Câu ${idx + 1} • Đúng/Sai</span>
               ${catBadge(q.cat)}
             </div>
+            <button type="button" class="pdf-jump-btn" data-pdf-sync="${it.id}">👁 Xem trên PDF</button>
           </div>
           <h4 style="margin:0 0 8px 0">${esc(q.title)}</h4>
           <div class="passage-box">${fmtBio(q.passage)}</div>
@@ -2498,6 +2503,7 @@
             <span class="badge badge-amber">Câu ${idx + 1} • Trả lời ngắn</span>
             ${catBadge(q.cat)}
           </div>
+          <button type="button" class="pdf-jump-btn" data-pdf-sync="${it.id}">👁 Xem trên PDF</button>
         </div>
         <p class="q-stem">${fmtBio(q.question)}</p>
         ${renderQuestionFigure(q)}
@@ -2548,18 +2554,20 @@
           <div class="pdf-split-shell">
             <aside class="card pdf-viewer-pane">
               <div class="pdf-viewer-head">
-                <strong style="font-size:13px">📄 Đề cương Sinh 12 gốc (15 trang)</strong>
-                <a class="btn btn-sm" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">Mở PDF gốc ↗</a>
+                <strong style="font-size:13px">📖 PDF Mới 87 trang (SGK KNTT + 12 hình)</strong>
+                <a class="btn btn-sm" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">Mở file PDF ↗</a>
               </div>
               <div class="pdf-page-jump">
-                ${Array.from({ length: 15 }, (_, k) => `<button type="button" class="pdf-jump-btn" data-pdfjump="pdf-pg-${k + 1}">Tr.${k + 1}</button>`).join("")}
+                <button type="button" class="pdf-jump-btn ${pd.viewerMode === "quiz" ? "active" : ""}" data-pdf-vmode="quiz">📝 Ẩn đáp án (Luyện)</button>
+                <button type="button" class="pdf-jump-btn ${pd.viewerMode === "full" ? "active" : ""}" data-pdf-vmode="full">📖 Hiện full giải &amp; 12 hình SGK</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-sgk">Tóm tắt SGK</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-qk">Bảng Đ/A</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-p1">Phần I</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-p2">Phần II</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-p3">Phần III</button>
+                <button type="button" class="pdf-jump-btn" data-pdf-vsec="sec-es">Tự luận</button>
               </div>
-              <div class="pdf-pages-scroll" id="pdfPagesScroll">
-                ${Array.from({ length: 15 }, (_, k) => {
-                  const num = String(k + 1).padStart(2, "0");
-                  return `<figure class="pdf-page-fig" id="pdf-pg-${k + 1}"><img class="pdf-page-img" src="img/pdf_p${num}.jpg" alt="Đề cương Sinh 12 trang ${k + 1}" loading="lazy" /><figcaption class="pdf-page-cap">Trang ${k + 1} / 15</figcaption></figure>`;
-                }).join("")}
-              </div>
+              <iframe id="pdfNewViewerFrame" class="pdf-viewer-frame" src="de_cuong_moi_viewer.html?mode=${pd.viewerMode}" title="Bản PDF Đề cương Sinh 12 mới (SGK KNTT)"></iframe>
             </aside>
             <div>${questionCardsHtml}</div>
           </div>`
@@ -4016,13 +4024,48 @@
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
       });
     });
-    root.querySelectorAll("[data-pdfjump]").forEach((b) => {
+    const postToNewPdfViewer = (payload) => {
+      const fr = document.getElementById("pdfNewViewerFrame");
+      if (fr && fr.contentWindow) {
+        try { fr.contentWindow.postMessage(payload, "*"); } catch {}
+      }
+    };
+    root.querySelectorAll("[data-pdf-vmode]").forEach((b) => {
       b.addEventListener("click", () => {
-        const box = document.getElementById("pdfPagesScroll");
-        const target = document.getElementById(b.dataset.pdfjump);
-        if (box && target) {
-          box.scrollTo({ top: target.offsetTop - box.offsetTop - 8, behavior: "smooth" });
+        const mode = b.dataset.pdfVmode;
+        state.pdfDrill.viewerMode = mode;
+        root.querySelectorAll("[data-pdf-vmode]").forEach((x) => {
+          x.classList.toggle("active", x.dataset.pdfVmode === mode);
+        });
+        postToNewPdfViewer({ type: "viewer:mode", mode });
+      });
+    });
+    root.querySelectorAll("[data-pdf-vsec]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const sec = b.dataset.pdfVsec;
+        if (sec === "sec-sgk" || sec === "sec-qk") {
+          state.pdfDrill.viewerMode = "full";
+          root.querySelectorAll("[data-pdf-vmode]").forEach((x) => {
+            x.classList.toggle("active", x.dataset.pdfVmode === "full");
+          });
+          postToNewPdfViewer({ type: "viewer:mode", mode: "full" });
         }
+        postToNewPdfViewer({ type: "viewer:scrollSec", sec });
+      });
+    });
+    root.querySelectorAll("[data-pdf-sync]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const qId = b.dataset.pdfSync;
+        if (!state.pdfDrill.splitView) {
+          state.pdfDrill.splitView = true;
+          render();
+          const fr = document.getElementById("pdfNewViewerFrame");
+          if (fr) {
+            fr.addEventListener("load", () => postToNewPdfViewer({ type: "viewer:scroll", qId }), { once: true });
+          }
+          return;
+        }
+        postToNewPdfViewer({ type: "viewer:scroll", qId });
       });
     });
     const pdfToggleSplit = document.getElementById("pdfToggleSplitBtn");
