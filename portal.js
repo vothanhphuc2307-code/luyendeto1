@@ -14,7 +14,7 @@
     stats: {
       su6: { mastered: 0, total: 60, fc: 0, fcTotal: 24 },
       su8: { mastered: 0, total: 54, fc: 0, fcTotal: 20 },
-      bio: { mastered: 0, total: 183, fc: 0, fcTotal: 24 },
+      bio: { mastered: 0, total: 313, fc: 0, fcTotal: 24 },
       tin: { mastered: 0, total: 65, fc: 0, fcTotal: 24 },
     },
     frameReady: { su: false, bio: false, tin: false },

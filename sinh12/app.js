@@ -14,6 +14,7 @@
   }
 
   const PDF_DB = window.BIO12_CK1_PDF || { categories: [], mc: [], tf: [], sa: [], essays: [], exams: [] };
+  const MOCK5_DB = window.BIO12_CK1_MOCK5 || { mc: [], tf: [], sa: [], exams: [] };
   const EXP_MM = window.BIO12_EXPLAIN_MM || {};
   const EXP_PDF = window.BIO12_EXPLAIN_PDF || {};
   const EXP_MC = { ...(EXP_MM.mc || {}), ...(EXP_PDF.mc || {}) };
@@ -23,11 +24,19 @@
   const DB = {
     ...RAW_DB,
     categories: [...RAW_DB.categories, ...(PDF_DB.categories || [])],
-    mc: [...RAW_DB.mc.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.mc || [])].map((q) => ({
+    mc: [
+      ...RAW_DB.mc.map((q) => ({ ...q, source: q.source || "lab" })),
+      ...(PDF_DB.mc || []),
+      ...(MOCK5_DB.mc || []),
+    ].map((q) => ({
       ...q,
       ...(EXP_MC[q.id] || {}),
     })),
-    tf: [...RAW_DB.tf.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.tf || [])].map((q) => {
+    tf: [
+      ...RAW_DB.tf.map((q) => ({ ...q, source: q.source || "lab" })),
+      ...(PDF_DB.tf || []),
+      ...(MOCK5_DB.tf || []),
+    ].map((q) => {
       const expQ = EXP_TF[q.id] || {};
       return {
         ...q,
@@ -41,12 +50,16 @@
         }),
       };
     }),
-    sa: [...RAW_DB.sa.map((q) => ({ ...q, source: q.source || "lab" })), ...(PDF_DB.sa || [])].map((q) => ({
+    sa: [
+      ...RAW_DB.sa.map((q) => ({ ...q, source: q.source || "lab" })),
+      ...(PDF_DB.sa || []),
+      ...(MOCK5_DB.sa || []),
+    ].map((q) => ({
       ...q,
       ...(EXP_SA[q.id] || {}),
     })),
     essays: [...(PDF_DB.essays || [])],
-    exams: [...(PDF_DB.exams || []), ...RAW_DB.exams],
+    exams: [...(MOCK5_DB.exams || []), ...(PDF_DB.exams || []), ...RAW_DB.exams],
   };
 
   const STORAGE_KEY = "bio12_mm_v1";
@@ -164,6 +177,7 @@
       mcAns: {},
       tfAns: {},
       saAns: {},
+      essayAns: {},
       remainSec: 20 * 60,
       paused: false,
       shuffle: false,
@@ -1221,12 +1235,43 @@
   }
 
   function renderExamHub() {
+    const mockExams = DB.exams.filter((ex) => ex.group === "mock5");
+    const otherExams = DB.exams.filter((ex) => ex.group !== "mock5");
+    const bestScoreMap = {};
+    (store.history || []).forEach((h) => {
+      if (!bestScoreMap[h.examName] || h.score > bestScoreMap[h.examName]) {
+        bestScoreMap[h.examName] = h.score;
+      }
+    });
+    const renderExamCard = (ex, highlight) => {
+      const essayCnt = Array.isArray(ex.essay_ids) ? ex.essay_ids.length : 0;
+      const best = bestScoreMap[ex.name];
+      return `
+            <div class="card exam-card" ${highlight ? 'style="border-color:var(--primary-border);background:linear-gradient(155deg, var(--surface) 0%, var(--primary-soft) 100%)"' : ""}>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                  <span class="badge badge-green">${esc(ex.code)}</span>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    ${best !== undefined ? `<span class="badge badge-amber">🏆 Cao nhất: ${best.toFixed(2)}đ</span>` : ""}
+                    <span class="badge badge-peach">${esc(ex.badge)}</span>
+                  </div>
+                </div>
+                <h3 style="margin:0 0 6px 0;font-size:18px">${esc(ex.name)}</h3>
+                <p style="margin:0;color:var(--text-secondary);font-size:13.8px">${esc(ex.subtitle)}</p>
+              </div>
+              <div class="exam-card-foot">
+                <span style="font-size:13px;color:var(--text-muted);font-weight:700">⏱ ${ex.duration_min} phút • ${ex.mc_ids.length} TN + ${ex.tf_ids.length} Đ/S + ${ex.sa_ids.length} TLN${essayCnt ? ` + ${essayCnt} Tự luận` : ""}</span>
+                <button class="btn btn-primary btn-sm" data-start-exam="${ex.id}">Bắt đầu làm đề →</button>
+              </div>
+            </div>`;
+    };
+
     return `
       <div class="container">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">⚡ Thi Thử Chuẩn Bộ GD&amp;ĐT (Thang 10)</h2>
-            <p class="section-sub">Gồm <strong>2 đề Cuối HK1 (45p • theo 15 trang PDF)</strong> và <strong>3 đề Mendel–Morgan (20p)</strong> kèm sinh đề ngẫu nhiên!</p>
+            <h2 class="section-title">⚡ Luyện Đề Thi Thử CK1 &amp; Mendel–Morgan (Thang 10)</h2>
+            <p class="section-sub">Gồm <strong>5 đề thi thử CK1 mới (kèm Tự luận chuẩn đề cương)</strong>, <strong>2 đề PDF trường (45p)</strong> và <strong>3 đề Mendel–Morgan (20p)</strong>!</p>
           </div>
           <label class="chip" style="display:inline-flex;align-items:center;gap:7px;cursor:pointer">
             <input type="checkbox" id="examShuffleToggle" ${state.exam.shuffle ? "checked" : ""} />
@@ -1234,26 +1279,24 @@
           </label>
         </div>
 
+        ${
+          mockExams.length
+            ? `
+          <div style="margin:4px 0 12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <h3 style="margin:0;font-size:17px;color:var(--primary)">🔥 Bộ 5 Đề Thi Thử CK1 Mới (Đề 01 → Đề 05)</h3>
+            <span class="badge badge-green">Giải siêu chi tiết cho người mất gốc • Tự luận đúng đề cương</span>
+          </div>
+          <div class="exam-grid" style="margin-bottom:22px">
+            ${mockExams.map((ex) => renderExamCard(ex, true)).join("")}
+          </div>`
+            : ""
+        }
+
+        <div style="margin:4px 0 12px 0">
+          <h3 style="margin:0;font-size:16.5px;color:var(--text-secondary)">📚 Đề PDF Trường &amp; Đề Ngẫu Nhiên</h3>
+        </div>
         <div class="exam-grid">
-          ${DB.exams
-            .map(
-              (ex) => `
-            <div class="card exam-card">
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-                  <span class="badge badge-green">${esc(ex.code)}</span>
-                  <span class="badge badge-peach">${esc(ex.badge)}</span>
-                </div>
-                <h3 style="margin:0 0 6px 0;font-size:18px">${esc(ex.name)}</h3>
-                <p style="margin:0;color:var(--text-secondary);font-size:13.8px">${esc(ex.subtitle)}</p>
-              </div>
-              <div class="exam-card-foot">
-                <span style="font-size:13px;color:var(--text-muted);font-weight:700">⏱ ${ex.duration_min} phút • ${ex.mc_ids.length} TN + ${ex.tf_ids.length} Đ/S + ${ex.sa_ids.length} TLN</span>
-                <button class="btn btn-primary btn-sm" data-start-exam="${ex.id}">Bắt đầu làm →</button>
-              </div>
-            </div>`
-            )
-            .join("")}
+          ${otherExams.map((ex) => renderExamCard(ex, false)).join("")}
 
           <div class="card exam-card" style="background:linear-gradient(145deg, var(--surface) 0%, var(--lavender-soft) 100%);border-color:var(--lavender-border)">
             <div>
@@ -1350,8 +1393,8 @@
         const pool = shuffleArr(DB.mc.filter((q) => q.cat === c.id)).slice(0, 3);
         pool.forEach((q) => mcIds.push(q.id));
       });
-      const tfIds = shuffleArr(DB.tf.filter((q) => q.source !== "pdf")).slice(0, 2).map((q) => q.id);
-      const saIds = shuffleArr(DB.sa.filter((q) => q.source !== "pdf")).slice(0, 4).map((q) => q.id);
+      const tfIds = shuffleArr(DB.tf.filter((q) => (q.source || "lab") === "lab")).slice(0, 2).map((q) => q.id);
+      const saIds = shuffleArr(DB.sa.filter((q) => (q.source || "lab") === "lab")).slice(0, 4).map((q) => q.id);
       spec = {
         id: "random-" + Date.now(),
         code: "ĐỀ NGẪU NHIÊN",
@@ -1385,6 +1428,7 @@
     state.exam.mcAns = {};
     state.exam.tfAns = {};
     state.exam.saAns = {};
+    state.exam.essayAns = {};
     state.exam.remainSec = spec.duration_min * 60;
     state.exam.paused = false;
     state.exam.reviewFilter = "all";
@@ -1549,6 +1593,37 @@
                   </div>`;
               })
               .join("")}
+
+            ${
+              Array.isArray(ex.essay_ids) && ex.essay_ids.length
+                ? `
+              <div class="part-divider" style="margin-top:22px">
+                <h3>PHẦN IV • TỰ LUẬN CHUẨN ĐỀ CƯƠNG (${ex.essay_ids.length} câu — Tự kiểm tra theo đáp án mẫu)</h3>
+                <p>Phần này giữ nguyên đề Tự luận trong Đề cương trường để bạn tập viết; sau khi nộp bài sẽ hiện đầy đủ ý chính và lời giải chi tiết.</p>
+              </div>
+              ${ex.essay_ids
+                .map((id, idx) => {
+                  const es = ES_MAP[id];
+                  if (!es) return "";
+                  const draft = state.exam.essayAns[id] || "";
+                  return `
+                    <div class="card q-card" id="ex-es-${idx}">
+                      <div class="q-card-head">
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                          <span class="badge badge-peach">Tự luận ${idx + 1}</span>
+                          ${catBadge(es.cat)}
+                        </div>
+                        <span class="badge badge-neutral">Chuẩn đề cương gốc</span>
+                      </div>
+                      <h4 style="margin:0 0 8px 0">${esc(es.title)}</h4>
+                      <p class="q-stem">${fmtBio(es.question)}</p>
+                      ${renderQuestionFigure(es)}
+                      <textarea class="essay-textarea" data-exessay="${es.id}" placeholder="Gõ nhanh dàn ý / bài giải tự luận của bạn để đối chiếu đáp án mẫu sau khi nộp bài...">${esc(draft)}</textarea>
+                    </div>`;
+                })
+                .join("")}`
+                : ""
+            }
           </div>
 
           <aside class="card exam-sidebar">
@@ -1580,6 +1655,20 @@
                 )
                 .join("")}
             </div>
+            ${
+              Array.isArray(ex.essay_ids) && ex.essay_ids.length
+                ? `
+              <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--text-secondary)">Phần IV — Tự luận (${ex.essay_ids.length})</div>
+              <div class="palette-grid">
+                ${ex.essay_ids
+                  .map(
+                    (id, i) =>
+                      `<button type="button" id="pal-es-${id}" class="pal-btn ${String(state.exam.essayAns[id] || "").trim() ? "answered" : ""}" data-scroll="ex-es-${i}">TL${i + 1}</button>`
+                  )
+                  .join("")}
+              </div>`
+                : ""
+            }
             <button class="btn btn-soft-danger btn-sm" style="width:100%;margin-top:8px" id="examQuitBtn">Thoát về danh sách đề</button>
           </aside>
         </div>
@@ -1823,6 +1912,46 @@
               </div>`;
           })
           .join("")}
+
+        ${
+          Array.isArray(ex.essay_ids) && ex.essay_ids.length
+            ? `
+          <div class="part-divider" style="margin-top:22px">
+            <h3>PHẦN IV • ĐÁP ÁN MẪU TỰ LUẬN CHUẨN ĐỀ CƯƠNG</h3>
+            <p>Đối chiếu bài làm của bạn với các ý chính và bài giải mẫu chuẩn đề cương trường bên dưới.</p>
+          </div>
+          ${ex.essay_ids
+            .map((id, idx) => {
+              const es = ES_MAP[id];
+              if (!es) return "";
+              const draft = String(state.exam.essayAns[id] || "").trim();
+              return `
+                <article class="card essay-card">
+                  <div class="q-card-head">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                      <span class="badge badge-peach">Tự luận ${idx + 1}</span>
+                      ${catBadge(es.cat)}
+                    </div>
+                    <span class="badge badge-green">Đáp án chuẩn đề cương</span>
+                  </div>
+                  <h3 style="margin:6px 0 8px 0;font-size:17.5px">${esc(es.title)}</h3>
+                  <p class="q-stem">${fmtBio(es.question)}</p>
+                  ${renderQuestionFigure(es)}
+                  ${
+                    draft
+                      ? `<div class="passage-box" style="margin-bottom:10px"><strong>✍️ Bài bạn đã gõ:</strong>\n${fmtBio(draft)}</div>`
+                      : ""
+                  }
+                  <div class="essay-points">
+                    <strong>📌 Ý chính ăn trọn điểm:</strong>
+                    <ul>${es.points.map((pt) => `<li>${fmtBio(pt)}</li>`).join("")}</ul>
+                  </div>
+                  <div class="essay-solution"><strong>✨ Đáp án gợi ý chi tiết:</strong>\n${fmtBio(es.modelAnswer)}</div>
+                </article>`;
+            })
+            .join("")}`
+            : ""
+        }
       </div>
     `;
   }
@@ -1840,6 +1969,7 @@
         if (!it) return false;
         const src = it.data.source || "lab";
         if (p.source === "pdf" && src !== "pdf") return false;
+        if (p.source === "mock5" && src !== "mock5") return false;
         if (p.source === "lab" && src !== "lab") return false;
         if (p.cat !== "all" && it.cat !== p.cat) return false;
         if (p.type !== "all" && it.type !== p.type) return false;
@@ -1868,14 +1998,15 @@
     if (p.idx >= list.length) p.idx = Math.max(0, list.length - 1);
 
     const pdfCount = ALL_ITEMS.filter((x) => (x.data.source || "lab") === "pdf").length;
-    const labCount = ALL_ITEMS.length - pdfCount;
+    const mock5Count = ALL_ITEMS.filter((x) => (x.data.source || "lab") === "mock5").length;
+    const labCount = ALL_ITEMS.filter((x) => (x.data.source || "lab") === "lab").length;
 
     return `
       <div class="container">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">🎯 Ngân Hàng Luyện Tập (${ALL_ITEMS.length} Câu Chuẩn KNTT + PDF)</h2>
-            <p class="section-sub">Lọc nhanh theo nguồn <strong>Đề cương PDF Cuối HK1</strong> hoặc <strong>Bài 8–11 Mendel–Morgan</strong>, lọc riêng câu có hình, Lai phân tích &amp; câu bẫy!</p>
+            <h2 class="section-title">🎯 Ngân Hàng Luyện Tập (${ALL_ITEMS.length} Câu Chuẩn KNTT + PDF + 5 Đề Mới)</h2>
+            <p class="section-sub">Lọc nhanh theo <strong>5 Đề thi thử CK1 mới</strong>, <strong>Đề cương PDF Cuối HK1</strong> hoặc <strong>Bài 8–11 Mendel–Morgan</strong>!</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-sm ${p.mode === "focus" ? "btn-primary" : ""}" data-pmode="focus">🃏 Từng câu</button>
@@ -1888,6 +2019,7 @@
         <div class="card filter-panel">
           <div class="filter-row">
             <button class="chip ${p.source === "all" ? "active" : ""}" data-psrc="all">Tất cả (${ALL_ITEMS.length})</button>
+            <button class="chip ${p.source === "mock5" ? "active" : ""}" data-psrc="mock5">🔥 5 Đề thi thử mới (${mock5Count})</button>
             <button class="chip ${p.source === "pdf" ? "active" : ""}" data-psrc="pdf">📄 Đề cương PDF (${pdfCount})</button>
             <button class="chip ${p.source === "lab" ? "active" : ""}" data-psrc="lab">🧬 Mendel–Morgan gốc (${labCount})</button>
           </div>
@@ -2510,6 +2642,14 @@
         state.exam.saAns[inp.dataset.exSa] = e.target.value;
       });
     });
+    root.querySelectorAll("[data-exessay]").forEach((ta) => {
+      ta.addEventListener("input", (e) => {
+        const eid = ta.dataset.exessay;
+        state.exam.essayAns[eid] = e.target.value;
+        const pal = document.getElementById(`pal-es-${eid}`);
+        if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
+      });
+    });
     root.querySelectorAll("[data-scroll]").forEach((b) => {
       b.addEventListener("click", () => {
         const el = document.getElementById(b.dataset.scroll);
@@ -2530,7 +2670,8 @@
         const mcDone = ex.mc_ids.filter((id) => state.exam.mcAns[id] !== undefined).length;
         const tfDone = ex.tf_ids.filter((id) => Object.keys(state.exam.tfAns[id] || {}).length === 4).length;
         const saDone = ex.sa_ids.filter((id) => String(state.exam.saAns[id] || "").trim() !== "").length;
-        const missing = 18 - (mcDone + tfDone + saDone);
+        const totalQ = ex.mc_ids.length + ex.tf_ids.length + ex.sa_ids.length;
+        const missing = totalQ - (mcDone + tfDone + saDone);
         if (missing > 0) {
           openModal(
             "Xác nhận nộp bài",
@@ -2965,7 +3106,12 @@
   document.getElementById("themeToggle").addEventListener("click", () => {
     store.theme = store.theme === "dark" ? "light" : "dark";
     saveStore();
-    applyTheme();
+    const navPr = document.getElementById("navCountPractice");
+  if (navPr) navPr.textContent = ALL_ITEMS.length;
+  const navEx = document.getElementById("navCountExam");
+  if (navEx) navEx.textContent = DB.exams.length;
+
+  applyTheme();
   });
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("modalBackdrop").addEventListener("click", (e) => {
@@ -3032,7 +3178,12 @@
       if (!d || typeof d !== "object") return;
       if (d.type === "portal:theme" && (d.theme === "dark" || d.theme === "light")) {
         store.theme = d.theme;
-        applyTheme();
+        const navPr = document.getElementById("navCountPractice");
+  if (navPr) navPr.textContent = ALL_ITEMS.length;
+  const navEx = document.getElementById("navCountExam");
+  if (navEx) navEx.textContent = DB.exams.length;
+
+  applyTheme();
       } else if (d.type === "portal:bioNavigate") {
         if (d.target === "morgan") {
           state.labSub = "morgan";
@@ -3050,6 +3201,11 @@
       }
     });
   }
+
+  const navPr = document.getElementById("navCountPractice");
+  if (navPr) navPr.textContent = ALL_ITEMS.length;
+  const navEx = document.getElementById("navCountExam");
+  if (navEx) navEx.textContent = DB.exams.length;
 
   applyTheme();
   syncNav();
