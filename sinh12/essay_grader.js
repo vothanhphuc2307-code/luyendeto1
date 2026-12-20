@@ -1,0 +1,1354 @@
+/* ==========================================================================
+   Sinh học 12 (KNTT) — Automatic Essay Analyzer, Error Detector & Fixer
+   100% Client-Side (offline & Vercel static compatible, zero external APIs)
+   Attaches window.BIO12_ESSAY_GRADER
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const DIACRITIC_RE = /[\u0300-\u036f]/;
+  const VN_ACCENT_TEST = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
+
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function stripDiacritics(str) {
+    return String(str == null ? "" : str)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase();
+  }
+
+  function normBio(str) {
+    return stripDiacritics(str)
+      .replace(/[−–—]/g, "-")
+      .replace(/[×·]/g, "x")
+      .replace(/x\s*\^\s*([hy])/g, "x$1")
+      .replace(/(x[hy])\s+(x[hy])/g, "$1$2")
+      .replace(/(x[hy])\s+(y)/g, "$1$2")
+      .replace(/(\d)\s*:\s*(\d)/g, "$1:$2")
+      .replace(/(\d)\s*,\s*(\d)/g, "$1.$2")
+      .replace(/(\d)\s*\/\s*(\d)/g, "$1/$2")
+      .replace(/(\d)\s*%/g, "$1%")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Build 1-to-1 parallel stripped string + raw index maps so any match on
+  // stripped text slices the exact original substring in rawText.
+  function buildStripIndex(raw) {
+    const chars = [];
+    const startMap = [];
+    const endMap = [];
+    let i = 0;
+    while (i < raw.length) {
+      const code = raw.codePointAt(i);
+      const step = code > 0xffff ? 2 : 1;
+      const ch = raw.slice(i, i + step);
+
+      if (ch.length === 1 && DIACRITIC_RE.test(ch)) {
+        if (endMap.length > 0) {
+          endMap[endMap.length - 1] = i + step;
+        }
+        i += step;
+        continue;
+      }
+
+      const normCh = ch
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase();
+
+      if (normCh.length === 0) {
+        if (endMap.length > 0) {
+          endMap[endMap.length - 1] = i + step;
+        }
+      } else {
+        for (let k = 0; k < normCh.length; k++) {
+          chars.push(normCh[k]);
+          startMap.push(i);
+          endMap.push(i + step);
+        }
+      }
+      i += step;
+    }
+    return { text: chars.join(""), startMap, endMap };
+  }
+
+  function mapSpan(idxObj, sStart, sEnd) {
+    if (sEnd <= sStart || sStart < 0 || sEnd > idxObj.startMap.length) return null;
+    return {
+      start: idxObj.startMap[sStart],
+      end: idxObj.endMap[sEnd - 1],
+    };
+  }
+
+  function clauseBefore(strippedText, pos) {
+    const slice = strippedText.slice(Math.max(0, pos - 48), pos);
+    const sep = Math.max(
+      slice.lastIndexOf("."),
+      slice.lastIndexOf(";"),
+      slice.lastIndexOf("\n"),
+      slice.lastIndexOf("?"),
+      slice.lastIndexOf("!")
+    );
+    return sep >= 0 ? slice.slice(sep + 1) : slice;
+  }
+
+  function hasNegativeContext(strippedText, pos) {
+    const ctx = clauseBefore(strippedText, pos);
+    return /\b(khong|chang|neu|gia su|loai|mau thuan|vo li|vo ly|trai nguoc|sai|nham|khong the)\b/.test(ctx);
+  }
+
+  // Case-preserving helper for single-word replacements at start of sentence
+  function matchCase(original, replacement) {
+    if (!original || !replacement) return replacement;
+    if (original === original.toUpperCase() && original.length <= 4 && replacement.length <= 6) {
+      return replacement.toUpperCase();
+    }
+    if (
+      original[0] &&
+      original[0] === original[0].toUpperCase() &&
+      original[0] !== original[0].toLowerCase() &&
+      replacement[0] &&
+      replacement[0] === replacement[0].toLowerCase()
+    ) {
+      return replacement[0].toUpperCase() + replacement.slice(1);
+    }
+    return replacement;
+  }
+
+  // ==========================================================================
+  // GLOBAL WORDING, SPELLING & KNTT TERMINOLOGY RULES
+  // Run on raw text so accented distinctions remain accurate (no false alarms
+  // on unaccented typing or correct KNTT model answers).
+  // ==========================================================================
+  const GLOBAL_WORDING_RULES = [
+    {
+      id: "w_nst_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(nhi[êễểệe]m\s*s[ăắặ]t\s*th[êểe]|nhi[ểẻ]\s*m\s*s[ắa]c\s*th[ểe])(?=$|[^\p{L}])/giu,
+      fixTo: "nhiễm sắc thể",
+      label: "Sai chính tả thuật ngữ NST",
+      reason: "Viết đúng phải là “nhiễm sắc thể” (sắc chứ không phải sắt).",
+    },
+    {
+      id: "w_sangloc_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(s[àáảãạa]n\s*l[ọoôộ]c|sàng\s*lộ[ck]|sàng\s*lộc)(?=$|[^\p{L}])/giu,
+      fixTo: "sàng lọc",
+      label: "Sai chính tả: “sàng lọc”",
+      reason: "Viết đúng chính tả là “sàng lọc” (có chữ g ở cuối tiếng “sàng”).",
+    },
+    {
+      id: "w_ditruyen_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(di\s+tuy[ềèéẻẽẹêếềểễệ]n|di\s+truyên)(?=$|[^\p{L}])/giu,
+      fixTo: "di truyền",
+      label: "Sai chính tả: “di truyền”",
+      reason: "Viết đúng là “di truyền” (truyền có dấu huyền, phụ âm tr).",
+    },
+    {
+      id: "w_giamphan_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))gi[ảa]m\s+phần(?=$|[^\p{L}])/giu,
+      fixTo: "giảm phân",
+      label: "Sai dấu: “giảm phân”",
+      reason: "Phải viết là “giảm phân” (phân chia), không phải “giảm phần”.",
+    },
+    {
+      id: "w_nguyenphan_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))nguy[êe]n\s+phần(?=$|[^\p{L}])/giu,
+      fixTo: "nguyên phân",
+      label: "Sai dấu: “nguyên phân”",
+      reason: "Phải viết là “nguyên phân” (phân chia), không phải “nguyên phần”.",
+    },
+    {
+      id: "w_phahe_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))ph[ảa]\s+h[êéèẻẽ](?=$|[^\p{L}])/giu,
+      fixTo: "phả hệ",
+      label: "Sai dấu: “phả hệ”",
+      reason: "Viết đúng là “phả hệ” (hệ có dấu nặng).",
+    },
+    {
+      id: "w_giapha",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))s[ơo]\s+đ[ồo]\s+gia\s+ph[ảa](?=$|[^\p{L}])/giu,
+      fixTo: "sơ đồ phả hệ",
+      label: "Dùng đúng thuật ngữ Sinh 12",
+      reason: "Trong Sinh học 12 dùng chuẩn thuật ngữ “sơ đồ phả hệ” thay cho “sơ đồ gia phả”.",
+    },
+    {
+      id: "w_xacsuat_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(x[áa]t\s*su[ấa]t|x[áa]c\s*xu[ấa]t|x[áa]t\s*xu[ấa]t)(?=$|[^\p{L}])/giu,
+      fixTo: "xác suất",
+      label: "Sai chính tả: “xác suất”",
+      reason: "Lỗi cực hay gặp khi đi thi! Viết đúng là “xác suất” (c…s…), không phải “xác xuất”.",
+    },
+    {
+      id: "w_alen",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))alen(?=$|[^\p{L}])/giu,
+      fixTo: "allele",
+      label: "Thuật ngữ cũ (nên chuẩn hóa KNTT)",
+      reason: "SGK Sinh học 12 Kết nối tri thức mới viết chuẩn quốc tế là “allele” thay cho “alen”.",
+    },
+    {
+      id: "w_gen",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))gen(?=$|[^\p{L}])/giu,
+      fixTo: "gene",
+      label: "Thuật ngữ cũ “gen” → “gene”",
+      reason: "SGK Sinh học 12 Kết nối tri thức mới dùng “gene” thay cho “gen”.",
+    },
+    {
+      id: "w_axit_amin",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(?:axit|a[\s-]*x[ií]t)\s+amin(?=$|[^\p{L}])/giu,
+      fixTo: "amino acid",
+      label: "Thuật ngữ cũ “axit amin” → “amino acid”",
+      reason: "SGK Sinh học 12 KNTT mới dùng chuẩn “amino acid”.",
+    },
+    {
+      id: "w_cromatit",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))cr[ôo]matit(?=$|[^\p{L}])/giu,
+      fixTo: "chromatid",
+      label: "Thuật ngữ cũ “crômatit” → “chromatid”",
+      reason: "SGK Sinh học 12 KNTT mới dùng chuẩn “chromatid”.",
+    },
+    {
+      id: "w_pku_old",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))ph[êe]nink[êe]t[ôo]\s*ni[ệe]u(?=$|[^\p{L}])/giu,
+      fixTo: "phenylketonuria (PKU)",
+      label: "Thuật ngữ cũ → chuẩn KNTT",
+      reason: "SGK Sinh học 12 KNTT dùng tên chuẩn quốc tế “phenylketonuria (PKU)”.",
+    },
+    {
+      id: "w_colloquial_birth",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))đ[ẻe]\s+(?:ra|con)(?=$|[^\p{L}])/giu,
+      fixTo: "sinh con",
+      label: "Văn phong đời thường",
+      reason: "Trong bài thi tự luận nên dùng từ học thuật “sinh con” thay cho cách nói đời thường.",
+    },
+    {
+      id: "w_tivandung_nst_gioi",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))k[ểe]\s*chuy[ệe]n\s*di\s*truy[ềe]n(?=$|[^\p{L}])/giu,
+      fixTo: "di truyền",
+      label: "Diễn đạt chưa học thuật",
+      reason: "Dùng thuật ngữ ngắn gọn, chính xác “di truyền”.",
+    },
+  ];
+
+  // ==========================================================================
+  // PER-ESSAY FACTUAL ERROR DETECTORS + RUBRICS (pdf_es142 .. pdf_es147)
+  // ==========================================================================
+  const ESSAY_SPECS = {
+    pdf_es142: {
+      title: "NST giới tính & đặc điểm di truyền trên vùng không tương đồng X, Y",
+      factualRules: [
+        {
+          id: "f142_only_sex",
+          mode: "stripped",
+          regex: /chi\s+(?:mang|chua)\s+gene?\s+(?:xac\s+dinh|quy\s+dinh)\s+gioi\s+tinh/gi,
+          fixTo: "mang gene xác định giới tính và các gene quy định những tính trạng liên quan hoặc không liên quan đến giới tính",
+          label: "Thiếu bản chất khái niệm NST giới tính",
+          reason: "NST giới tính KHÔNG chỉ mang gene xác định giới tính — nó còn mang cả các gene quy định tính trạng thường/tính trạng liên quan hoặc không liên quan đến giới tính (ví dụ: gene quy định đông máu, phân biệt màu sắc…).",
+        },
+        {
+          id: "f142_x_thang",
+          mode: "stripped",
+          regex: /(?:gene?\s+(?:tren|nam\s+tren)[^.\n,;]{0,48}\bx\b[^.\n,;]{0,30})(di\s+truyen\s+thang)/gi,
+          groupFix: 1,
+          fixTo: "di truyền chéo",
+          label: "Nhầm ngược quy luật NST X với Y!",
+          reason: "Gene trên vùng không tương đồng của NST X có hiện tượng DI TRUYỀN CHÉO (bố truyền X cho con gái, mẹ truyền X cho con trai), KHÔNG phải di truyền thẳng (đó là NST Y).",
+        },
+        {
+          id: "f142_y_cheo",
+          mode: "stripped",
+          regex: /(?:gene?\s+(?:tren|nam\s+tren)[^.\n,;]{0,48}\by\b[^.\n,;]{0,30})(di\s+truyen\s+cheo)/gi,
+          groupFix: 1,
+          fixTo: "di truyền thẳng",
+          label: "Nhầm ngược quy luật NST Y với X!",
+          reason: "Gene trên vùng không tương đồng của NST Y có hiện tượng DI TRUYỀN THẲNG từ bố cho 100% con trai (vì chỉ nam có Y), KHÔNG phải di truyền chéo (đó là NST X).",
+        },
+        {
+          id: "f142_bo_x_trai",
+          mode: "stripped",
+          regex: /bo\s+truyen\s+(?:nst\s+)?x\s+cho\s+con\s+trai/gi,
+          fixTo: "bố truyền NST X cho con gái",
+          label: "Sai chiều di truyền của bố",
+          reason: "Bố (XY) luôn truyền NST Y cho con trai (XY) và truyền NST X cho con gái (XX) — không truyền X cho con trai!",
+        },
+        {
+          id: "f142_me_y",
+          mode: "stripped",
+          regex: /me\s+truyen\s+(?:nst\s+)?y\b/gi,
+          fixTo: "bố truyền NST Y",
+          label: "Sai: mẹ không có NST Y",
+          reason: "Nữ giới có cặp NST XX nên mẹ hoàn toàn KHÔNG có NST Y để truyền. Chỉ có bố (XY) mới truyền NST Y cho con trai.",
+        },
+        {
+          id: "f142_nam_2_allele",
+          mode: "stripped",
+          regex: /(?:nam\s+gioi|o\s+nam(?:\s+gioi)?)[^.\n,;]{0,36}(?:can\s+2|phai\s+co\s+2|dong\s+hop\s+lan)(?:\s*(?:allele|alen|gene?)\s*lan\s*(?:moi\s+bieu\s+hien)?)?/gi,
+          fixTo: "ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình",
+          label: "Sai số lượng allele ở nam giới (XY)",
+          reason: "Nam giới chỉ có 1 NST X (cặp XY) và trên Y không có allele tương ứng, nên CHỈ CẦN 1 allele lặn trên X đã biểu hiện thành kiểu hình bệnh/tính trạng lặn.",
+        },
+        {
+          id: "f142_y_both_sex",
+          mode: "stripped",
+          regex: /(?:tren[^.\n,;]{0,24}\by\b)[^.\n,;]{0,50}(?:bieu\s+hien\s+o\s+ca\s+nam\s+va\s+nu|truyen\s+cho\s+con\s+gai)/gi,
+          fixTo: "trên vùng không tương đồng của NST Y: di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới)",
+          label: "Sai đối tượng biểu hiện của NST Y",
+          reason: "Con gái (XX) không nhận NST Y từ bố, nên gene nằm trên vùng không tương đồng của NST Y CHỈ biểu hiện ở nam giới.",
+        },
+      ],
+      rubric: [
+        {
+          id: "c142_def",
+          label: "Định nghĩa NST giới tính (mang gene xác định giới tính + gene tính trạng khác)",
+          weight: 2.5,
+          hint: "Cần nêu đủ 2 vế: mang gene xác định giới tính VÀ các gene quy định tính trạng khác (liên quan/không liên quan giới tính).",
+          sampleSentence: "- Nhiễm sắc thể giới tính là loại nhiễm sắc thể mang gene xác định giới tính và các gene quy định những tính trạng liên quan hoặc không liên quan đến giới tính.",
+          matchGroups: [
+            /(xac dinh gioi tinh|quy dinh gioi tinh)/,
+            /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac)/,
+          ],
+        },
+        {
+          id: "c142_x_cheo",
+          label: "Gene vùng không tương đồng X: di truyền chéo (bố → con gái, mẹ → con trai)",
+          weight: 2.5,
+          hint: "Nêu rõ cụm 'di truyền chéo' và hướng truyền: bố truyền X cho con gái, mẹ truyền X cho con trai.",
+          sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST X: Có hiện tượng di truyền chéo (bố truyền NST X cho con gái, mẹ truyền NST X cho con trai).",
+          matchGroups: [
+            /di truyen cheo/,
+            /(bo.*con gai|me.*con trai)/,
+          ],
+        },
+        {
+          id: "c142_x_male",
+          label: "Biểu hiện ở nam giới (XY): chỉ cần 1 allele lặn trên X đã biểu hiện",
+          weight: 2.5,
+          hint: "Phải nhấn mạnh ở nam (XY) chỉ cần 1 allele lặn trên X đã biểu hiện vì trên Y không có allele tương ứng.",
+          sampleSentence: "- Ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình (vì trên Y không có allele tương ứng).",
+          matchGroups: [
+            /(nam|xy)/,
+            /(1\s*(?:allele|alen|gen)|mot\s*(?:allele|alen|gen)|khong co allele tuong ung|tren y khong co)/,
+          ],
+        },
+        {
+          id: "c142_y_thang",
+          label: "Gene vùng không tương đồng Y: di truyền thẳng từ bố cho 100% con trai",
+          weight: 2.5,
+          hint: "Nêu rõ cụm 'di truyền thẳng', bố → 100% con trai, chỉ biểu hiện ở nam giới.",
+          sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST Y: Có hiện tượng di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới).",
+          matchGroups: [
+            /di truyen thang/,
+            /(100%.*con trai|chi.*nam|bo.*con trai)/,
+          ],
+        },
+      ],
+    },
+
+    pdf_es143: {
+      title: "Di truyền y học, tư vấn di truyền và ý nghĩa sàng lọc trước sinh",
+      factualRules: [
+        {
+          id: "f143_slts_cure",
+          mode: "stripped",
+          regex: /sang\s+loc\s+truoc\s+sinh[^.\n,;]{0,48}(?:chua\s+khoi|chua\s+dut|sua\s+chua\s+gene?|sau\s+khi\s+sinh)/gi,
+          fixTo: "sàng lọc trước sinh giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc chăm sóc phù hợp",
+          label: "Hiểu sai vai trò sàng lọc trước sinh",
+          reason: "Sàng lọc TRƯỚC SINH là thực hiện khi thai còn trong bụng mẹ nhằm PHÁT HIỆN SỚM bất thường NST/gene để tư vấn và can thiệp kịp thời — không phải tự chữa khỏi/sửa chữa gene hay làm sau khi sinh.",
+        },
+        {
+          id: "f143_tv_cure",
+          mode: "stripped",
+          regex: /tu\s+van\s+di\s+truyen[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
+          fixTo: "di truyền tư vấn cung cấp thông tin, dự đoán nguy cơ mắc bệnh/tật di truyền ở đời con và đưa ra lời khuyên phù hợp",
+          label: "Hiểu sai chức năng di truyền tư vấn",
+          reason: "Di truyền tư vấn chủ yếu cung cấp thông tin khoa học, tính nguy cơ và đưa ra lời khuyên (không phải phẫu thuật hay kê thuốc trực tiếp).",
+        },
+      ],
+      rubric: [
+        {
+          id: "c143_yhoc",
+          label: "Khái niệm di truyền y học (nguyên nhân, chẩn đoán, phòng ngừa, điều trị)",
+          weight: 2.5,
+          hint: "Cần nêu: ứng dụng hiểu biết di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị bệnh/tật di truyền.",
+          sampleSentence: "- Di truyền y học: Là ngành khoa học ứng dụng các hiểu biết về di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị các bệnh, tật di truyền.",
+          matchGroups: [
+            /(di truyen y hoc|y hoc)/,
+            /(chan doan|phong ngua|dieu tri|nguyen nhan)/,
+          ],
+        },
+        {
+          id: "c143_tuvan",
+          label: "Khái niệm di truyền tư vấn (thông tin, dự đoán nguy cơ, lời khuyên)",
+          weight: 2.0,
+          hint: "Nêu rõ 3 việc: cung cấp thông tin, dự đoán nguy cơ ở đời con và đưa ra lời khuyên cho cá nhân/gia đình.",
+          sampleSentence: "- Di truyền tư vấn: Là lĩnh vực cung cấp thông tin, dự đoán nguy cơ mắc bệnh/tật di truyền ở đời con và đưa ra lời khuyên phù hợp cho cá nhân, gia đình.",
+          matchGroups: [
+            /(di truyen tu van|tu van di truyen)/,
+            /(du doan|nguy co|xac suat|kha nang)/,
+            /(loi khuyen)/,
+          ],
+        },
+        {
+          id: "c143_3steps",
+          label: "Đủ 3 bước quy trình tư vấn (thu thập/phả hệ → xác định nguy cơ → lời khuyên)",
+          weight: 3.0,
+          hint: "Liệt kê rõ đủ 3 bước: (1) Thu thập thông tin, lập phả hệ, xét nghiệm; (2) Xác định nguyên nhân, quy luật, tính xác suất nguy cơ; (3) Đưa lời khuyên.",
+          sampleSentence: "- Quy trình 3 bước: (1) Thu thập thông tin, lập phả hệ và làm xét nghiệm chẩn đoán → (2) Xác định nguyên nhân, quy luật di truyền và tính xác suất/nguy cơ mắc bệnh ở đời con → (3) Đưa ra lời khuyên phù hợp về hôn nhân, sinh sản và chăm sóc.",
+          matchGroups: [
+            /(thu thap|pha he|xet nghiem)/,
+            /(nguyen nhan|quy luat|xac suat|nguy co)/,
+            /(loi khuyen|hon nhan|sinh san|cham soc)/,
+          ],
+        },
+        {
+          id: "c143_slts",
+          label: "Ý nghĩa sàng lọc trước sinh (phát hiện sớm bất thường thai nhi, hạn chế dị tật)",
+          weight: 2.5,
+          hint: "Nhấn mạnh phát hiện sớm bất thường NST/gene ngay từ trong bụng mẹ → tư vấn/điều trị/hạn chế trẻ dị tật bẩm sinh nặng.",
+          sampleSentence: "- Ý nghĩa sàng lọc trước sinh: Giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc có biện pháp chăm sóc phù hợp, hạn chế sinh ra trẻ bị dị tật bẩm sinh nặng.",
+          matchGroups: [
+            /(phat hien som|bat thuong)/,
+            /(thai nhi|trong bung me|truoc sinh)/,
+            /(di tat|dieu tri|tu van|cham soc)/,
+          ],
+        },
+      ],
+    },
+
+    pdf_es144: {
+      title: "Cơ chế tế bào học xác định giới tính và tỉ lệ nam : nữ ≈ 1 : 1 ở người",
+      factualRules: [
+        {
+          id: "f144_nu_xy",
+          mode: "stripped",
+          regex: /(?:nu|gioi\s+nu|me)[^.\n,;]{0,28}\bxy\b/gi,
+          fixTo: "nữ giới có cặp NST giới tính XX",
+          label: "Nhầm ngược cặp NST của nữ giới!",
+          reason: "Ở người, NỮ giới là XX, còn NAM giới là XY.",
+        },
+        {
+          id: "f144_nam_xx",
+          mode: "stripped",
+          regex: /(?:nam|gioi\s+nam|bo)[^.\n,;]{0,28}\bxx\b/gi,
+          fixTo: "nam giới có cặp NST giới tính XY",
+          label: "Nhầm ngược cặp NST của nam giới!",
+          reason: "Ở người, NAM giới là XY, còn NỮ giới là XX.",
+        },
+        {
+          id: "f144_2n_wrong",
+          mode: "stripped",
+          regex: /2n\s*=\s*(?:44|48|23|45|47)\b/gi,
+          fixTo: "2n = 46",
+          label: "Sai số lượng NST bình thường ở người",
+          reason: "Bộ NST lưỡng bội bình thường ở người là 2n = 46 (gồm 22 cặp NST thường + 1 cặp NST giới tính).",
+        },
+        {
+          id: "f144_23_thuong",
+          mode: "stripped",
+          regex: /23\s*cap\s*nst\s*thuong/gi,
+          fixTo: "22 cặp NST thường và 1 cặp NST giới tính",
+          label: "Sai số cặp NST thường ở người",
+          reason: "Người có 23 cặp NST tổng cộng, trong đó là 22 cặp NST thường + 1 cặp NST giới tính (không phải 23 cặp thường).",
+        },
+        {
+          id: "f144_nguyenphan",
+          mode: "stripped",
+          regex: /nguyen\s+phan\s*(?:tao|sinh)\s*(?:giao\s+tu|trung|tinh\s+trung)/gi,
+          fixTo: "giảm phân tạo giao tử",
+          label: "Nhầm “nguyên phân” với “giảm phân”!",
+          reason: "Tạo giao tử (trứng và tinh trùng) phải là quá trình GIẢM PHÂN (để giảm bộ NST từ 2n còn n), KHÔNG phải nguyên phân.",
+        },
+        {
+          id: "f144_nu_2_trung",
+          mode: "stripped",
+          regex: /(?:nu|me)[^.\n,;]{0,28}(?:2\s*loai\s*trung|trung\s*(?:mang\s*)?y\b)/gi,
+          fixTo: "nữ chỉ tạo 1 loại trứng mang NST X",
+          label: "Sai loại giao tử ở nữ",
+          reason: "Nữ (XX) chỉ tạo duy nhất 1 loại trứng mang NST X, không có trứng mang Y.",
+        },
+        {
+          id: "f144_nam_1_tt",
+          mode: "stripped",
+          regex: /(?:nam|bo)[^.\n,;]{0,28}1\s*loai\s*tinh\s+trung/gi,
+          fixTo: "nam tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ ngang nhau 1 : 1",
+          label: "Sai loại giao tử ở nam",
+          reason: "Nam (XY) giảm phân tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ 1 : 1.",
+        },
+        {
+          id: "f144_xx_nam_swap",
+          mode: "stripped",
+          regex: /(?:xx\s*(?:\(|la|thanh|->|→)\s*nam|xy\s*(?:\(|la|thanh|->|→)\s*nu)/gi,
+          fixTo: "hợp tử XX (phát triển thành nữ) và hợp tử XY (phát triển thành nam)",
+          label: "Ghi ngược giới tính của hợp tử!",
+          reason: "Hợp tử XX phát triển thành NỮ; hợp tử XY phát triển thành NAM.",
+        },
+      ],
+      rubric: [
+        {
+          id: "c144_2n",
+          label: "Bộ NST người 2n = 46 (22 cặp thường + 1 cặp giới tính; nữ XX, nam XY)",
+          weight: 2.5,
+          hint: "Cần nêu đủ 2n = 46 (22 cặp NST thường + 1 cặp NST giới tính) và nữ XX, nam XY.",
+          sampleSentence: "- Ở người, bộ NST lưỡng bội 2n = 46 gồm 22 cặp NST thường và 1 cặp NST giới tính: nữ giới có cặp NST giới tính XX, nam giới có cặp NST giới tính XY.",
+          matchGroups: [
+            /(2n\s*=\s*46|46\s*nst|22\s*cap)/,
+            /(nu.*xx|xx.*nu)/,
+            /(nam.*xy|xy.*nam)/,
+          ],
+        },
+        {
+          id: "c144_meiosis",
+          label: "Giảm phân tạo giao tử: nữ 1 loại trứng X; nam 2 loại tinh trùng X, Y (1 : 1)",
+          weight: 2.5,
+          hint: "Ghi rõ quá trình 'giảm phân': nữ tạo 1 loại trứng X; nam tạo 2 loại tinh trùng X và Y tỉ lệ 1 : 1.",
+          sampleSentence: "- Khi giảm phân: nữ chỉ tạo 1 loại trứng mang NST X; nam tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ ngang nhau 1 : 1.",
+          matchGroups: [
+            /giam phan/,
+            /(1\s*loai\s*trung|mot\s*loai\s*trung|trung.*x)/,
+            /(2\s*loai\s*tinh trung|hai\s*loai\s*tinh trung|tinh trung.*x.*y)/,
+          ],
+        },
+        {
+          id: "c144_fert",
+          label: "Thụ tinh tạo hợp tử: X + X → XX (nữ) và X + Y → XY (nam)",
+          weight: 2.5,
+          hint: "Mô tả sự kết hợp giữa trứng X với tinh trùng X tạo hợp tử XX (nữ), và với tinh trùng Y tạo hợp tử XY (nam).",
+          sampleSentence: "- Khi thụ tinh ngẫu nhiên: Trứng (X) kết hợp với tinh trùng (X) tạo hợp tử XX (phát triển thành nữ); Trứng (X) kết hợp với tinh trùng (Y) tạo hợp tử XY (phát triển thành nam).",
+          matchGroups: [
+            /thu tinh/,
+            /(hop tu xx|xx.*nu)/,
+            /(hop tu xy|xy.*nam)/,
+          ],
+        },
+        {
+          id: "c144_ratio",
+          label: "Giải thích tỉ lệ xấp xỉ 1 : 1 (tinh trùng X = Y & thụ tinh ngẫu nhiên)",
+          weight: 2.5,
+          hint: "Phải giải thích vì sao gần 1:1: số lượng tinh trùng X và Y ngang nhau + thụ tinh ngẫu nhiên với xác suất như nhau.",
+          sampleSentence: "- Vì số lượng tinh trùng X và Y tương đương nhau và sự thụ tinh diễn ra ngẫu nhiên với xác suất như nhau nên tỉ lệ nam : nữ khi sinh xấp xỉ 1 : 1.",
+          matchGroups: [
+            /(tuong duong|ngang nhau|bang nhau|1\s*:\s*1|xac suat nhu nhau)/,
+            /(ngau nhien)/,
+            /(1\s*:\s*1|xap xi)/,
+          ],
+        },
+      ],
+    },
+
+    pdf_es145: {
+      title: "Khái niệm di truyền tư vấn và 3 bước quy trình tư vấn di truyền y học",
+      factualRules: [
+        {
+          id: "f145_wrong_step_cnt",
+          mode: "stripped",
+          regex: /(?:gom|co)\s*(?:2|4|5)\s*buoc/gi,
+          fixTo: "gồm 3 bước cơ bản",
+          label: "Sai số bước quy trình tư vấn",
+          reason: "Theo đề cương và SGK, quy trình tư vấn di truyền y học gồm ĐÚNG 3 bước cơ bản.",
+        },
+        {
+          id: "f145_tv_cure",
+          mode: "stripped",
+          regex: /tu\s+van\s+di\s+truyen[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
+          fixTo: "di truyền tư vấn cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện các bệnh, tật di truyền ở thế hệ sau",
+          label: "Hiểu sai vai trò di truyền tư vấn",
+          reason: "Di truyền tư vấn là cung cấp thông tin, dự đoán nguy cơ và đưa ra lời khuyên (không phải phẫu thuật/kê thuốc).",
+        },
+      ],
+      rubric: [
+        {
+          id: "c145_def",
+          label: "Định nghĩa chính xác di truyền tư vấn",
+          weight: 2.5,
+          hint: "Cần nêu: cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện/tái xuất hiện bệnh, tật di truyền ở đời sau.",
+          sampleSentence: "- Di truyền tư vấn là lĩnh vực cung cấp thông tin, dự đoán và đưa ra lời khuyên cho các cặp vợ chồng hoặc gia đình về khả năng xuất hiện hay tái xuất hiện các bệnh, tật di truyền ở thế hệ sau.",
+          matchGroups: [
+            /(cung cap thong tin|linh vuc)/,
+            /(du doan|kha nang xuat hien|nguy co)/,
+            /(loi khuyen)/,
+          ],
+        },
+        {
+          id: "c145_b1",
+          label: "Bước 1: Thu thập thông tin, lập sơ đồ phả hệ, xét nghiệm chẩn đoán",
+          weight: 2.5,
+          hint: "Ghi đủ: thu thập thông tin gia đình, lập sơ đồ phả hệ và làm xét nghiệm chẩn đoán.",
+          sampleSentence: "  • Bước 1: Thu thập thông tin gia đình, lập sơ đồ phả hệ và tiến hành các xét nghiệm di truyền/sinh hóa cần thiết để chẩn đoán chính xác.",
+          matchGroups: [
+            /(thu thap|thong tin gia dinh)/,
+            /(pha he)/,
+            /(xet nghiem|chan doan)/,
+          ],
+        },
+        {
+          id: "c145_b2",
+          label: "Bước 2: Xác định quy luật, tính xác suất/nguy cơ ở đời con, thông báo gia đình",
+          weight: 2.5,
+          hint: "Nêu việc tính xác suất/nguy cơ mắc bệnh ở đời con và cung cấp thông tin cho gia đình.",
+          sampleSentence: "  • Bước 2: Xác định quy luật di truyền, tính toán nguy cơ/xác suất mắc bệnh ở đời con và cung cấp đầy đủ thông tin khoa học cho gia đình.",
+          matchGroups: [
+            /(quy luat|tinh toan|xac dinh)/,
+            /(xac suat|nguy co)/,
+            /(gia dinh|thong bao|cung cap)/,
+          ],
+        },
+        {
+          id: "c145_b3",
+          label: "Bước 3: Đưa ra lời khuyên về hôn nhân, sinh sản, sàng lọc trước sinh & chăm sóc",
+          weight: 2.5,
+          hint: "Nêu đưa ra lời khuyên về kết hôn/sinh con, sàng lọc trước sinh và điều trị/chăm sóc.",
+          sampleSentence: "  • Bước 3: Đưa ra lời khuyên phù hợp về kết hôn, sinh con, áp dụng kĩ thuật sàng lọc trước sinh và biện pháp điều trị, chăm sóc.",
+          matchGroups: [
+            /(loi khuyen)/,
+            /(ket hon|hon nhan|sinh con|sinh san|sang loc|dieu tri|cham soc)/,
+          ],
+        },
+      ],
+    },
+
+    pdf_es146: {
+      title: "Bài toán phả hệ 1: Bệnh máu khó đông (NST giới tính X)",
+      factualRules: [
+        {
+          id: "f146_i2_het",
+          mode: "raw",
+          regex: /(?<![IVXivx])I\s*2\s*(?:[:=–-]|là|mang\s+kiểu\s+gene?)?\s*X\s*\^?\s*H\s*X\s*\^?\s*h/g,
+          fixTo: "I2: X^H X^H",
+          label: "Sai kiểu gene của bà I2!",
+          reason: "Đề bài ghi rõ “bà I2 không mang allele gây bệnh”, nên kiểu gene của I2 CHẮC CHẮN là X^H X^H (không phải dị hợp X^H X^h).",
+        },
+        {
+          id: "f146_i2_het_word",
+          mode: "stripped",
+          regex: /(?<![ivx])i\s*2[^.\n,;]{0,20}di\s+hop/gi,
+          fixTo: "I2: X^H X^H",
+          label: "Sai kiểu gene của bà I2!",
+          reason: "Đề bài ghi rõ “bà I2 không mang allele gây bệnh”, nên kiểu gene của I2 CHẮC CHẮN là X^H X^H (không phải dị hợp).",
+        },
+        {
+          id: "f146_ii2_hom",
+          mode: "raw",
+          regex: /(?<![IVXivx])II\s*2\s*(?:[:=–-]|là|mang\s+kiểu\s+gene?)?\s*X\s*\^?\s*H\s*X\s*\^?\s*H(?!\s*(?:hoặc|hay|\/))/g,
+          fixTo: "II2: X^H X^h",
+          label: "Sai kiểu gene của người mẹ II2!",
+          reason: "Bố của II2 là ông I1 bị bệnh (X^h Y) nên bố chắc chắn truyền X^h cho con gái II2. Vậy II2 bình thường phải là dị hợp X^H X^h.",
+        },
+        {
+          id: "f146_wrong_type",
+          mode: "stripped",
+          regex: /(?:tren\s+nst\s+thuong|allele\s+troi|gene?\s+troi)/gi,
+          fixTo: "allele lặn (h) nằm trên vùng không tương đồng của NST giới tính X",
+          label: "Sai quy luật di truyền của bệnh",
+          reason: "Đề bài đã cho sẵn bệnh máu khó đông do allele lặn (h) nằm trên vùng không tương đồng của NST giới tính X.",
+        },
+        {
+          id: "f146_wrong_prob",
+          mode: "stripped",
+          regex: /(?:con\s+thu\s+ba|con\s+trai\s+(?:khong|binh\s+thuong)|ket\s+qua|dap\s+an|vay\s+xac\s+suat)[^.\n]{0,70}(=\s*(?:1\/2|50%|1\/8|12[.,]5%|3\/4|75%|1\/3))/gi,
+          groupFix: 1,
+          fixTo: "= 1/4 = 25%",
+          label: "Sai đáp số xác suất!",
+          reason: "Phép lai II1 (X^H Y) × II2 (X^H X^h) cho 4 tổ hợp bằng nhau: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y. Con trai bình thường (X^H Y) chiếm ĐÚNG 1/4 = 25%!",
+        },
+      ],
+      rubric: [
+        {
+          id: "c146_gen1",
+          label: "Xác định đúng thế hệ I: I1 (X^h Y) và I2 (X^H X^H)",
+          weight: 2.0,
+          hint: "Ghi rõ I1: X^h Y (nam bị bệnh) và I2: X^H X^H (bà không mang allele bệnh).",
+          sampleSentence: "  • I1 (nam bị bệnh): X^h Y; I2 (bình thường, không mang allele gây bệnh): X^H X^H.",
+          matchGroups: [
+            /i\s*1[^.\n;]{0,30}x\s*\^?\s*h\s*y/i,
+            /i\s*2[^.\n;]{0,40}x\s*\^?\s*h\s*x\s*\^?\s*h/i,
+          ],
+          checkRawNorm: true,
+        },
+        {
+          id: "c146_gen2",
+          label: "Xác định đúng thế hệ II: II1 (X^H Y), II2 (X^H X^h), II3 (X^H Y)",
+          weight: 2.5,
+          hint: "Ghi đủ cả 3 người: II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1); II3: X^H Y.",
+          sampleSentence: "  • II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1 và X^H từ mẹ I2); II3: X^H Y.",
+          matchGroups: [
+            /ii\s*1[^.\n;]{0,30}xhy/,
+            /ii\s*2[^.\n;]{0,40}xhxh/,
+            /ii\s*3[^.\n;]{0,40}xhy/,
+          ],
+          checkBioNorm: true,
+        },
+        {
+          id: "c146_gen3",
+          label: "Xác định đúng thế hệ III: III2 (X^h Y) và III1 (X^H X^H hoặc X^H X^h)",
+          weight: 2.0,
+          hint: "Ghi rõ III2: X^h Y và III1 có thể là X^H X^H hoặc X^H X^h (tỉ lệ 1/2 : 1/2).",
+          sampleSentence: "  • III2 (con trai bị bệnh): X^h Y; III1 (con gái bình thường): có thể mang kiểu gene X^H X^H hoặc X^H X^h (xác suất 1/2 : 1/2).",
+          matchGroups: [
+            /iii\s*2[^.\n;]{0,40}xhy/,
+            /iii\s*1[^.\n;]{0,60}xhxh/,
+          ],
+          checkBioNorm: true,
+        },
+        {
+          id: "c146_cross",
+          label: "Lập đúng sơ đồ lai II1 (X^H Y) × II2 (X^H X^h)",
+          weight: 1.5,
+          hint: "Viết rõ phép lai giữa II1 (X^H Y) và II2 (X^H X^h) cùng 4 tổ hợp F: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
+          sampleSentence: "  • Phép lai II1 (X^H Y) × II2 (X^H X^h) cho đời con: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
+          matchGroups: [
+            /(xhy[^.\n;]{0,24}x[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}x[^.\n;]{0,24}xhy)/,
+          ],
+          checkBioNorm: true,
+        },
+        {
+          id: "c146_prob",
+          label: "Tính đúng xác suất con trai bình thường (X^H Y) = 1/4 = 25%",
+          weight: 2.0,
+          hint: "Chốt đáp số xác suất con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
+          sampleSentence: "  • Vậy xác suất sinh người con thứ ba là con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
+          matchGroups: [
+            /(1\/4|25%)/,
+          ],
+          checkBioNorm: true,
+        },
+      ],
+    },
+
+    pdf_es147: {
+      title: "Bài toán phả hệ 2: Bệnh Phenylketonuria (PKU)",
+      factualRules: [
+        {
+          id: "f147_dominant",
+          mode: "stripped",
+          regex: /(?:benh|pku)[^.\n,;]{0,36}(?:allele\s+troi|gene?\s+troi|do\s+troi)/gi,
+          fixTo: "bệnh PKU do allele lặn",
+          label: "Sai trội/lặn của bệnh PKU!",
+          reason: "Thấy rõ cặp bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) ⇒ bệnh PHẢI do allele LẶN quy định!",
+        },
+        {
+          id: "f147_sex_linked",
+          mode: "stripped",
+          regex: /(?:nam\s+tren|thuoc)\s*nst\s*gioi\s*tinh|(?:nam\s+tren|lien\s+ket)\s*(?:nst\s*)?(?:x|y)\b(?!\s*(?:khong|neu|thi|hoac))/gi,
+          guardNoNeg: true,
+          fixTo: "nằm trên NST thường",
+          label: "Sai vị trí gene bệnh PKU!",
+          reason: "Người con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ không thể nằm trên vùng không tương đồng của NST X hay Y. Gene phải nằm trên NST THƯỜNG!",
+        },
+        {
+          id: "f147_trap_half_aa",
+          mode: "stripped",
+          regex: /(?:ii\s*2|ii\s*3)[^.\n,;]{0,48}(1\/2\s*aa|50%\s*aa)/gi,
+          groupFix: 1,
+          fixTo: "1/3 AA : 2/3 Aa",
+          label: "Dính bẫy kinh điển 1/2 Aa!",
+          reason: "Bố mẹ Aa × Aa sinh ra 1 AA : 2 Aa : 1 aa. Nhưng II2 và II3 đã biết KHÔNG bị bệnh (đã loại aa), nên chỉ còn 3 phần ⇒ tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (không phải 1/2 Aa)!",
+        },
+        {
+          id: "f147_wrong_final",
+          mode: "stripped",
+          regex: /khong\s+(?:bi\s+)?benh[^.\n]{0,36}(=\s*(?:3\/4|75%|1\/9|11[.,]1\d*%|1\/4|25%))/gi,
+          groupFix: 1,
+          fixTo: "= 1 − 1/9 = 8/9 (≈ 88,89%)",
+          label: "Sai xác suất sinh con không bị bệnh!",
+          reason: "II2 và II3 đều có giao tử a = 1/3 ⇒ xác suất con BỊ bệnh (aa) = 1/3 × 1/3 = 1/9. Đề hỏi KHÔNG bị bệnh ⇒ lấy 1 − 1/9 = 8/9 (≈ 88,89%)!",
+        },
+      ],
+      rubric: [
+        {
+          id: "c147_recessive",
+          label: "Lập luận bệnh do allele lặn (bố mẹ bình thường sinh con bị bệnh)",
+          weight: 2.0,
+          hint: "Chỉ ra cặp I1 × I2 (hoặc I3 × I4) bình thường sinh con bị bệnh (II1, II4) ⇒ bệnh do allele lặn.",
+          sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
+          matchGroups: [
+            /(bo me binh thuong|i1.*i2|i3.*i4)/,
+            /(lan)/,
+          ],
+        },
+        {
+          id: "c147_autosome",
+          label: "Lập luận gene trên NST thường (nữ II4 bệnh nhưng bố I3 bình thường ⇒ loại X, Y)",
+          weight: 2.0,
+          hint: "Chỉ ra con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ loại NST X và Y ⇒ nằm trên NST thường.",
+          sampleSentence: "  • Người con gái II4 bị bệnh mà bố I3 bình thường → gene không thể nằm trên vùng không tương đồng của NST X hoặc Y → vậy gene nằm trên NST thường.",
+          matchGroups: [
+            /(ii4|nu.*benh|con gai.*benh)/,
+            /(nst thuong)/,
+          ],
+        },
+        {
+          id: "c147_ratio_ii",
+          label: "Xác định kiểu gene II2 và II3: tỉ lệ 1/3 AA : 2/3 Aa (giao tử a = 1/3)",
+          weight: 2.0,
+          hint: "Cẩn thận bẫy 1/2! Bố mẹ Aa × Aa → con bình thường là 1/3 AA : 2/3 Aa → giao tử a = 1/3, A = 2/3.",
+          sampleSentence: "b) Cả II2 và II3 đều bình thường (sinh ra từ bố mẹ Aa × Aa) có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).",
+          matchGroups: [
+            /(1\/3\s*aa|2\/3\s*aa)/,
+            /(1\/3)/,
+          ],
+          checkBioNorm: true,
+        },
+        {
+          id: "c147_prob",
+          label: "Tính xác suất bị bệnh = 1/9 và KHÔNG bị bệnh PKU = 8/9 (≈ 88,89%)",
+          weight: 2.5,
+          hint: "Nhớ lấy phần bù: bị bệnh = 1/3 × 1/3 = 1/9 ⇒ KHÔNG bị bệnh = 1 − 1/9 = 8/9 (≈ 88,89%).",
+          sampleSentence: "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9 → xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).",
+          matchGroups: [
+            /1\/9/,
+            /(8\/9|88\.89|88\.9)/,
+          ],
+          checkBioNorm: true,
+        },
+        {
+          id: "c147_advice",
+          label: "Lời khuyên tư vấn (xét nghiệm gene, sàng lọc sơ sinh, chế độ ăn ít phenylalanine)",
+          weight: 1.5,
+          hint: "Gợi ý xét nghiệm gene để xác định kiểu gene vợ chồng, sàng lọc sơ sinh và chế độ ăn ít phenylalanine.",
+          sampleSentence: "  • Lời khuyên tư vấn: Cặp vợ chồng nên xét nghiệm gene để biết có cùng mang allele bệnh (Aa) hay không; đồng thời khám sàng lọc sơ sinh ngay khi trẻ chào đời để phát hiện sớm và áp dụng chế độ ăn ít phenylalanine.",
+          matchGroups: [
+            /(xet nghiem|sang loc|che do an|phenylalanine|tu van)/,
+          ],
+        },
+      ],
+    },
+  };
+
+  // ==========================================================================
+  // CORE ANALYZER
+  // ==========================================================================
+  function collectRuleMatches(rule, raw, idxObj, severity) {
+    const found = [];
+    const target = rule.mode === "stripped" ? idxObj.text : raw;
+    const flags = rule.regex.flags.includes("g") ? rule.regex.flags : rule.regex.flags + "g";
+    const re = new RegExp(rule.regex.source, flags);
+    let m;
+    while ((m = re.exec(target)) !== null) {
+      if (m[0].length === 0) {
+        re.lastIndex++;
+        continue;
+      }
+      if (rule.guardNoNeg && hasNegativeContext(idxObj.text, rule.mode === "stripped" ? m.index : 0)) {
+        continue;
+      }
+      let mStart = m.index;
+      let mEnd = m.index + m[0].length;
+      if (rule.groupFix && m[rule.groupFix]) {
+        const subOffset = m[0].indexOf(m[rule.groupFix]);
+        if (subOffset >= 0) {
+          mStart = m.index + subOffset;
+          mEnd = mStart + m[rule.groupFix].length;
+        }
+      }
+      const span = rule.mode === "stripped" ? mapSpan(idxObj, mStart, mEnd) : { start: mStart, end: mEnd };
+      if (!span || span.end <= span.start) continue;
+
+      const original = raw.slice(span.start, span.end);
+      const fixTo =
+        severity === "wording" || (original[0] && original[0] === original[0].toUpperCase() && original[0] !== original[0].toLowerCase() && rule.fixTo[0] && rule.fixTo[0] === rule.fixTo[0].toLowerCase())
+          ? matchCase(original, rule.fixTo)
+          : rule.fixTo;
+
+      // Skip if already identical to fixTo (preserve case for raw allele rules like X^H vs X^h)
+      const isSame =
+        severity === "factual" && rule.mode === "raw"
+          ? original.trim() === fixTo.trim()
+          : original.trim().toLowerCase() === fixTo.trim().toLowerCase();
+      if (isSame) continue;
+
+      found.push({
+        ruleId: rule.id,
+        severity,
+        start: span.start,
+        end: span.end,
+        original,
+        fixTo,
+        label: rule.label,
+        reason: rule.reason,
+      });
+    }
+    return found;
+  }
+
+  function dedupeOverlaps(issues) {
+    // Prefer factual > wording, then longer span, then earlier start
+    const sorted = issues.slice().sort((a, b) => {
+      const sevDiff = (a.severity === "factual" ? 0 : 1) - (b.severity === "factual" ? 0 : 1);
+      if (sevDiff !== 0) return sevDiff;
+      const lenDiff = (b.end - b.start) - (a.end - a.start);
+      if (lenDiff !== 0) return lenDiff;
+      return a.start - b.start;
+    });
+    const kept = [];
+    for (const cand of sorted) {
+      const overlaps = kept.some((k) => cand.start < k.end && cand.end > k.start);
+      if (!overlaps) kept.push(cand);
+    }
+    kept.sort((a, b) => a.start - b.start);
+    return kept;
+  }
+
+  function buildAnnotatedHtml(raw, issues) {
+    if (!raw) return "";
+    let out = "";
+    let cursor = 0;
+    issues.forEach((iss, i) => {
+      if (iss.start > cursor) {
+        out += escHtml(raw.slice(cursor, iss.start));
+      }
+      const cls = iss.severity === "factual" ? "eg-mark-factual" : "eg-mark-wording";
+      out += `<mark class="${cls}" title="${escHtml(iss.label + " — Gợi ý: " + iss.fixTo)}">${escHtml(raw.slice(iss.start, iss.end))}<sup class="eg-mark-num">${i + 1}</sup></mark>`;
+      cursor = iss.end;
+    });
+    if (cursor < raw.length) {
+      out += escHtml(raw.slice(cursor));
+    }
+    return out;
+  }
+
+  // Specialized exact check for I1/I2 in pdf_es146 (needs case sensitivity for H vs h)
+  function evalEs146I1I2(raw) {
+    const clean = raw.replace(/\s+/g, " ");
+    const hasI1 = /I\s*1[^.\n;]{0,40}X\s*\^?\s*h\s*Y/.test(clean);
+    const hasI2 = /I\s*2[^.\n;]{0,50}X\s*\^?\s*H\s*X\s*\^?\s*H/.test(clean);
+    return [hasI1, hasI2];
+  }
+
+  function evaluateRubric(essayId, spec, raw, idxObj) {
+    const bioNorm = normBio(raw);
+    const bioLowerNoGap = bioNorm.replace(/\s+/g, "");
+    const stripped = idxObj.text;
+
+    let totalWeight = 0;
+    let earnedWeight = 0;
+    let fullCount = 0;
+    let partialCount = 0;
+    let missingCount = 0;
+
+    const rubricResults = spec.rubric.map((crit) => {
+      totalWeight += crit.weight;
+      let matchedFlags = [];
+
+      if (essayId === "pdf_es146" && crit.id === "c146_gen1") {
+        matchedFlags = evalEs146I1I2(raw);
+      } else {
+        const hay = crit.checkBioNorm ? bioNorm : stripped;
+        matchedFlags = crit.matchGroups.map((re) => {
+          if (re.test(hay)) return true;
+          if (crit.checkBioNorm) {
+            const altHay = bioLowerNoGap;
+            if (re.test(altHay)) return true;
+          }
+          return false;
+        });
+      }
+
+      const hit = matchedFlags.filter(Boolean).length;
+      const total = matchedFlags.length;
+      let status = "missing";
+      let earned = 0;
+      if (hit === total) {
+        status = "full";
+        earned = crit.weight;
+        fullCount++;
+      } else if (hit > 0) {
+        status = "partial";
+        earned = +(crit.weight * 0.5).toFixed(2);
+        partialCount++;
+      } else {
+        missingCount++;
+      }
+      earnedWeight += earned;
+      return {
+        id: crit.id,
+        label: crit.label,
+        weight: crit.weight,
+        earned,
+        status,
+        hit,
+        total,
+        hint: crit.hint,
+        sampleSentence: crit.sampleSentence,
+      };
+    });
+
+    const rawScore = totalWeight > 0 ? (earnedWeight / totalWeight) * 10 : 0;
+    return {
+      rubricResults,
+      rawScore,
+      fullCount,
+      partialCount,
+      missingCount,
+      totalCriteria: spec.rubric.length,
+    };
+  }
+
+  function analyze(essayId, rawText) {
+    const spec = ESSAY_SPECS[essayId];
+    const raw = String(rawText == null ? "" : rawText);
+    if (!spec) {
+      return {
+        supported: false,
+        empty: !raw.trim(),
+        score10: 0,
+        factualErrors: [],
+        wordingIssues: [],
+        allIssues: [],
+        rubricResults: [],
+        fullCount: 0,
+        partialCount: 0,
+        missingCount: 0,
+        totalCriteria: 0,
+        annotatedHtml: escHtml(raw),
+        noDiacriticsWarning: false,
+      };
+    }
+
+    if (!raw.trim()) {
+      return {
+        supported: true,
+        empty: true,
+        title: spec.title,
+        score10: 0,
+        factualErrors: [],
+        wordingIssues: [],
+        allIssues: [],
+        rubricResults: spec.rubric.map((c) => ({
+          id: c.id,
+          label: c.label,
+          weight: c.weight,
+          earned: 0,
+          status: "missing",
+          hit: 0,
+          total: c.matchGroups.length,
+          hint: c.hint,
+          sampleSentence: c.sampleSentence,
+        })),
+        fullCount: 0,
+        partialCount: 0,
+        missingCount: spec.rubric.length,
+        totalCriteria: spec.rubric.length,
+        annotatedHtml: "",
+        noDiacriticsWarning: false,
+      };
+    }
+
+    const idxObj = buildStripIndex(raw);
+    const noDiacriticsWarning = raw.trim().length >= 25 && !VN_ACCENT_TEST.test(raw);
+
+    let candidates = [];
+    for (const r of spec.factualRules) {
+      candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "factual"));
+    }
+    for (const r of GLOBAL_WORDING_RULES) {
+      candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "wording"));
+    }
+
+    const allIssues = dedupeOverlaps(candidates);
+    const factualErrors = allIssues.filter((i) => i.severity === "factual");
+    const wordingIssues = allIssues.filter((i) => i.severity === "wording");
+    const rub = evaluateRubric(essayId, spec, raw, idxObj);
+
+    // Light factual error penalty so students see why fixing factual bugs boosts score
+    const penalty = factualErrors.length * 1.0;
+    const score10 = Math.max(0, Math.min(10, +(rub.rawScore - penalty).toFixed(1)));
+
+    return {
+      supported: true,
+      empty: false,
+      title: spec.title,
+      score10,
+      factualErrors,
+      wordingIssues,
+      allIssues,
+      rubricResults: rub.rubricResults,
+      fullCount: rub.fullCount,
+      partialCount: rub.partialCount,
+      missingCount: rub.missingCount,
+      totalCriteria: rub.totalCriteria,
+      annotatedHtml: buildAnnotatedHtml(raw, allIssues),
+      noDiacriticsWarning,
+    };
+  }
+
+  // ==========================================================================
+  // ONE-CLICK AUTO-FIX & RUBRIC INSERT HELPERS
+  // ==========================================================================
+  function applyFixByIndex(essayId, rawText, issueIndex) {
+    const raw = String(rawText == null ? "" : rawText);
+    const res = analyze(essayId, raw);
+    const iss = res.allIssues[issueIndex];
+    if (!iss || iss.start < 0 || iss.end <= iss.start) return raw;
+    return raw.slice(0, iss.start) + iss.fixTo + raw.slice(iss.end);
+  }
+
+  function applyAllFixes(essayId, rawText) {
+    const raw = String(rawText == null ? "" : rawText);
+    const res = analyze(essayId, raw);
+    if (!res.allIssues.length) return { text: raw, fixedCount: 0 };
+
+    // Apply from right to left so earlier indices remain exact
+    const desc = res.allIssues.slice().sort((a, b) => b.start - a.start);
+    let out = raw;
+    let fixedCount = 0;
+    for (const iss of desc) {
+      if (iss.start >= 0 && iss.end > iss.start && iss.end <= out.length) {
+        out = out.slice(0, iss.start) + iss.fixTo + out.slice(iss.end);
+        fixedCount++;
+      }
+    }
+    return { text: out, fixedCount };
+  }
+
+  function appendCriterion(essayId, rawText, critId) {
+    const spec = ESSAY_SPECS[essayId];
+    if (!spec) return rawText;
+    const crit = spec.rubric.find((c) => c.id === critId);
+    if (!crit) return rawText;
+    const base = String(rawText == null ? "" : rawText).trimEnd();
+    return base ? `${base}\n${crit.sampleSentence}` : crit.sampleSentence;
+  }
+
+  function appendAllMissing(essayId, rawText) {
+    const res = analyze(essayId, rawText);
+    const spec = ESSAY_SPECS[essayId];
+    if (!spec) return { text: rawText, addedCount: 0 };
+    const missing = res.rubricResults.filter((r) => r.status !== "full");
+    if (!missing.length) return { text: rawText, addedCount: 0 };
+    const lines = missing
+      .map((r) => spec.rubric.find((c) => c.id === r.id))
+      .filter(Boolean)
+      .map((c) => c.sampleSentence);
+    const base = String(rawText == null ? "" : rawText).trimEnd();
+    const out = base ? `${base}\n${lines.join("\n")}` : lines.join("\n");
+    return { text: out, addedCount: lines.length };
+  }
+
+  // ==========================================================================
+  // UI RENDERERS
+  // ==========================================================================
+  function renderLiveBadge(essayId, rawText) {
+    const res = analyze(essayId, rawText);
+    if (!res.supported) return "";
+    if (res.empty) return "Chưa gõ bài";
+    const errCount = res.factualErrors.length;
+    const wordCount = res.wordingIssues.length;
+    const parts = [`${res.fullCount}/${res.totalCriteria} ý đủ`];
+    if (errCount > 0) parts.push(`🚨 ${errCount} lỗi kiến thức`);
+    if (wordCount > 0) parts.push(`✏️ ${wordCount} lỗi từ/chính tả`);
+    if (errCount === 0 && wordCount === 0 && res.fullCount === res.totalCriteria) {
+      return `✨ ${res.fullCount}/${res.totalCriteria} ý • Chuẩn 10/10 ✓`;
+    }
+    return parts.join(" • ");
+  }
+
+  function getBadgeTone(res) {
+    if (res.empty) return "neutral";
+    if (res.factualErrors.length > 0 || res.score10 < 5) return "danger";
+    if (res.wordingIssues.length > 0 || res.missingCount > 0 || res.partialCount > 0) return "warn";
+    return "good";
+  }
+
+  function renderPanelHtml(essayId, rawText, opts) {
+    const readOnly = !!(opts && opts.readOnly);
+    const res = analyze(essayId, rawText);
+    if (!res.supported) return "";
+
+    if (res.empty) {
+      return `
+        <div class="eg-panel">
+          <div class="eg-empty-hint">
+            ✍️ Bạn hãy gõ thử câu trả lời theo ý hiểu của mình vào ô trên (kể cả viết tắt hay chưa đúng hết cũng được), rồi bấm <strong>“🔍 Kiểm tra &amp; Sửa lỗi câu chữ”</strong> — hệ thống sẽ soi lỗi kiến thức, lỗi thuật ngữ KNTT, gạch chân chỗ sai và gợi ý nút sửa 1 chạm!
+          </div>
+        </div>
+      `;
+    }
+
+    const tone = getBadgeTone(res);
+    const pct = Math.round(res.score10 * 10);
+    const incompleteCount = res.missingCount + res.partialCount;
+    const verdict =
+      res.score10 >= 9.5 && res.factualErrors.length === 0
+        ? "Xuất sắc! Đủ ý chuẩn SGK KNTT."
+        : res.factualErrors.length > 0
+        ? `Cẩn thận: phát hiện ${res.factualErrors.length} lỗi kiến thức cần sửa ngay!`
+        : res.wordingIssues.length > 0
+        ? "Hướng đúng rồi, chỉ cần chỉnh thêm thuật ngữ/chính tả và bổ sung ý còn thiếu."
+        : "Khá ổn rồi, bổ sung thêm các ý còn thiếu là ăn trọn điểm!";
+
+    const actionRowHtml =
+      !readOnly && (res.allIssues.length > 0 || incompleteCount > 0)
+        ? `
+          <div class="eg-bulk-actions">
+            ${
+              res.allIssues.length > 0
+                ? `<button type="button" class="btn btn-sm btn-primary" data-eg-fix-all="${escHtml(essayId)}">🪄 Tự động sửa tất cả ${res.allIssues.length} lỗi</button>`
+                : ""
+            }
+            ${
+              incompleteCount > 0
+                ? `<button type="button" class="btn btn-sm" data-eg-insert-all="${escHtml(essayId)}">🧩 Bổ sung tất cả ${incompleteCount} ý còn thiếu</button>`
+                : ""
+            }
+          </div>
+        `
+        : "";
+
+    const diacriticHtml = res.noDiacriticsWarning
+      ? `<div class="eg-tip-banner">💡 <strong>Mẹo nhỏ:</strong> Bạn đang gõ tiếng Việt không dấu. Hệ thống vẫn chấm ý bình thường, nhưng đi thi nhớ viết đầy đủ dấu và đúng thuật ngữ KNTT (<code>allele</code>, <code>gene</code>, <code>sàng lọc</code>, <code>xác suất</code>) nhé!</div>`
+      : "";
+
+    const annotatedSectionHtml =
+      res.allIssues.length > 0
+        ? `
+          <div class="eg-block">
+            <div class="eg-block-title">🔎 Soi trực tiếp trên câu chữ bạn viết:</div>
+            <div class="eg-annotated">${res.annotatedHtml}</div>
+            <div class="eg-legend">
+              <span><i class="eg-dot factual"></i> Lỗi kiến thức (mất điểm nặng)</span>
+              <span><i class="eg-dot wording"></i> Lỗi từ ngữ / chính tả / thuật ngữ cũ</span>
+            </div>
+          </div>
+        `
+        : `
+          <div class="eg-clean-note">✅ Câu chữ của bạn không phát hiện lỗi sai kiến thức hay lỗi chính tả/thuật ngữ KNTT nào!</div>
+        `;
+
+    const issuesSectionHtml =
+      res.allIssues.length > 0
+        ? `
+          <div class="eg-block">
+            <div class="eg-block-title">🚨 Chi tiết lỗi phát hiện &amp; cách sửa nhanh (${res.allIssues.length} lỗi):</div>
+            <div class="eg-issues-list">
+              ${res.allIssues
+                .map((iss, idx) => {
+                  const isFact = iss.severity === "factual";
+                  return `
+                    <div class="eg-issue-item ${isFact ? "is-factual" : "is-wording"}">
+                      <div class="eg-issue-head">
+                        <span class="eg-issue-num">${idx + 1}</span>
+                        <span class="eg-issue-tag ${isFact ? "factual" : "wording"}">${isFact ? "Lỗi kiến thức" : "Từ ngữ / chính tả"}</span>
+                        <strong>${escHtml(iss.label)}</strong>
+                      </div>
+                      <div class="eg-fix-row">
+                        <span class="eg-bad">“${escHtml(iss.original)}”</span>
+                        <span class="eg-fix-arrow">→</span>
+                        <span class="eg-good">“${escHtml(iss.fixTo)}”</span>
+                      </div>
+                      <p class="eg-issue-reason">${escHtml(iss.reason)}</p>
+                      ${
+                        readOnly
+                          ? ""
+                          : `<button type="button" class="btn btn-sm eg-fix-btn" data-eg-fix-idx="${idx}" data-eg-id="${escHtml(essayId)}">✨ Sửa lỗi này</button>`
+                      }
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+    const rubricHtml = `
+      <div class="eg-block">
+        <div class="eg-block-title">📋 Bảng chấm từng ý ăn điểm (${res.fullCount}/${res.totalCriteria} ý đủ):</div>
+        <div class="eg-crit-list">
+          ${res.rubricResults
+            .map((cr) => {
+              const icon = cr.status === "full" ? "✓" : cr.status === "partial" ? "⚠" : "✗";
+              const stLabel = cr.status === "full" ? "Đủ ý" : cr.status === "partial" ? "Còn sơ sài" : "Thiếu ý";
+              return `
+                <div class="eg-crit-item is-${cr.status}">
+                  <div class="eg-crit-top">
+                    <span class="eg-crit-icon">${icon}</span>
+                    <div class="eg-crit-body">
+                      <div class="eg-crit-title">
+                        <strong>${escHtml(cr.label)}</strong>
+                        <span class="eg-crit-pts">${cr.earned}/${cr.weight}đ • ${stLabel}</span>
+                      </div>
+                      ${
+                        cr.status === "full"
+                          ? ""
+                          : `<div class="eg-crit-hint">💡 ${escHtml(cr.hint)}</div>`
+                      }
+                    </div>
+                    ${
+                      !readOnly && cr.status !== "full"
+                        ? `<button type="button" class="btn btn-sm eg-insert-btn" data-eg-insert-crit="${escHtml(cr.id)}" data-eg-id="${escHtml(essayId)}">+ Chèn ý này</button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="eg-panel is-${tone}">
+        <div class="eg-header">
+          <div>
+            <div class="eg-score-line">
+              <span class="eg-score-pill is-${tone}">${res.score10.toFixed(1).replace(/\.0$/, "")}/10 điểm ước tính</span>
+              <span class="eg-verdict">${escHtml(verdict)}</span>
+            </div>
+            <div class="eg-subcounts">
+              <span>✓ ${res.fullCount} ý đủ</span>
+              <span>⚠ ${res.partialCount} ý sơ sài</span>
+              <span>✗ ${res.missingCount} ý thiếu</span>
+              ${res.factualErrors.length ? `<span class="txt-danger">🚨 ${res.factualErrors.length} lỗi kiến thức</span>` : ""}
+              ${res.wordingIssues.length ? `<span class="txt-warn">✏️ ${res.wordingIssues.length} lỗi từ/chính tả</span>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="eg-progress"><div class="eg-progress-bar is-${tone}" style="width:${pct}%"></div></div>
+        ${actionRowHtml}
+        ${diacriticHtml}
+        ${annotatedSectionHtml}
+        ${issuesSectionHtml}
+        ${rubricHtml}
+      </div>
+    `;
+  }
+
+  window.BIO12_ESSAY_GRADER = {
+    analyze,
+    applyFixByIndex,
+    applyAllFixes,
+    appendCriterion,
+    appendAllMissing,
+    renderLiveBadge,
+    renderPanelHtml,
+    getBadgeTone: (essayId, rawText) => getBadgeTone(analyze(essayId, rawText)),
+    supportedIds: Object.keys(ESSAY_SPECS),
+  };
+})();

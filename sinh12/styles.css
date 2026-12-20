@@ -1224,3 +1224,385 @@ html.is-embedded .topbar-inner { min-height: 54px; padding-top: 5px; padding-bot
   .pdf-setup-grid { grid-template-columns: 1fr; }
 }
 
+
+/* ==========================================================================
+   Automatic Essay Analyzer, Error Detector & One-Click Fixer
+   ========================================================================== */
+.es-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px 0;
+}
+.eg-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+}
+.eg-live-pill.is-good {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+.eg-live-pill.is-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+.eg-live-pill.is-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.eg-host:empty { display: none; }
+.eg-panel {
+  margin: 10px 0 12px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.eg-panel.is-good { border-color: var(--success-border); }
+.eg-panel.is-warn { border-color: var(--amber-border); }
+.eg-panel.is-danger { border-color: var(--danger-border); }
+
+.eg-empty-hint {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+.eg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eg-score-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eg-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.eg-score-pill.is-good {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+.eg-score-pill.is-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+.eg-score-pill.is-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+.eg-verdict {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.eg-subcounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.eg-subcounts .txt-danger { color: var(--danger); font-weight: 700; }
+.eg-subcounts .txt-warn { color: var(--amber); font-weight: 700; }
+
+.eg-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin: 10px 0 12px 0;
+}
+.eg-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+  background: var(--primary);
+}
+.eg-progress-bar.is-good { background: var(--success); }
+.eg-progress-bar.is-warn { background: var(--amber); }
+.eg-progress-bar.is-danger { background: var(--danger); }
+
+.eg-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.eg-tip-banner {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--lavender-soft);
+  border: 1px solid var(--lavender-border);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.eg-clean-note {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  color: var(--success);
+  font-size: 13px;
+  font-weight: 700;
+}
+.eg-block {
+  margin-top: 12px;
+}
+.eg-block-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.eg-annotated {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--text);
+}
+.eg-mark-factual {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-bottom: 2px wavy var(--danger);
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.eg-mark-wording {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-bottom: 2px dotted var(--amber);
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.eg-mark-num {
+  font-size: 10px;
+  font-weight: 800;
+  margin-left: 2px;
+  opacity: 0.9;
+}
+.eg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.eg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.eg-dot.factual { background: var(--danger); }
+.eg-dot.wording { background: var(--amber); }
+
+.eg-issues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.eg-issue-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--amber);
+  font-size: 13px;
+}
+.eg-issue-item.is-factual {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+.eg-issue-item.is-wording {
+  border-left-color: var(--amber);
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+.eg-issue-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+  color: var(--text);
+}
+.eg-issue-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.eg-issue-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.eg-issue-tag.factual {
+  background: var(--danger);
+  color: #fff;
+}
+.eg-issue-tag.wording {
+  background: var(--amber);
+  color: #fff;
+}
+.eg-fix-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.eg-bad {
+  color: var(--danger);
+  text-decoration: line-through;
+  font-weight: 600;
+}
+.eg-fix-arrow {
+  color: var(--text-muted);
+  font-weight: 800;
+}
+.eg-good {
+  color: var(--success);
+  font-weight: 700;
+}
+.eg-issue-reason {
+  margin: 4px 0 8px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.eg-fix-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.eg-crit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.eg-crit-item {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.eg-crit-item.is-full {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.eg-crit-item.is-partial {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+.eg-crit-item.is-missing {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.eg-crit-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.eg-crit-icon {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+.eg-crit-item.is-full .eg-crit-icon { color: var(--success); }
+.eg-crit-item.is-partial .eg-crit-icon { color: var(--amber); }
+.eg-crit-item.is-missing .eg-crit-icon { color: var(--danger); }
+.eg-crit-body {
+  flex: 1;
+  min-width: 0;
+}
+.eg-crit-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.eg-crit-pts {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.eg-crit-hint {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.eg-insert-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .eg-crit-top { flex-wrap: wrap; }
+  .eg-insert-btn { margin-left: 23px; }
+  .es-action-bar .btn { flex: 1 1 auto; justify-content: center; }
+}

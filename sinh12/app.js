@@ -426,6 +426,7 @@
     essay: {
       drafts: {},
       openSol: {},
+      checked: {},
     },
     exam: {
       phase: "hub",
@@ -2404,7 +2405,8 @@
                   ${renderQuestionFigure(es)}
                   ${
                     draft
-                      ? `<div class="passage-box" style="margin-bottom:10px"><strong>✍️ Bài bạn đã gõ:</strong>\n${fmtBio(draft)}</div>`
+                      ? `<div class="passage-box" style="margin-bottom:10px"><strong>✍️ Bài bạn đã gõ:</strong>\n${fmtBio(draft)}</div>
+                         ${window.BIO12_ESSAY_GRADER ? window.BIO12_ESSAY_GRADER.renderPanelHtml(es.id, draft, { readOnly: true }) : ""}`
                       : ""
                   }
                   <div class="essay-points">
@@ -3509,8 +3511,12 @@
             const isOpen = !!state.essay.openSol[es.id];
             const isDone = !!store.mastered[es.id];
             const draft = state.essay.drafts[es.id] || "";
+            const eg = window.BIO12_ESSAY_GRADER;
+            const liveText = eg ? eg.renderLiveBadge(es.id, draft) : "";
+            const liveTone = eg ? eg.getBadgeTone(es.id, draft) : "neutral";
+            const isChecked = !!state.essay.checked[es.id];
             return `
-              <article class="card essay-card">
+              <article class="card essay-card" id="essay-card-${es.id}">
                 <div class="q-card-head">
                   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                     <span class="badge badge-green">${esc(es.code)}</span>
@@ -3529,7 +3535,13 @@
                 <h3 style="margin:6px 0 8px 0;font-size:17.5px">${esc(es.title)}</h3>
                 <p class="q-stem">${fmtBio(es.question)}</p>
                 ${renderQuestionFigure(es)}
-                <textarea class="essay-textarea" placeholder="Gõ nhanh dàn ý / bài giải của bạn để tự kiểm tra..." data-es-draft="${es.id}">${esc(draft)}</textarea>
+                <textarea class="essay-textarea" placeholder="Gõ bài giải theo ý hiểu của bạn (sai chính tả hay thiếu ý cũng không sao), rồi bấm “Kiểm tra & Sửa lỗi câu chữ” để máy soi và gợi ý sửa 1 chạm..." data-es-draft="${es.id}">${esc(draft)}</textarea>
+                <div class="es-action-bar">
+                  <button type="button" class="btn btn-sm btn-primary" data-es-check="${es.id}">🔍 Kiểm tra &amp; Sửa lỗi câu chữ</button>
+                  ${eg ? `<span class="eg-live-pill is-${liveTone}" data-es-live="${es.id}">${esc(liveText)}</span>` : ""}
+                  <button type="button" class="btn btn-sm" data-es-clear="${es.id}">🗑 Xóa nháp</button>
+                </div>
+                <div class="eg-host" data-es-feedback="${es.id}">${isChecked && eg ? eg.renderPanelHtml(es.id, draft) : ""}</div>
                 ${
                   isOpen
                     ? `<div class="essay-points">
@@ -4441,10 +4453,114 @@
     }
 
     // Essay events
+    const egRef = window.BIO12_ESSAY_GRADER;
+    const esDebounceTimers = {};
+    function refreshEssayFeedback(id, forceOpen) {
+      if (!egRef) return;
+      const draftVal = state.essay.drafts[id] || "";
+      const pill = root.querySelector(`[data-es-live="${id}"]`);
+      if (pill) {
+        const tone = egRef.getBadgeTone(id, draftVal);
+        pill.className = `eg-live-pill is-${tone}`;
+        pill.textContent = egRef.renderLiveBadge(id, draftVal);
+      }
+      const host = root.querySelector(`[data-es-feedback="${id}"]`);
+      if (host && (forceOpen || state.essay.checked[id])) {
+        host.innerHTML = egRef.renderPanelHtml(id, draftVal);
+      }
+    }
+
     root.querySelectorAll("[data-es-draft]").forEach((ta) => {
       ta.addEventListener("input", (e) => {
-        state.essay.drafts[ta.dataset.esDraft] = e.target.value;
+        const id = ta.dataset.esDraft;
+        state.essay.drafts[id] = e.target.value;
         saveEssayDrafts();
+        if (egRef) {
+          clearTimeout(esDebounceTimers[id]);
+          esDebounceTimers[id] = setTimeout(() => refreshEssayFeedback(id, false), 220);
+        }
+      });
+    });
+    root.querySelectorAll("[data-es-check]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.dataset.esCheck;
+        if (!egRef) return;
+        const draftVal = String(state.essay.drafts[id] || "").trim();
+        state.essay.checked[id] = true;
+        refreshEssayFeedback(id, true);
+        const host = root.querySelector(`[data-es-feedback="${id}"]`);
+        if (!draftVal) {
+          toast("Hãy gõ vài dòng bài làm của bạn trước rồi bấm kiểm tra nhé!");
+        } else if (host) {
+          host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    });
+    root.querySelectorAll("[data-es-clear]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.dataset.esClear;
+        state.essay.drafts[id] = "";
+        state.essay.checked[id] = false;
+        saveEssayDrafts();
+        const ta = root.querySelector(`[data-es-draft="${id}"]`);
+        if (ta) {
+          ta.value = "";
+          ta.focus();
+        }
+        const host = root.querySelector(`[data-es-feedback="${id}"]`);
+        if (host) host.innerHTML = "";
+        refreshEssayFeedback(id, false);
+        toast("Đã xóa nháp câu tự luận này.");
+      });
+    });
+    root.querySelectorAll(".eg-host[data-es-feedback]").forEach((host) => {
+      host.addEventListener("click", (e) => {
+        if (!egRef) return;
+        const id = host.dataset.esFeedback;
+        const ta = root.querySelector(`[data-es-draft="${id}"]`);
+        const curText = ta ? ta.value : state.essay.drafts[id] || "";
+
+        const fixOneBtn = e.target.closest("[data-eg-fix-idx]");
+        if (fixOneBtn) {
+          const idx = Number(fixOneBtn.dataset.egFixIdx);
+          const next = egRef.applyFixByIndex(id, curText, idx);
+          state.essay.drafts[id] = next;
+          if (ta) ta.value = next;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast("✨ Đã sửa lỗi vừa chọn!");
+          return;
+        }
+        const fixAllBtn = e.target.closest("[data-eg-fix-all]");
+        if (fixAllBtn) {
+          const out = egRef.applyAllFixes(id, curText);
+          state.essay.drafts[id] = out.text;
+          if (ta) ta.value = out.text;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast(`🪄 Đã tự động sửa ${out.fixedCount} lỗi câu chữ!`);
+          return;
+        }
+        const insOneBtn = e.target.closest("[data-eg-insert-crit]");
+        if (insOneBtn) {
+          const cid = insOneBtn.dataset.egInsertCrit;
+          const next = egRef.appendCriterion(id, curText, cid);
+          state.essay.drafts[id] = next;
+          if (ta) ta.value = next;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast("➕ Đã chèn ý chuẩn vào bài nháp của bạn!");
+          return;
+        }
+        const insAllBtn = e.target.closest("[data-eg-insert-all]");
+        if (insAllBtn) {
+          const out = egRef.appendAllMissing(id, curText);
+          state.essay.drafts[id] = out.text;
+          if (ta) ta.value = out.text;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast(`🧩 Đã bổ sung ${out.addedCount} ý còn thiếu!`);
+        }
       });
     });
     root.querySelectorAll("[data-es-toggle]").forEach((b) => {
