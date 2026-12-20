@@ -427,6 +427,7 @@
       drafts: {},
       openSol: {},
       checked: {},
+      hintLevel: {},
     },
     exam: {
       phase: "hub",
@@ -451,6 +452,8 @@
       customMin: "",
       shuffle: false,
       splitView: true,
+      petHint: true,
+      hadWrong: {},
       viewerMode: "quiz", // quiz | full
       items: [],
       optOrders: {},
@@ -2574,6 +2577,7 @@
     pd.mcAns = {};
     pd.tfAns = {};
     pd.saAns = {};
+    pd.hadWrong = {};
     pd.durationMin = mins;
     pd.remainSec = mins * 60;
     pd.elapsedSec = 0;
@@ -2973,6 +2977,7 @@
             <span id="pdfAutoSaveBadge" class="badge badge-green">${lastPdfSavedClock ? `💾 Đã lưu ${lastPdfSavedClock}` : "💾 Tự động lưu"}</span>
             <span id="pdfTimerDisplay" class="timer-pill ${timerCls}">${timerText}</span>
             <button type="button" class="btn btn-sm" id="pdfToggleSplitBtn">${pd.splitView ? "🙈 Ẩn PDF bên trái" : "📖 Hiện PDF bên trái"}</button>
+            <button type="button" class="btn btn-sm ${pd.petHint ? "btn-primary" : ""}" id="pdfTogglePetHintBtn">🐾 Pet gợi ý: ${pd.petHint ? "Bật" : "Tắt"}</button>
             <button type="button" class="btn btn-sm" id="pdfReshuffleBtn">🔀 Xáo trộn câu</button>
             <button type="button" class="btn btn-sm" id="pdfPauseBtn">${pd.paused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}</button>
             <button type="button" class="btn btn-primary btn-sm" id="pdfSubmitBtn">✅ Nộp bài &amp; Chấm điểm</button>
@@ -3515,6 +3520,8 @@
             const liveText = eg ? eg.renderLiveBadge(es.id, draft) : "";
             const liveTone = eg ? eg.getBadgeTone(es.id, draft) : "neutral";
             const isChecked = !!state.essay.checked[es.id];
+            const hLvl = Number(state.essay.hintLevel[es.id] || 0);
+            const hMax = eg ? eg.getMaxHintLevel(es.id) : 0;
             return `
               <article class="card essay-card" id="essay-card-${es.id}">
                 <div class="q-card-head">
@@ -3538,9 +3545,11 @@
                 <textarea class="essay-textarea" placeholder="Gõ bài giải theo ý hiểu của bạn (sai chính tả hay thiếu ý cũng không sao), rồi bấm “Kiểm tra & Sửa lỗi câu chữ” để máy soi và gợi ý sửa 1 chạm..." data-es-draft="${es.id}">${esc(draft)}</textarea>
                 <div class="es-action-bar">
                   <button type="button" class="btn btn-sm btn-primary" data-es-check="${es.id}">🔍 Kiểm tra &amp; Sửa lỗi câu chữ</button>
+                  ${eg && hMax ? `<button type="button" class="btn btn-sm" data-es-hint="${es.id}">💡 Gợi ý${hLvl ? ` (${hLvl}/${hMax})` : ""}</button>` : ""}
                   ${eg ? `<span class="eg-live-pill is-${liveTone}" data-es-live="${es.id}">${esc(liveText)}</span>` : ""}
                   <button type="button" class="btn btn-sm" data-es-clear="${es.id}">🗑 Xóa nháp</button>
                 </div>
+                <div class="eg-hint-host" data-es-hintbox="${es.id}">${hLvl && eg ? eg.renderHintBoxHtml(es.id, hLvl) : ""}</div>
                 <div class="eg-host" data-es-feedback="${es.id}">${isChecked && eg ? eg.renderPanelHtml(es.id, draft) : ""}</div>
                 ${
                   isOpen
@@ -4563,6 +4572,66 @@
         }
       });
     });
+    function refreshEssayHint(id) {
+      if (!egRef) return;
+      const lvl = Number(state.essay.hintLevel[id] || 0);
+      const max = egRef.getMaxHintLevel(id);
+      const btn = root.querySelector(`[data-es-hint="${id}"]`);
+      if (btn) btn.textContent = `💡 Gợi ý${lvl ? ` (${lvl}/${max})` : ""}`;
+      const box = root.querySelector(`[data-es-hintbox="${id}"]`);
+      if (box) box.innerHTML = lvl ? egRef.renderHintBoxHtml(id, lvl) : "";
+    }
+
+    root.querySelectorAll("[data-es-hint]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.dataset.esHint;
+        if (!egRef) return;
+        const max = egRef.getMaxHintLevel(id) || 3;
+        const cur = Number(state.essay.hintLevel[id] || 0);
+        const next = cur >= max ? 0 : cur + 1;
+        state.essay.hintLevel[id] = next;
+        refreshEssayHint(id);
+        const ta = root.querySelector(`[data-es-draft="${id}"]`);
+        if (next > 0 && petRef) petRef.hintEssay(ta || b, next, max);
+      });
+    });
+
+    root.querySelectorAll(".eg-hint-host[data-es-hintbox]").forEach((box) => {
+      box.addEventListener("click", (e) => {
+        if (!egRef) return;
+        const id = box.dataset.esHintbox;
+        if (e.target.closest("[data-eg-hint-close]")) {
+          state.essay.hintLevel[id] = 0;
+          refreshEssayHint(id);
+          return;
+        }
+        if (e.target.closest("[data-eg-hint-next]")) {
+          const max = egRef.getMaxHintLevel(id) || 3;
+          const next = Math.min(max, Number(state.essay.hintLevel[id] || 0) + 1);
+          state.essay.hintLevel[id] = next;
+          refreshEssayHint(id);
+          const ta = root.querySelector(`[data-es-draft="${id}"]`);
+          if (petRef) petRef.hintEssay(ta || box, next, max);
+          return;
+        }
+        if (e.target.closest("[data-eg-use-template]")) {
+          const tpl = egRef.getBlankTemplate(id);
+          if (!tpl) return;
+          const ta = root.querySelector(`[data-es-draft="${id}"]`);
+          const cur = String(ta ? ta.value : state.essay.drafts[id] || "").trim();
+          const next = cur ? `${cur}\n\n${tpl}` : tpl;
+          state.essay.drafts[id] = next;
+          if (ta) {
+            ta.value = next;
+            ta.focus();
+          }
+          saveEssayDrafts();
+          refreshEssayFeedback(id, false);
+          toast("📋 Đã chép khung điền khuyết — thay chỗ ___ bằng ý đúng nhé!");
+        }
+      });
+    });
+
     root.querySelectorAll("[data-es-clear]").forEach((b) => {
       b.addEventListener("click", () => {
         const id = b.dataset.esClear;
@@ -4746,6 +4815,100 @@
       if (sd) sd.textContent = text;
     };
 
+    const cleanHintPlain = (raw) =>
+      String(raw || "")
+        .replace(/\*\*/g, "")
+        .replace(/`/g, "")
+        .replace(/\*/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const clipHint = (text, maxLen = 175) => {
+      const s = String(text || "").trim();
+      if (s.length <= maxLen) return s;
+      const cut = s.slice(0, maxLen);
+      const sp = cut.lastIndexOf(" ");
+      return `${(sp > 80 ? cut.slice(0, sp) : cut).replace(/[.,;:\s-]+$/, "")}…`;
+    };
+
+    const escapeReg = (s) => String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const buildPdfPetHint = (item, kind, pickedVal, tfKey) => {
+      if (!item) return "";
+      const sgk = SGK_REFS[item.id] || {};
+      const stripSpoilerLetters = (s) =>
+        s
+          .replace(/(?:đáp\s*án|phương\s*án|câu\s*đúng|lựa\s*chọn\s*đúng)\s*(?:đúng\s*)?(?:là\s*)?[:\-–]?\s*[A-D]\b\.?/gi, "")
+          .replace(/(?:phải\s*chọn|nên\s*chọn|chọn\s*đáp\s*án)\s*[A-D]\b\.?/gi, "")
+          .replace(/^[A-D]\s*[.):]\s*/i, "")
+          .replace(/\b(?:đúng|sai)\s+vì\b/gi, "hơi lệch vì")
+          .replace(/^[A-Za-zÀ-ỹ\s]{0,6}?(?:→|=>)\s*/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      if (kind === "mc") {
+        const correctOpt = cleanHintPlain((item.options || [])[item.answer] || "").toLowerCase();
+        const wr = item.wrongReasons && item.wrongReasons[pickedVal] ? cleanHintPlain(item.wrongReasons[pickedVal]) : "";
+        let core = stripSpoilerLetters(wr);
+        if (!core || (correctOpt.length > 10 && core.toLowerCase().includes(correctOpt))) {
+          core = stripSpoilerLetters(cleanHintPlain(item.concept || sgk.sgkRule || item.tip || ""));
+        }
+        if (!core) core = "Thử đọc kĩ lại từ khóa chính trong đề rồi loại trừ nhé!";
+        return `Khoan đã ní ơi~ 🤨 ${clipHint(core, 160)} (Thử soi lại phương án khác nha!)`;
+      }
+
+      if (kind === "tf") {
+        const st = (item.statements || []).find((x) => x.key === tfKey);
+        if (!st) return "";
+        let core = cleanHintPlain(st.trapNote || "");
+        if (core) {
+          core = core
+            .replace(/^bạn\s+chọn\s+(?:đúng|sai)\s+là\s*/i, "")
+            .replace(/^(?:đúng|sai)[.,:\s!–-]+/i, "")
+            .replace(/\b(?:phải\s+là|đáp\s+án\s+là|mới\s+đúng)\s+(?:đúng|sai)\b/gi, "cần kiểm tra lại")
+            .trim();
+        }
+        if (!core) {
+          core = cleanHintPlain(item.passage || sgk.sgkRule || "Đọc kĩ lại từ khóa khẳng định/phủ định trong ý này nha!")
+            .replace(/^(?:đúng|sai)[.,:\s!–-]+/i, "");
+        }
+        core = core.replace(/\b(?:đúng|sai)\b(?=\s*[.!,;)]|$)/gi, "chưa chuẩn");
+        return `Ý ${tfKey}) coi chừng bẫy nha~ 🤨 ${clipHint(core, 160)}`;
+      }
+
+      if (kind === "sa") {
+        const rawAns = String(item.answer == null ? "" : item.answer).trim();
+        let core = cleanHintPlain(item.concept || item.commonMistakes || sgk.sgkRule || item.tip || "");
+        if (rawAns) {
+          const variants = new Set([rawAns, rawAns.replace(".", ","), rawAns.replace(",", ".")]);
+          variants.forEach((v) => {
+            if (!v) return;
+            const re = new RegExp(`(?<![\\d.,])${escapeReg(v)}(?![\\d.,])`, "g");
+            core = core.replace(re, "?");
+          });
+        }
+        core = stripSpoilerLetters(core);
+        if (!core) core = "Thử soát lại công thức và đơn vị (phần trăm hay số thập phân) nha!";
+        return `Khoan đã ní ơi~ 🤨 Thử kiểm tra lại phép tính nhé: ${clipHint(core, 155)}`;
+      }
+      return "";
+    };
+
+    const pdTogglePet = document.getElementById("pdfTogglePetHintBtn");
+    if (pdTogglePet) {
+      pdTogglePet.addEventListener("click", () => {
+        state.pdfDrill.petHint = !state.pdfDrill.petHint;
+        pdTogglePet.classList.toggle("btn-primary", state.pdfDrill.petHint);
+        pdTogglePet.textContent = `🐾 Pet gợi ý: ${state.pdfDrill.petHint ? "Bật" : "Tắt"}`;
+        toast(
+          state.pdfDrill.petHint
+            ? "🐾 Đã bật gợi ý nhẹ từ Bé Mèo Matcha khi chọn sai!"
+            : "Đã tạm tắt gợi ý của Bé Mèo Matcha."
+        );
+      });
+    }
+
+    const pdfSaHintTimers = {};
     root.querySelectorAll("[data-pd-mc]").forEach((b) => {
       b.addEventListener("click", () => {
         const id = b.dataset.pdMc;
@@ -4762,6 +4925,19 @@
         if (pal) pal.classList.add("answered");
         const card = b.closest(".q-card");
         savePdfDrillDraft(card ? card.id : null);
+        if (state.pdfDrill.petHint && window.BIO12_STUDY_PET) {
+          const item = MC_MAP[id];
+          if (item) {
+            const key = `mc:${id}`;
+            if (val !== item.answer) {
+              state.pdfDrill.hadWrong[key] = true;
+              window.BIO12_STUDY_PET.hintQuiz(card || b, buildPdfPetHint(item, "mc", val));
+            } else if (state.pdfDrill.hadWrong[key]) {
+              delete state.pdfDrill.hadWrong[key];
+              window.BIO12_STUDY_PET.nodQuiz(card || b);
+            }
+          }
+        }
       });
     });
     root.querySelectorAll("[data-pd-tf]").forEach((b) => {
@@ -4788,8 +4964,40 @@
         }
         const card = b.closest(".q-card");
         savePdfDrillDraft(card ? card.id : null);
+        if (state.pdfDrill.petHint && window.BIO12_STUDY_PET) {
+          const item = TF_MAP[id];
+          const stObj = item && (item.statements || []).find((x) => x.key === key);
+          if (stObj) {
+            const tKey = `tf:${id}:${key}`;
+            if (val !== stObj.answer) {
+              state.pdfDrill.hadWrong[tKey] = true;
+              window.BIO12_STUDY_PET.hintQuiz(card || b, buildPdfPetHint(item, "tf", val, key));
+            } else if (state.pdfDrill.hadWrong[tKey]) {
+              delete state.pdfDrill.hadWrong[tKey];
+              window.BIO12_STUDY_PET.nodQuiz(card || b);
+            }
+          }
+        }
       });
     });
+    const evaluatePdfSaHint = (inp) => {
+      if (!state.pdfDrill.petHint || !window.BIO12_STUDY_PET) return;
+      const id = inp.dataset.pdSa;
+      const rawVal = String(inp.value || "").trim();
+      if (!rawVal) return;
+      const item = SA_MAP[id];
+      if (!item) return;
+      const card = inp.closest(".q-card");
+      const tKey = `sa:${id}`;
+      const ok = checkShortAnswer(item, rawVal);
+      if (!ok) {
+        state.pdfDrill.hadWrong[tKey] = true;
+        window.BIO12_STUDY_PET.hintQuiz(card || inp, buildPdfPetHint(item, "sa", rawVal));
+      } else if (state.pdfDrill.hadWrong[tKey]) {
+        delete state.pdfDrill.hadWrong[tKey];
+        window.BIO12_STUDY_PET.nodQuiz(card || inp);
+      }
+    };
     root.querySelectorAll("[data-pd-sa]").forEach((inp) => {
       inp.addEventListener("input", (e) => {
         const id = inp.dataset.pdSa;
@@ -4799,6 +5007,13 @@
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
         const card = inp.closest(".q-card");
         savePdfDrillDraft(card ? card.id : null);
+        clearTimeout(pdfSaHintTimers[id]);
+        pdfSaHintTimers[id] = setTimeout(() => evaluatePdfSaHint(inp), 1100);
+      });
+      inp.addEventListener("blur", () => {
+        const id = inp.dataset.pdSa;
+        clearTimeout(pdfSaHintTimers[id]);
+        evaluatePdfSaHint(inp);
       });
     });
     const postToNewPdfViewer = (payload) => {

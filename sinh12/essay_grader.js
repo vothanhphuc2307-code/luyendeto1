@@ -340,6 +340,21 @@
   const ESSAY_SPECS = {
     pdf_es142: {
       title: "NST giới tính & đặc điểm di truyền trên vùng không tương đồng X, Y",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "1) Nêu định nghĩa NST giới tính (có 2 loại gene gì?).\n2) Nêu quy luật di truyền & hướng truyền của gene trên vùng không tương đồng NST X.\n3) Giải thích vì sao nam giới (XY) dễ biểu hiện tính trạng lặn trên X.\n4) Nêu quy luật di truyền của gene trên vùng không tương đồng NST Y.",
+        },
+        {
+          title: "Mức 2 • Từ khóa mồi chuẩn SGK KNTT",
+          body: "• gene xác định giới tính • tính trạng liên quan/không liên quan giới tính\n• di truyền chéo (bố → con gái, mẹ → con trai)\n• nam giới (XY), chỉ cần 1 allele lặn trên X, trên Y không có allele tương ứng\n• di truyền thẳng, bố → 100% con trai, chỉ biểu hiện ở nam giới",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết (bấm nút bên dưới để chép tự điền)",
+          body: "- NST giới tính mang gene ___ và các gene quy định ___.\n- Gene vùng không tương đồng NST X: có hiện tượng ___ (bố truyền X cho ___, mẹ truyền X cho ___). Ở nam giới (XY), chỉ cần ___ trên X đã biểu hiện vì trên Y không có ___.\n- Gene vùng không tương đồng NST Y: có hiện tượng ___ từ bố cho ___ (chỉ biểu hiện ở ___).",
+        },
+      ],
+      blankTemplate: "- NST giới tính là loại NST mang gene ___ và các gene quy định những tính trạng ___.\n- Đặc điểm di truyền của gene trên vùng không tương đồng của NST X: có hiện tượng ___ (bố truyền NST X cho ___, mẹ truyền NST X cho ___). Ở nam giới (XY), chỉ cần mang ___ allele lặn trên X đã biểu hiện vì trên Y không có ___.\n- Đặc điểm di truyền của gene trên vùng không tương đồng của NST Y: có hiện tượng ___ từ bố cho ___ (chỉ biểu hiện ở ___).",
       factualRules: [
         {
           id: "f142_only_sex",
@@ -425,6 +440,7 @@
           weight: 2.5,
           hint: "Cần nêu đủ 2 vế: mang gene xác định giới tính VÀ các gene quy định tính trạng khác (liên quan/không liên quan giới tính).",
           sampleSentence: "- Nhiễm sắc thể giới tính là loại nhiễm sắc thể mang gene xác định giới tính và các gene quy định những tính trạng liên quan hoặc không liên quan đến giới tính.",
+          starter: "NST giới tính mang gene ___ và các gene quy định những tính trạng ___.",
           matchGroups: [
             { tag: "gene xác định giới tính", re: /(xac dinh gioi tinh|quy dinh gioi tinh|qui dinh gioi tinh)/ },
             { tag: "gene quy định tính trạng khác", re: /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac|lien quan.*khong lien quan)/ },
@@ -436,6 +452,7 @@
           weight: 2.5,
           hint: "Nêu rõ cụm 'di truyền chéo' và hướng truyền: bố truyền X cho con gái, mẹ truyền X cho con trai.",
           sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST X: Có hiện tượng di truyền chéo (bố truyền NST X cho con gái, mẹ truyền NST X cho con trai).",
+          starter: "Gene trên vùng không tương đồng của NST X có hiện tượng ___ (bố truyền X cho ___, mẹ truyền X cho ___).",
           matchGroups: [
             { tag: "cụm 'di truyền chéo'", re: /(di truyen cheo|truyen cheo)/ },
             { tag: "hướng truyền bố → con gái, mẹ → con trai", re: /(bo[^.\n;]{0,30}con gai|me[^.\n;]{0,30}con trai)/ },
@@ -447,6 +464,7 @@
           weight: 2.5,
           hint: "Phải nhấn mạnh ở nam (XY) chỉ cần 1 allele lặn trên X đã biểu hiện vì trên Y không có allele tương ứng.",
           sampleSentence: "- Ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình (vì trên Y không có allele tương ứng).",
+          starter: "Ở nam giới (XY), chỉ cần mang ___ allele lặn trên X đã biểu hiện vì trên Y không có ___.",
           matchGroups: [
             { tag: "đối tượng nam giới (XY)", re: /(nam|con trai|xy)/ },
             { tag: "chỉ cần 1 allele lặn trên X / Y không có allele tương ứng", re: /(chi can\s*(?:1|mot)?\s*(?:mang\s*)?(?:allele|alen|gene?)\s*lan|1\s*(?:allele|alen|gene?)\s*lan|mot\s*(?:allele|alen|gene?)\s*lan|khong co\s*(?:allele|alen|gene?)\s*tuong\s*(?:ung|dong)|tren y khong co|y khong co)/ },
@@ -458,6 +476,7 @@
           weight: 2.5,
           hint: "Nêu rõ cụm 'di truyền thẳng', bố → 100% con trai, chỉ biểu hiện ở nam giới.",
           sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST Y: Có hiện tượng di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới).",
+          starter: "Gene trên vùng không tương đồng của NST Y có hiện tượng ___ từ bố cho ___ (chỉ biểu hiện ở ___).",
           matchGroups: [
             { tag: "di truyền thẳng", re: /(di truyen thang|truyen thang)/ },
             { tag: "bố → 100% con trai / chỉ ở nam", re: /(100%[^.\n;]{0,28}(?:con trai|nam|bo)|toan bo con trai|chi[^.\n;]{0,20}(?:nam|con trai)|bo[^.\n;]{0,25}con trai)/ },
@@ -468,6 +487,21 @@
 
     pdf_es143: {
       title: "Di truyền y học, tư vấn di truyền và ý nghĩa sàng lọc trước sinh",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "1) Nêu khái niệm di truyền y học (ứng dụng vào y học làm gì?).\n2) Nêu khái niệm di truyền tư vấn (3 việc chính).\n3) Kể đúng thứ tự 3 bước quy trình tư vấn di truyền.\n4) Nêu ý nghĩa của sàng lọc trước sinh (làm lúc nào & để làm gì?).",
+        },
+        {
+          title: "Mức 2 • Từ khóa mồi chuẩn SGK KNTT",
+          body: "• giải thích nguyên nhân, chẩn đoán, phòng ngừa, điều trị\n• cung cấp thông tin, dự đoán nguy cơ ở đời con, lời khuyên\n• B1: thu thập thông tin, lập phả hệ, xét nghiệm → B2: quy luật, tính xác suất/nguy cơ → B3: lời khuyên hôn nhân/sinh sản\n• phát hiện sớm bất thường NST/gene của thai nhi trong bụng mẹ, hạn chế trẻ dị tật nặng",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết",
+          body: "- Di truyền y học: ứng dụng di truyền học người vào y học để ___, ___, ___ và ___ bệnh, tật di truyền.\n- Di truyền tư vấn: cung cấp ___, dự đoán ___ ở đời con và đưa ra ___.\n- 3 bước: (1) ___ → (2) ___ → (3) ___.\n- Sàng lọc trước sinh: phát hiện sớm ___ của thai nhi ngay từ ___, giúp hạn chế ___.",
+        },
+      ],
+      blankTemplate: "- Di truyền y học: Là ngành ứng dụng hiểu biết về di truyền học người vào y học để giải thích ___, ___, ___ và ___ bệnh, tật di truyền.\n- Di truyền tư vấn: Là lĩnh vực cung cấp ___, dự đoán ___ ở đời con và đưa ra ___ cho cá nhân, gia đình.\n- Quy trình 3 bước: (1) Thu thập ___, lập ___ và xét nghiệm → (2) Xác định ___, tính ___ ở đời con → (3) Đưa ra ___ về hôn nhân, sinh sản và chăm sóc.\n- Ý nghĩa sàng lọc trước sinh: Phát hiện sớm các bất thường về ___ của thai nhi ngay từ ___, kịp thời tư vấn/điều trị và hạn chế sinh ra trẻ ___.",
       factualRules: [
         {
           id: "f143_slts_cure",
@@ -493,6 +527,7 @@
           weight: 2.5,
           hint: "Cần nêu: ứng dụng hiểu biết di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị bệnh/tật di truyền.",
           sampleSentence: "- Di truyền y học: Là ngành khoa học ứng dụng các hiểu biết về di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị các bệnh, tật di truyền.",
+          starter: "Di truyền y học ứng dụng di truyền học người vào y học để giải thích ___, chẩn đoán, ___ và điều trị bệnh di truyền.",
           matchGroups: [
             { tag: "khái niệm di truyền y học", re: /(di truyen y hoc|y hoc)/ },
             { tag: "chẩn đoán/phòng ngừa/điều trị/nguyên nhân", re: /(chan doan|phong ngua|dieu tri|nguyen nhan|chua tri)/ },
@@ -504,6 +539,7 @@
           weight: 2.0,
           hint: "Nêu rõ 3 việc: cung cấp thông tin, dự đoán nguy cơ ở đời con và đưa ra lời khuyên cho cá nhân/gia đình.",
           sampleSentence: "- Di truyền tư vấn: Là lĩnh vực cung cấp thông tin, dự đoán nguy cơ mắc bệnh/tật di truyền ở đời con và đưa ra lời khuyên phù hợp cho cá nhân, gia đình.",
+          starter: "Di truyền tư vấn giúp cung cấp ___, dự đoán ___ ở đời con và đưa ra ___.",
           matchGroups: [
             { tag: "di truyền tư vấn", re: /(di truyen tu van|tu van di truyen)/ },
             { tag: "dự đoán nguy cơ/xác suất", re: /(du doan|nguy co|xac suat|kha nang)/ },
@@ -516,6 +552,7 @@
           weight: 3.0,
           hint: "Liệt kê rõ đủ 3 bước: (1) Thu thập thông tin, lập phả hệ, xét nghiệm; (2) Xác định nguyên nhân, quy luật, tính xác suất nguy cơ; (3) Đưa lời khuyên.",
           sampleSentence: "- Quy trình 3 bước: (1) Thu thập thông tin, lập phả hệ và làm xét nghiệm chẩn đoán → (2) Xác định nguyên nhân, quy luật di truyền và tính xác suất/nguy cơ mắc bệnh ở đời con → (3) Đưa ra lời khuyên phù hợp về hôn nhân, sinh sản và chăm sóc.",
+          starter: "Bước 1: Thu thập ___, lập ___ và xét nghiệm → Bước 2: Xác định ___, tính ___ → Bước 3: Đưa ra ___.",
           matchGroups: [
             { tag: "Bước 1: thu thập/phả hệ/xét nghiệm", re: /(thu thap|pha he|xet nghiem|hoi benh)/ },
             { tag: "Bước 2: xác định nguyên nhân/tính nguy cơ", re: /(nguyen nhan|quy luat|xac suat|nguy co)/ },
@@ -528,6 +565,7 @@
           weight: 2.5,
           hint: "Nhấn mạnh phát hiện sớm bất thường NST/gene ngay từ trong bụng mẹ → tư vấn/điều trị/hạn chế trẻ dị tật bẩm sinh nặng.",
           sampleSentence: "- Ý nghĩa sàng lọc trước sinh: Giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc có biện pháp chăm sóc phù hợp, hạn chế sinh ra trẻ bị dị tật bẩm sinh nặng.",
+          starter: "Sàng lọc trước sinh giúp phát hiện sớm bất thường ___ của ___ ngay trong bụng mẹ, hạn chế trẻ ___.",
           matchGroups: [
             { tag: "phát hiện sớm bất thường", re: /(phat hien som|phat hien truoc|bat thuong|benh tat)/ },
             { tag: "thai nhi trong bụng mẹ", re: /(thai nhi|thai|trong bung me|truoc sinh)/ },
@@ -539,6 +577,21 @@
 
     pdf_es144: {
       title: "Cơ chế tế bào học xác định giới tính và tỉ lệ nam : nữ ≈ 1 : 1 ở người",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "1) Nêu bộ NST 2n ở người và cặp NST giới tính của nữ, nam.\n2) Mô tả quá trình GIẢM PHÂN tạo trứng và tinh trùng (mỗi giới tạo mấy loại?).\n3) Viết sự kết hợp lúc thụ tinh tạo hợp tử nào thành nữ, hợp tử nào thành nam.\n4) Giải thích vì sao tỉ lệ sinh nam : nữ xấp xỉ 1 : 1.",
+        },
+        {
+          title: "Mức 2 • Từ khóa mồi chuẩn SGK KNTT",
+          body: "• 2n = 46 (22 cặp thường + 1 cặp giới tính) • nữ XX, nam XY\n• giảm phân (không phải nguyên phân!): nữ 1 loại trứng X; nam 2 loại tinh trùng X, Y (1 : 1)\n• thụ tinh ngẫu nhiên: X + X → XX (nữ), X + Y → XY (nam)\n• số lượng tinh trùng X và Y ngang nhau + xác suất như nhau → xấp xỉ 1 : 1",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết",
+          body: "- Bộ NST người 2n = ___ gồm ___ cặp thường và ___ cặp giới tính (nữ: ___, nam: ___).\n- Khi ___: nữ tạo ___ loại trứng (___); nam tạo ___ loại tinh trùng (___) tỉ lệ ___.\n- Khi thụ tinh ___: X + X → ___ (nữ); X + Y → ___ (nam).\n- Vì tinh trùng X và Y có số lượng ___ và thụ tinh ___ nên tỉ lệ nam : nữ xấp xỉ ___.",
+        },
+      ],
+      blankTemplate: "- Ở người, bộ NST lưỡng bội 2n = ___ gồm ___ cặp NST thường và ___ cặp NST giới tính: nữ có cặp ___, nam có cặp ___.\n- Khi ___: nữ chỉ tạo ___ loại trứng mang NST ___; nam tạo ___ loại tinh trùng mang NST ___ và ___ với tỉ lệ ___.\n- Khi thụ tinh ___: trứng (X) kết hợp tinh trùng (X) tạo hợp tử ___ (nữ); trứng (X) kết hợp tinh trùng (Y) tạo hợp tử ___ (nam).\n- Vì số lượng tinh trùng X và Y ___ và sự thụ tinh diễn ra ___ với xác suất như nhau nên tỉ lệ nam : nữ xấp xỉ ___.",
       factualRules: [
         {
           id: "f144_nu_xy",
@@ -612,6 +665,7 @@
           weight: 2.5,
           hint: "Cần nêu đủ 2n = 46 (22 cặp NST thường + 1 cặp NST giới tính) và nữ XX, nam XY.",
           sampleSentence: "- Ở người, bộ NST lưỡng bội 2n = 46 gồm 22 cặp NST thường và 1 cặp NST giới tính: nữ giới có cặp NST giới tính XX, nam giới có cặp NST giới tính XY.",
+          starter: "Người có 2n = ___ gồm ___ cặp NST thường và 1 cặp giới tính (nữ: ___, nam: ___).",
           matchGroups: [
             { tag: "2n = 46 (22 cặp thường)", re: /(2n\s*=\s*46|46\s*nst|22\s*cap)/ },
             { tag: "nữ XX", re: /(?:nu|con gai|me)[^.\n;]{0,38}xx|xx[^.\n;]{0,24}(?:nu|con gai)/ },
@@ -624,6 +678,7 @@
           weight: 2.5,
           hint: "Ghi rõ quá trình 'giảm phân': nữ tạo 1 loại trứng X; nam tạo 2 loại tinh trùng X và Y tỉ lệ 1 : 1.",
           sampleSentence: "- Khi giảm phân: nữ chỉ tạo 1 loại trứng mang NST X; nam tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ ngang nhau 1 : 1.",
+          starter: "Khi ___: nữ tạo 1 loại trứng ___; nam tạo 2 loại tinh trùng ___ và ___ tỉ lệ 1 : 1.",
           matchGroups: [
             { tag: "quá trình giảm phân", re: /giam phan/ },
             { tag: "nữ tạo 1 loại trứng X", re: /(1\s*loai\s*trung|mot\s*loai\s*trung|trung[^.\n;]{0,15}x)/ },
@@ -636,6 +691,7 @@
           weight: 2.5,
           hint: "Mô tả sự kết hợp giữa trứng X với tinh trùng X tạo hợp tử XX (nữ), và với tinh trùng Y tạo hợp tử XY (nam).",
           sampleSentence: "- Khi thụ tinh ngẫu nhiên: Trứng (X) kết hợp với tinh trùng (X) tạo hợp tử XX (phát triển thành nữ); Trứng (X) kết hợp với tinh trùng (Y) tạo hợp tử XY (phát triển thành nam).",
+          starter: "Khi thụ tinh: X + X → hợp tử ___ (___); X + Y → hợp tử ___ (___).",
           matchGroups: [
             { tag: "sự thụ tinh", re: /thu tinh/ },
             { tag: "hợp tử XX (nữ)", re: /(hop tu xx|xx[^.\n;]{0,24}(?:nu|con gai))/ },
@@ -648,6 +704,7 @@
           weight: 2.5,
           hint: "Phải giải thích vì sao gần 1:1: số lượng tinh trùng X và Y ngang nhau + thụ tinh ngẫu nhiên với xác suất như nhau.",
           sampleSentence: "- Vì số lượng tinh trùng X và Y tương đương nhau và sự thụ tinh diễn ra ngẫu nhiên với xác suất như nhau nên tỉ lệ nam : nữ khi sinh xấp xỉ 1 : 1.",
+          starter: "Vì số lượng tinh trùng X và Y ___ và thụ tinh diễn ra ___ nên tỉ lệ nam : nữ xấp xỉ ___.",
           matchGroups: [
             { tag: "tinh trùng X và Y ngang nhau", re: /(tuong duong|ngang nhau|bang nhau|nhu nhau|1\s*:\s*1|xac suat nhu nhau)/ },
             { tag: "thụ tinh ngẫu nhiên", re: /(ngau nhien)/ },
@@ -659,6 +716,21 @@
 
     pdf_es145: {
       title: "Khái niệm di truyền tư vấn và 3 bước quy trình tư vấn di truyền y học",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "1) Định nghĩa di truyền tư vấn (làm những gì, cho ai?).\n2) Bước 1: Chuẩn bị dữ liệu & chẩn đoán ban đầu.\n3) Bước 2: Phân tích quy luật & tính nguy cơ.\n4) Bước 3: Tư vấn & đưa lời khuyên hành động.",
+        },
+        {
+          title: "Mức 2 • Từ khóa mồi chuẩn SGK KNTT",
+          body: "• cung cấp thông tin, dự đoán khả năng xuất hiện/tái xuất hiện bệnh tật ở đời sau, đưa lời khuyên\n• B1: thu thập thông tin, lập sơ đồ phả hệ, xét nghiệm\n• B2: quy luật di truyền, tính xác suất/nguy cơ, thông báo cho gia đình\n• B3: kết hôn, sinh con, sàng lọc trước sinh, điều trị/chăm sóc",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết",
+          body: "- Di truyền tư vấn là lĩnh vực cung cấp ___, dự đoán ___ và đưa ra ___ cho gia đình về bệnh di truyền ở đời sau.\n- Bước 1: Thu thập ___, lập ___ và xét nghiệm ___.\n- Bước 2: Xác định ___, tính ___ mắc bệnh ở đời con và thông báo cho ___.\n- Bước 3: Đưa ra ___ về kết hôn, sinh con, sàng lọc trước sinh và ___.",
+        },
+      ],
+      blankTemplate: "- Di truyền tư vấn là lĩnh vực cung cấp ___, dự đoán và đưa ra ___ cho các cặp vợ chồng/gia đình về khả năng xuất hiện bệnh, tật di truyền ở thế hệ sau.\n- Bước 1: Thu thập ___, lập ___ và làm xét nghiệm để chẩn đoán.\n- Bước 2: Xác định ___, tính toán ___ mắc bệnh ở đời con và thông báo cho ___.\n- Bước 3: Đưa ra ___ phù hợp về kết hôn, sinh con, sàng lọc trước sinh và ___.",
       factualRules: [
         {
           id: "f145_wrong_step_cnt",
@@ -684,6 +756,7 @@
           weight: 2.5,
           hint: "Cần nêu: cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện/tái xuất hiện bệnh, tật di truyền ở đời sau.",
           sampleSentence: "- Di truyền tư vấn là lĩnh vực cung cấp thông tin, dự đoán và đưa ra lời khuyên cho các cặp vợ chồng hoặc gia đình về khả năng xuất hiện hay tái xuất hiện các bệnh, tật di truyền ở thế hệ sau.",
+          starter: "Di truyền tư vấn cung cấp ___, dự đoán khả năng xuất hiện bệnh ở đời sau và đưa ra ___.",
           matchGroups: [
             { tag: "cung cấp thông tin", re: /(cung cap thong tin|linh vuc)/ },
             { tag: "dự đoán nguy cơ", re: /(du doan|kha nang xuat hien|nguy co|xac suat)/ },
@@ -696,6 +769,7 @@
           weight: 2.5,
           hint: "Ghi đủ: thu thập thông tin gia đình, lập sơ đồ phả hệ và làm xét nghiệm chẩn đoán.",
           sampleSentence: "  • Bước 1: Thu thập thông tin gia đình, lập sơ đồ phả hệ và tiến hành các xét nghiệm di truyền/sinh hóa cần thiết để chẩn đoán chính xác.",
+          starter: "Bước 1: Thu thập thông tin gia đình, lập ___ và tiến hành ___ để chẩn đoán.",
           matchGroups: [
             { tag: "thu thập thông tin", re: /(thu thap|thong tin gia dinh|hoi benh)/ },
             { tag: "lập sơ đồ phả hệ", re: /(pha he)/ },
@@ -708,6 +782,7 @@
           weight: 2.5,
           hint: "Nêu việc tính xác suất/nguy cơ mắc bệnh ở đời con và cung cấp thông tin cho gia đình.",
           sampleSentence: "  • Bước 2: Xác định quy luật di truyền, tính toán nguy cơ/xác suất mắc bệnh ở đời con và cung cấp đầy đủ thông tin khoa học cho gia đình.",
+          starter: "Bước 2: Xác định ___, tính ___ mắc bệnh ở đời con và thông báo cho ___.",
           matchGroups: [
             { tag: "xác định quy luật/tính toán", re: /(quy luat|tinh toan|xac dinh)/ },
             { tag: "xác suất/nguy cơ đời con", re: /(xac suat|nguy co)/ },
@@ -720,6 +795,7 @@
           weight: 2.5,
           hint: "Nêu đưa ra lời khuyên về kết hôn/sinh con, sàng lọc trước sinh và điều trị/chăm sóc.",
           sampleSentence: "  • Bước 3: Đưa ra lời khuyên phù hợp về kết hôn, sinh con, áp dụng kĩ thuật sàng lọc trước sinh và biện pháp điều trị, chăm sóc.",
+          starter: "Bước 3: Đưa ra ___ về kết hôn, sinh con, ___ và chăm sóc.",
           matchGroups: [
             { tag: "đưa ra lời khuyên", re: /(loi khuyen|khuyen)/ },
             { tag: "hôn nhân/sinh sản/sàng lọc/chăm sóc", re: /(ket hon|hon nhan|sinh con|sinh san|sang loc|dieu tri|cham soc)/ },
@@ -730,6 +806,21 @@
 
     pdf_es146: {
       title: "Bài toán phả hệ 1: Bệnh máu khó đông (NST giới tính X)",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "a) Lần từ thế hệ I xuống III: bám dữ kiện bà I2 KHÔNG mang allele bệnh và ông I1 bị bệnh.\n• Xác định lần lượt: I1, I2 → II2, II3, II1 → III2, III1 (chú ý III1 có 2 khả năng!).\nb) Viết phép lai II1 × II2, đếm số tổ hợp là con trai bình thường.",
+        },
+        {
+          title: "Mức 2 • Mẹo suy luận nhanh",
+          body: "• Nam bị bệnh = X^h Y, nam bình thường = X^H Y (dễ nhất, ghi trước!).\n• Bà I2 không mang allele bệnh ⇒ X^H X^H.\n• Con gái II2 nhận X^h từ bố I1 và X^H từ mẹ I2 ⇒ dị hợp.\n• Phép lai X^H Y × X^H X^h cho 4 tổ hợp bằng nhau (chú ý đề hỏi con TRAI không bệnh trên TỔNG 4 tổ hợp!).",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết",
+          body: "a) I1: ___; I2: ___; II1: ___; II2: ___; II3: ___; III2: ___; III1: ___ hoặc ___.\nb) Phép lai: II1 (___) × II2 (___) → F: 1/4 ___ : 1/4 ___ : 1/4 ___ : 1/4 ___.\n→ Xác suất con trai không mắc bệnh (X^H Y) = ___ = ___%.",
+        },
+      ],
+      blankTemplate: "a) Xác định kiểu gene:\n- I1: ___; I2 (không mang allele bệnh): ___\n- II1: ___; II2 (nhận X^h từ bố I1): ___; II3: ___\n- III2: ___; III1: ___ hoặc ___\nb) Tính xác suất:\n- Phép lai: II1 (___) × II2 (___) → đời con: 1/4 ___ : 1/4 ___ : 1/4 ___ : 1/4 ___\n- Vậy xác suất sinh con trai không mắc bệnh (X^H Y) = ___ = ___%.",
       factualRules: [
         {
           id: "f146_i2_het",
@@ -780,6 +871,7 @@
           weight: 2.0,
           hint: "Ghi rõ I1: X^h Y (nam bị bệnh) và I2: X^H X^H (bà không mang allele bệnh).",
           sampleSentence: "  • I1 (nam bị bệnh): X^h Y; I2 (bình thường, không mang allele gây bệnh): X^H X^H.",
+          starter: "I1 (nam bệnh): ___; I2 (không mang allele bệnh): ___.",
           matchGroups: [
             { tag: "I1: X^h Y", re: /i1/ },
             { tag: "I2: X^H X^H", re: /i2/ },
@@ -792,6 +884,7 @@
           weight: 2.5,
           hint: "Ghi đủ cả 3 người: II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1); II3: X^H Y.",
           sampleSentence: "  • II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1 và X^H từ mẹ I2); II3: X^H Y.",
+          starter: "II1: ___; II2 (nhận X^h từ bố I1): ___; II3: ___.",
           matchGroups: [
             { tag: "II1: X^H Y", re: /ii1/ },
             { tag: "II2: X^H X^h", re: /ii2/ },
@@ -805,6 +898,7 @@
           weight: 2.0,
           hint: "Ghi rõ III2: X^h Y và III1 có thể là X^H X^H hoặc X^H X^h (tỉ lệ 1/2 : 1/2).",
           sampleSentence: "  • III2 (con trai bị bệnh): X^h Y; III1 (con gái bình thường): có thể mang kiểu gene X^H X^H hoặc X^H X^h (xác suất 1/2 : 1/2).",
+          starter: "III2 (nam bệnh): ___; III1 (nữ bình thường): ___ hoặc ___.",
           matchGroups: [
             { tag: "III2: X^h Y", re: /iii2/ },
             { tag: "III1: X^H X^H / X^H X^h", re: /iii1/ },
@@ -817,6 +911,7 @@
           weight: 1.5,
           hint: "Viết rõ phép lai giữa II1 (X^H Y) và II2 (X^H X^h) cùng 4 tổ hợp F: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
           sampleSentence: "  • Phép lai II1 (X^H Y) × II2 (X^H X^h) cho đời con: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
+          starter: "Phép lai II1 (___) × II2 (___) → 4 tổ hợp bằng nhau.",
           matchGroups: [
             { tag: "phép lai X^H Y × X^H X^h", re: /(xhy[^.\n;]{0,24}x[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}x[^.\n;]{0,24}xhy)/ },
           ],
@@ -828,6 +923,7 @@
           weight: 2.0,
           hint: "Chốt đáp số xác suất con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
           sampleSentence: "  • Vậy xác suất sinh người con thứ ba là con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
+          starter: "Vậy xác suất con trai bình thường (X^H Y) = ___ = ___%.",
           matchGroups: [
             { tag: "đáp số 1/4 (25% / 0,25)", re: /(1\/4|25%|0\.25)/ },
           ],
@@ -838,6 +934,21 @@
 
     pdf_es147: {
       title: "Bài toán phả hệ 2: Bệnh Phenylketonuria (PKU)",
+      hints: [
+        {
+          title: "Mức 1 • Khung sườn ý chính",
+          body: "a) Tìm cặp bố mẹ bình thường sinh con bị bệnh → kết luận trội/lặn.\n• Nhìn nữ bị bệnh (II4) và bố (I3) → loại NST X, Y → kết luận NST thường.\nb) Xác định tỉ lệ kiểu gene của II2 và II3 (cẩn thận bẫy 1/2!).\n• Tính xác suất con BỊ bệnh (aa) trước → lấy 1 trừ đi để ra KHÔNG bị bệnh.\n• Đưa lời khuyên tư vấn di truyền.",
+        },
+        {
+          title: "Mức 2 • Công thức & tránh bẫy kinh điển",
+          body: "• Bố mẹ bình thường (Aa × Aa) sinh con bình thường ⇒ đã loại aa → tỉ lệ là 1/3 AA : 2/3 Aa (KHÔNG phải 1/2!).\n• Tỉ lệ giao tử mỗi người = 2/3 A : 1/3 a.\n• XS bị bệnh (aa) = (1/3) × (1/3) → XS KHÔNG bị bệnh = 1 − XS bị bệnh.\n• Lời khuyên: xét nghiệm gene, sàng lọc sơ sinh, ăn ít phenylalanine.",
+        },
+        {
+          title: "Mức 3 • Khung điền khuyết",
+          body: "a) Bố mẹ bình thường (I1 × I2; I3 × I4) sinh con bị bệnh → bệnh do allele ___.\n• Nữ II4 bị bệnh nhưng bố I3 ___ → loại NST X, Y → nằm trên NST ___.\nb) II2 và II3 có tỉ lệ ___ AA : ___ Aa (giao tử a = ___).\n• XS con bị bệnh (aa) = ___ → XS KHÔNG bị bệnh = 1 − ___ = ___ (≈ ___%).\n• Lời khuyên: nên ___ và sàng lọc sơ sinh, ăn ít ___.",
+        },
+      ],
+      blankTemplate: "a) Quy luật di truyền:\n- Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh → bệnh do allele ___ quy định.\n- Nữ II4 bị bệnh nhưng bố I3 ___ → không thể nằm trên vùng không tương đồng NST X hoặc Y → gene nằm trên NST ___.\nb) Tính xác suất & tư vấn:\n- Cả II2 và II3 bình thường (từ Aa × Aa) có tỉ lệ kiểu gene ___ AA : ___ Aa → giao tử a = ___.\n- Xác suất con đầu lòng bị bệnh (aa) = ___ × ___ = ___.\n- Vậy xác suất con KHÔNG bị bệnh PKU = 1 − ___ = ___ (≈ ___%).\n- Lời khuyên tư vấn: Cặp vợ chồng nên ___; khám sàng lọc sơ sinh và áp dụng chế độ ăn ít ___.",
       factualRules: [
         {
           id: "f147_dominant",
@@ -882,6 +993,7 @@
           weight: 2.0,
           hint: "Chỉ ra cặp I1 × I2 (hoặc I3 × I4) bình thường sinh con bị bệnh (II1, II4) ⇒ bệnh do allele lặn.",
           sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
+          starter: "Bố mẹ bình thường (I1 × I2, I3 × I4) sinh con bị bệnh → bệnh do allele ___.",
           matchGroups: [
             { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4)/ },
             { tag: "kết luận allele lặn", re: /(lan)/ },
@@ -893,6 +1005,7 @@
           weight: 2.0,
           hint: "Chỉ ra con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ loại NST X và Y ⇒ nằm trên NST thường.",
           sampleSentence: "  • Người con gái II4 bị bệnh mà bố I3 bình thường → gene không thể nằm trên vùng không tương đồng của NST X hoặc Y → vậy gene nằm trên NST thường.",
+          starter: "Nữ II4 bị bệnh nhưng bố I3 ___ → loại X, Y → gene nằm trên NST ___.",
           matchGroups: [
             { tag: "dẫn chứng nữ II4 bệnh, bố I3 bình thường", re: /(ii4|nu[^.\n;]{0,18}benh|con gai[^.\n;]{0,18}benh)/ },
             { tag: "kết luận NST thường", re: /(nst thuong)/ },
@@ -904,6 +1017,7 @@
           weight: 2.0,
           hint: "Cẩn thận bẫy 1/2! Bố mẹ Aa × Aa → con bình thường là 1/3 AA : 2/3 Aa → giao tử a = 1/3, A = 2/3.",
           sampleSentence: "b) Cả II2 và II3 đều bình thường (sinh ra từ bố mẹ Aa × Aa) có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).",
+          starter: "II2 và II3 bình thường (từ Aa × Aa) có tỉ lệ ___ AA : ___ Aa → giao tử a = ___.",
           matchGroups: [
             { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa)/ },
             { tag: "giao tử a = 1/3", re: /(1\/3)/ },
@@ -916,6 +1030,7 @@
           weight: 2.5,
           hint: "Nhớ lấy phần bù: bị bệnh = 1/3 × 1/3 = 1/9 ⇒ KHÔNG bị bệnh = 1 − 1/9 = 8/9 (≈ 88,89%).",
           sampleSentence: "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9 → xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).",
+          starter: "XS con bị bệnh (aa) = ___ → XS KHÔNG bị bệnh = 1 − ___ = ___.",
           matchGroups: [
             { tag: "bị bệnh = 1/9", re: /1\/9/ },
             { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9)/ },
@@ -928,6 +1043,7 @@
           weight: 1.5,
           hint: "Gợi ý xét nghiệm gene để xác định kiểu gene vợ chồng, sàng lọc sơ sinh và chế độ ăn ít phenylalanine.",
           sampleSentence: "  • Lời khuyên tư vấn: Cặp vợ chồng nên xét nghiệm gene để biết có cùng mang allele bệnh (Aa) hay không; đồng thời khám sàng lọc sơ sinh ngay khi trẻ chào đời để phát hiện sớm và áp dụng chế độ ăn ít phenylalanine.",
+          starter: "Lời khuyên: nên ___, sàng lọc sơ sinh và ăn ít ___.",
           matchGroups: [
             { tag: "tư vấn / xét nghiệm / sàng lọc / ăn kiêng", re: /(xet nghiem|sang loc|che do an|kieng\s+phenylalanine|phenylalanine|tu van)/ },
           ],
@@ -1137,6 +1253,7 @@
         matchedTags,
         missingTags,
         hint: crit.hint,
+        starter: crit.starter || "",
         sampleSentence: crit.sampleSentence,
       };
     });
@@ -1190,7 +1307,9 @@
           status: "missing",
           hit: 0,
           total: c.matchGroups.length,
+          missingTags: [],
           hint: c.hint,
+          starter: c.starter || "",
           sampleSentence: c.sampleSentence,
         })),
         fullCount: 0,
@@ -1455,7 +1574,11 @@
                       ${
                         cr.status === "full"
                           ? ""
-                          : `<div class="eg-crit-hint">💡 ${escHtml(cr.hint)}</div>`
+                          : `<div class="eg-crit-hint">💡 ${escHtml(cr.hint)}</div>${
+                              cr.starter
+                                ? `<div class="eg-crit-starter">✍️ <span>Gợi ý viết tiếp:</span> <code>${escHtml(cr.starter)}</code></div>`
+                                : ""
+                            }`
                       }
                     </div>
                     ${
@@ -1499,6 +1622,55 @@
     `;
   }
 
+  function getMaxHintLevel(essayId) {
+    const spec = ESSAY_SPECS[essayId];
+    return spec && Array.isArray(spec.hints) ? spec.hints.length : 0;
+  }
+
+  function getBlankTemplate(essayId) {
+    const spec = ESSAY_SPECS[essayId];
+    return (spec && spec.blankTemplate) || "";
+  }
+
+  function renderHintBoxHtml(essayId, level) {
+    const spec = ESSAY_SPECS[essayId];
+    const lvl = Math.max(0, Number(level) || 0);
+    if (!spec || !Array.isArray(spec.hints) || lvl <= 0) return "";
+    const max = spec.hints.length;
+    const shown = spec.hints.slice(0, Math.min(lvl, max));
+    return `
+      <div class="eg-hint-box">
+        <div class="eg-hint-header">
+          <strong>💡 Gợi ý từng bước (${shown.length}/${max}) — chưa lộ đáp án ngay!</strong>
+          <button type="button" class="btn btn-sm eg-hint-close-btn" data-eg-hint-close="${escHtml(essayId)}">🙈 Ẩn</button>
+        </div>
+        <div class="eg-hint-steps">
+          ${shown
+            .map(
+              (h, idx) => `
+              <div class="eg-hint-step is-lvl-${idx + 1}">
+                <div class="eg-hint-step-title">${escHtml(h.title)}</div>
+                <pre class="eg-hint-step-body">${escHtml(h.body)}</pre>
+              </div>`
+            )
+            .join("")}
+        </div>
+        <div class="eg-hint-actions">
+          ${
+            shown.length < max
+              ? `<button type="button" class="btn btn-sm btn-primary" data-eg-hint-next="${escHtml(essayId)}">💡 Mở gợi ý sâu hơn (${shown.length + 1}/${max})</button>`
+              : ""
+          }
+          ${
+            shown.length >= max && spec.blankTemplate
+              ? `<button type="button" class="btn btn-sm btn-primary" data-eg-use-template="${escHtml(essayId)}">📋 Chép khung điền khuyết vào ô bài làm</button>`
+              : ""
+          }
+        </div>
+      </div>
+    `;
+  }
+
   window.BIO12_ESSAY_GRADER = {
     analyze,
     applyFixByIndex,
@@ -1507,6 +1679,9 @@
     appendAllMissing,
     renderLiveBadge,
     renderPanelHtml,
+    renderHintBoxHtml,
+    getBlankTemplate,
+    getMaxHintLevel,
     getBadgeTone: (essayId, rawText) => getBadgeTone(analyze(essayId, rawText)),
     supportedIds: Object.keys(ESSAY_SPECS),
   };

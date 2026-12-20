@@ -276,8 +276,11 @@
     }
   }
 
-  function showBubble(text, actions, autoHideMs) {
+  function showBubble(text, actions, autoHideMs, opts) {
     if (!bubbleEl || !bubbleTextEl || !bubbleActionsEl || hidden) return;
+    const dismissible = !!(opts && opts.dismissible);
+    const closeBtn = bubbleEl.querySelector(".pet-bubble-close");
+    if (closeBtn) closeBtn.hidden = !dismissible;
     bubbleTextEl.textContent = text;
     bubbleActionsEl.innerHTML = "";
     if (Array.isArray(actions) && actions.length) {
@@ -633,6 +636,75 @@
     }, 680);
   }
 
+  function hintQuiz(anchorEl, hintText) {
+    ensureMounted();
+    if (hidden || !hintText) return;
+    clearActionTimers();
+    const spot = computeSpotNearElement(anchorEl);
+    moveTo(spot.x, spot.y, 420);
+    st.facing = spot.facing;
+    setState("hint");
+    setPupilOffset(-1.6, -0.4);
+    spawnParticles(["💡", "🤔"], 2);
+    showBubble(hintText, null, 9000, { dismissible: true });
+    st.stateTimer = setTimeout(() => {
+      if (st.state === "hint") {
+        hideBubble();
+        setState("idle");
+        setPupilOffset(0, 0);
+        scheduleRoam(5200);
+      }
+    }, 9000);
+  }
+
+  function nodQuiz(anchorEl) {
+    ensureMounted();
+    if (hidden) return;
+    clearActionTimers();
+    if (anchorEl) {
+      const spot = computeSpotNearElement(anchorEl);
+      moveTo(spot.x, spot.y, 380);
+      st.facing = spot.facing;
+    }
+    setState("happy");
+    spawnParticles(["✨", "💚"], 2);
+    showBubble("Chuẩn hướng hơn rồi đó ní ơi~ 😉✨", null, 2800, { dismissible: false });
+    st.stateTimer = setTimeout(() => {
+      if (st.state === "happy") {
+        hideBubble();
+        setState("idle");
+        setPupilOffset(0, 0);
+        scheduleRoam(5200);
+      }
+    }, 2800);
+  }
+
+  function hintEssay(anchorEl, level, total) {
+    ensureMounted();
+    if (hidden) return;
+    clearActionTimers();
+    if (anchorEl) {
+      const spot = computeSpotNearElement(anchorEl);
+      moveTo(spot.x, spot.y, 380);
+      st.facing = spot.facing;
+    }
+    setState("hint");
+    setPupilOffset(-1.5, -0.3);
+    spawnParticles(["💡"], 1);
+    const msg =
+      level >= total
+        ? `Mở khung điền khuyết rồi nè (${level}/${total}), bấm chép vào ô rồi tự điền chỗ trống nha! ✍️`
+        : `Bé mở gợi ý mức ${level}/${total} rồi nè, ní thử tự viết tiếp nha! 💡`;
+    showBubble(msg, null, 4200, { dismissible: true });
+    st.stateTimer = setTimeout(() => {
+      if (st.state === "hint") {
+        hideBubble();
+        setState("idle");
+        scheduleRoam(5200);
+      }
+    }, 4200);
+  }
+
   function reactGeneral(type, message) {
     ensureMounted();
     if (hidden) return;
@@ -672,6 +744,7 @@
     actorEl.className = "pet-actor state-idle" + (hidden ? " is-hidden" : "");
     actorEl.innerHTML = `
       <div class="pet-bubble" role="status">
+        <button type="button" class="pet-bubble-close" aria-label="Đóng gợi ý" hidden>✕</button>
         <div class="pet-bubble-text"></div>
         <div class="pet-bubble-actions"></div>
       </div>
@@ -698,6 +771,17 @@
     particleEl = actorEl.querySelector(".pet-particles");
     pupilL = actorEl.querySelector(".pet-pupil-l");
     pupilR = actorEl.querySelector(".pet-pupil-r");
+    const closeBtn = actorEl.querySelector(".pet-bubble-close");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        hideBubble();
+        if (st.state === "hint") {
+          setState("idle");
+          scheduleRoam(4800);
+        }
+      });
+    }
 
     // Click to pet!
     svgWrapEl.addEventListener("click", () => {
@@ -750,6 +834,9 @@
     stopWatching,
     inspectAndReact,
     playFixAnimation,
+    hintQuiz,
+    nodQuiz,
+    hintEssay,
     reactGeneral,
     setHidden,
     ensureMounted,
