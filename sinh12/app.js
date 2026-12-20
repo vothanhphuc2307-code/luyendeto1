@@ -428,6 +428,7 @@
       openSol: {},
       checked: {},
       hintLevel: {},
+      undoStack: {},
     },
     exam: {
       phase: "hub",
@@ -451,7 +452,7 @@
       durationMin: 0, // 0 = untimed
       customMin: "",
       shuffle: false,
-      splitView: true,
+      splitView: typeof window !== "undefined" ? window.innerWidth > 900 : true,
       petHint: true,
       hadWrong: {},
       viewerMode: "quiz", // quiz | full
@@ -3550,7 +3551,7 @@
                   <button type="button" class="btn btn-sm" data-es-clear="${es.id}">🗑 Xóa nháp</button>
                 </div>
                 <div class="eg-hint-host" data-es-hintbox="${es.id}">${hLvl && eg ? eg.renderHintBoxHtml(es.id, hLvl) : ""}</div>
-                <div class="eg-host" data-es-feedback="${es.id}">${isChecked && eg ? eg.renderPanelHtml(es.id, draft) : ""}</div>
+                <div class="eg-host" data-es-feedback="${es.id}">${isChecked && eg ? eg.renderPanelHtml(es.id, draft, { canUndo: (state.essay.undoStack[es.id] || []).length > 0 }) : ""}</div>
                 ${
                   isOpen
                     ? `<div class="essay-points">
@@ -4475,6 +4476,14 @@
     const egRef = window.BIO12_ESSAY_GRADER;
     const petRef = window.BIO12_STUDY_PET;
     const esDebounceTimers = {};
+    function pushEssayUndo(id, prevText) {
+      if (!state.essay.undoStack[id]) state.essay.undoStack[id] = [];
+      const stack = state.essay.undoStack[id];
+      if (stack.length && stack[stack.length - 1] === prevText) return;
+      stack.push(prevText);
+      if (stack.length > 10) stack.shift();
+    }
+
     function refreshEssayFeedback(id, forceOpen) {
       if (!egRef) return;
       const draftVal = state.essay.drafts[id] || "";
@@ -4486,7 +4495,8 @@
       }
       const host = root.querySelector(`[data-es-feedback="${id}"]`);
       if (host && (forceOpen || state.essay.checked[id])) {
-        host.innerHTML = egRef.renderPanelHtml(id, draftVal);
+        const canUndo = (state.essay.undoStack[id] || []).length > 0;
+        host.innerHTML = egRef.renderPanelHtml(id, draftVal, { canUndo });
       }
     }
 
@@ -4495,12 +4505,13 @@
       const ta = root.querySelector(`[data-es-draft="${id}"]`);
       const curText = ta ? ta.value : state.essay.drafts[id] || "";
       const out = egRef.applyAllFixes(id, curText);
+      if (out.fixedCount > 0) pushEssayUndo(id, curText);
       state.essay.drafts[id] = out.text;
       state.essay.checked[id] = true;
       if (ta) ta.value = out.text;
       saveEssayDrafts();
       refreshEssayFeedback(id, true);
-      toast(`🪄 Đã tự động sửa ${out.fixedCount} lỗi câu chữ!`);
+      toast(`🪄 Đã sửa ${out.fixedCount} lỗi câu chữ! (Bấm Hoàn tác nếu muốn quay lại)`);
       if (petRef) {
         petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
           onFixAll: () => runEssayFixAll(id),
@@ -4513,13 +4524,14 @@
       if (!egRef) return;
       const ta = root.querySelector(`[data-es-draft="${id}"]`);
       const curText = ta ? ta.value : state.essay.drafts[id] || "";
-      const out = egRef.appendAllMissing(id, curText);
+      const out = egRef.insertAllMissingSmart ? egRef.insertAllMissingSmart(id, curText) : egRef.appendAllMissing(id, curText);
+      if (out.addedCount > 0) pushEssayUndo(id, curText);
       state.essay.drafts[id] = out.text;
       state.essay.checked[id] = true;
       if (ta) ta.value = out.text;
       saveEssayDrafts();
       refreshEssayFeedback(id, true);
-      toast(`🧩 Đã bổ sung ${out.addedCount} ý còn thiếu!`);
+      toast(`🧩 Đã chèn đúng vị trí ${out.addedCount} ý thiếu!`);
       if (petRef) {
         petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
           onFixAll: () => runEssayFixAll(id),
@@ -4656,17 +4668,48 @@
         const ta = root.querySelector(`[data-es-draft="${id}"]`);
         const curText = ta ? ta.value : state.essay.drafts[id] || "";
 
+        const undoBtn = e.target.closest("[data-eg-undo]");
+        if (undoBtn) {
+          const stack = state.essay.undoStack[id] || [];
+          if (!stack.length) return;
+          const prev = stack.pop();
+          state.essay.drafts[id] = prev;
+          if (ta) ta.value = prev;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast("↩️ Đã hoàn tác bước vừa rồi!");
+          return;
+        }
         const fixOneBtn = e.target.closest("[data-eg-fix-idx]");
         if (fixOneBtn) {
           const idx = Number(fixOneBtn.dataset.egFixIdx);
+          pushEssayUndo(id, curText);
           const next = egRef.applyFixByIndex(id, curText, idx);
           state.essay.drafts[id] = next;
           if (ta) ta.value = next;
           saveEssayDrafts();
           refreshEssayFeedback(id, true);
-          toast("✨ Đã sửa lỗi vừa chọn!");
+          toast("✨ Đã sửa chỗ vừa chọn!");
           if (petRef) {
             petRef.playFixAnimation(ta, egRef.analyze(id, next), {
+              onFixAll: () => runEssayFixAll(id),
+              onInsertAll: () => runEssayInsertAll(id),
+            });
+          }
+          return;
+        }
+        const fixRuleBtn = e.target.closest("[data-eg-fix-rule]");
+        if (fixRuleBtn) {
+          const ruleId = fixRuleBtn.dataset.egFixRule;
+          pushEssayUndo(id, curText);
+          const out = egRef.applyAllFixesByRule(id, curText, ruleId);
+          state.essay.drafts[id] = out.text;
+          if (ta) ta.value = out.text;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast(`✨ Đã sửa ${out.fixedCount} chỗ giống nhau!`);
+          if (petRef) {
+            petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
               onFixAll: () => runEssayFixAll(id),
               onInsertAll: () => runEssayInsertAll(id),
             });
@@ -4678,9 +4721,34 @@
           runEssayFixAll(id);
           return;
         }
+        const insPosBtn = e.target.closest("[data-eg-insert-pos]");
+        if (insPosBtn) {
+          const cid = insPosBtn.dataset.egInsertPos;
+          const afterIdx = Number(insPosBtn.dataset.after);
+          const mode = insPosBtn.dataset.mode || "after";
+          pushEssayUndo(id, curText);
+          const next = egRef.insertAtPosition(id, curText, cid, afterIdx, mode);
+          state.essay.drafts[id] = next;
+          if (ta) ta.value = next;
+          saveEssayDrafts();
+          refreshEssayFeedback(id, true);
+          toast(
+            mode === "replace"
+              ? `🔄 Đã nâng cấp dòng ${afterIdx + 1} thành câu chuẩn!`
+              : "➕ Đã chèn ý đúng ngay vào vị trí đó!"
+          );
+          if (petRef) {
+            petRef.playFixAnimation(ta, egRef.analyze(id, next), {
+              onFixAll: () => runEssayFixAll(id),
+              onInsertAll: () => runEssayInsertAll(id),
+            });
+          }
+          return;
+        }
         const insOneBtn = e.target.closest("[data-eg-insert-crit]");
         if (insOneBtn) {
           const cid = insOneBtn.dataset.egInsertCrit;
+          pushEssayUndo(id, curText);
           const next = egRef.appendCriterion(id, curText, cid);
           state.essay.drafts[id] = next;
           if (ta) ta.value = next;

@@ -205,22 +205,40 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
+  function isMobileViewport() {
+    return window.innerWidth <= 640;
+  }
+
+  function petHeight() {
+    return isMobileViewport() ? 64 : 82;
+  }
+
   function groundY() {
-    return Math.max(120, window.innerHeight - 96);
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (isMobileViewport()) {
+      return Math.max(96, Math.round(vh - petHeight() - 12));
+    }
+    return Math.max(120, Math.round(vh - 96));
   }
 
   function petWidth() {
-    return window.innerWidth <= 640 ? 66 : 86;
+    return isMobileViewport() ? 66 : 86;
   }
 
   function maxPetX() {
-    return Math.max(40, window.innerWidth - petWidth() - 16);
+    return Math.max(40, window.innerWidth - petWidth() - 12);
   }
 
   function updateEdgeClasses() {
     if (!actorEl) return;
-    actorEl.classList.toggle("near-right", st.x > window.innerWidth - 270);
-    actorEl.classList.toggle("near-left", st.x < 120);
+    if (isMobileViewport()) {
+      const onRight = st.x > window.innerWidth * 0.45;
+      actorEl.classList.toggle("near-right", onRight);
+      actorEl.classList.toggle("near-left", !onRight);
+    } else {
+      actorEl.classList.toggle("near-right", st.x > window.innerWidth - 270);
+      actorEl.classList.toggle("near-left", st.x < 120);
+    }
     actorEl.classList.toggle("near-top", st.y < 160);
     actorEl.classList.toggle("facing-left", st.facing < 0);
   }
@@ -350,13 +368,20 @@
   }
 
   function computeSpotNearElement(el) {
-    if (!el || typeof el.getBoundingClientRect !== "function") {
-      return { x: Math.max(120, window.innerWidth - 180), y: groundY(), facing: -1 };
-    }
-    const r = el.getBoundingClientRect();
     const pw = petWidth();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+
+    // On mobile, dock cleanly at bottom-right safe corner so she never covers
+    // textareas, MC options, or action buttons.
+    if (isMobileViewport()) {
+      return { x: Math.max(96, vw - pw - 10), y: groundY(), facing: -1 };
+    }
+
+    if (!el || typeof el.getBoundingClientRect !== "function") {
+      return { x: Math.max(120, vw - 180), y: groundY(), facing: -1 };
+    }
+    const r = el.getBoundingClientRect();
 
     // Prefer right side of the textarea if room exists; otherwise bottom-right corner safely below
     let tx;

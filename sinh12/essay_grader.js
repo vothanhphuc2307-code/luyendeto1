@@ -158,6 +158,7 @@
   const GLOBAL_WORDING_RULES = [
     {
       id: "w_nst_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(nhi[êễểệe]m\s*s[ăắặ]t\s*th[êểe]|nhi[ểẻ]\s*m\s*s[ắa]c\s*th[ểe])(?=$|[^\p{L}])/giu,
       fixTo: "nhiễm sắc thể",
@@ -166,6 +167,7 @@
     },
     {
       id: "w_sangloc_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(s[àáảãạa]n\s*l[ọoôộ]c|sàng\s*lộ[ck]|sàng\s*lộc)(?=$|[^\p{L}])/giu,
       fixTo: "sàng lọc",
@@ -174,6 +176,7 @@
     },
     {
       id: "w_ditruyen_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(di\s+tuy[ềèéẻẽẹêếềểễệ]n|di\s+truyên)(?=$|[^\p{L}])/giu,
       fixTo: "di truyền",
@@ -182,6 +185,7 @@
     },
     {
       id: "w_giamphan_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))gi[ảa]m\s+phần(?=$|[^\p{L}])/giu,
       fixTo: "giảm phân",
@@ -190,6 +194,7 @@
     },
     {
       id: "w_nguyenphan_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))nguy[êe]n\s+phần(?=$|[^\p{L}])/giu,
       fixTo: "nguyên phân",
@@ -198,6 +203,7 @@
     },
     {
       id: "w_phahe_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))ph[ảa]\s+h[êéèẻẽ](?=$|[^\p{L}])/giu,
       fixTo: "phả hệ",
@@ -206,14 +212,16 @@
     },
     {
       id: "w_giapha",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))s[ơo]\s+đ[ồo]\s+gia\s+ph[ảa](?=$|[^\p{L}])/giu,
       fixTo: "sơ đồ phả hệ",
-      label: "Dùng đúng thuật ngữ Sinh 12",
+      label: "Diễn đạt chuẩn thuật ngữ Sinh 12",
       reason: "Trong Sinh học 12 dùng chuẩn thuật ngữ “sơ đồ phả hệ” thay cho “sơ đồ gia phả”.",
     },
     {
       id: "w_xacsuat_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(x[áa]t\s*su[ấa]t|x[áa]c\s*xu[ấa]t|x[áa]t\s*xu[ấa]t)(?=$|[^\p{L}])/giu,
       fixTo: "xác suất",
@@ -222,14 +230,16 @@
     },
     {
       id: "w_alen",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))alen(?=$|[^\p{L}])/giu,
       fixTo: "allele",
-      label: "Thuật ngữ cũ (nên chuẩn hóa KNTT)",
+      label: "Thuật ngữ cũ “alen” → “allele”",
       reason: "SGK Sinh học 12 Kết nối tri thức mới viết chuẩn quốc tế là “allele” thay cho “alen”.",
     },
     {
       id: "w_gen",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))gen(?=$|[^\p{L}])/giu,
       fixTo: "gene",
@@ -238,6 +248,7 @@
     },
     {
       id: "w_axit_amin",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(?:axit|a[\s-]*x[ií]t)\s+amin(?=$|[^\p{L}])/giu,
       fixTo: "amino acid",
@@ -246,6 +257,7 @@
     },
     {
       id: "w_cromatit",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))cr[ôo]matit(?=$|[^\p{L}])/giu,
       fixTo: "chromatid",
@@ -254,6 +266,7 @@
     },
     {
       id: "w_pku_old",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))ph[êe]nink[êe]t[ôo]\s*ni[ệe]u(?=$|[^\p{L}])/giu,
       fixTo: "phenylketonuria (PKU)",
@@ -262,14 +275,16 @@
     },
     {
       id: "w_colloquial_birth",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))đ[ẻe]\s+(?:ra|con)(?=$|[^\p{L}])/giu,
       fixTo: "sinh con",
-      label: "Văn phong đời thường",
+      label: "Diễn đạt đời thường → học thuật",
       reason: "Trong bài thi tự luận nên dùng từ học thuật “sinh con” thay cho cách nói đời thường.",
     },
     {
       id: "w_tivandung_nst_gioi",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))k[ểe]\s*chuy[ệe]n\s*di\s*truy[ềe]n(?=$|[^\p{L}])/giu,
       fixTo: "di truyền",
@@ -277,7 +292,17 @@
       reason: "Dùng thuật ngữ ngắn gọn, chính xác “di truyền”.",
     },
     {
+      id: "w_lay_truyen",
+      category: "expression",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))lây\s+(?:truyền|nhiễm)(?=\s+(?:bệnh|cho|sang|từ|qua))/giu,
+      fixTo: "di truyền",
+      label: "Sai diễn đạt: “di truyền” ≠ “lây truyền”",
+      reason: "Bệnh di truyền được truyền qua gene từ bố mẹ sang con — dùng từ “di truyền”, không dùng “lây truyền” như bệnh truyền nhiễm!",
+    },
+    {
       id: "w_nsx_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))nsx(?=$|[^\p{L}])/giu,
       fixTo: "NST",
@@ -286,6 +311,7 @@
     },
     {
       id: "w_bieuhinh_typo",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))bi[ểe]u\s+h[ìi]nh(?=\s+(?:ra|th[àa]nh|ki[ểe]u|[ởo]))/giu,
       fixTo: "biểu hiện",
@@ -294,6 +320,7 @@
     },
     {
       id: "w_baolagom",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))bao\s+l[àa]\s+g[ồo]m(?=$|[^\p{L}])/giu,
       fixTo: "bao gồm",
@@ -302,22 +329,25 @@
     },
     {
       id: "w_allele_tuongdong",
+      category: "expression",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(?:allele|alen)\s+t[ươu][ơo]ng\s+đ[ồo]ng(?=$|[^\p{L}])/giu,
       fixTo: "allele tương ứng",
-      label: "Chuẩn hóa thuật ngữ: “allele tương ứng”",
-      reason: "Cặp NST mới gọi là “tương đồng”, còn allele đối diện trên NST kia trong SGK KNTT gọi chuẩn là “allele tương ứng” (vẫn được tính ý đúng nhưng sửa vậy cho ăn trọn điểm tối đa!).",
+      label: "Chưa chuẩn diễn đạt: “allele tương ứng”",
+      reason: "Cặp NST mới gọi là “tương đồng”, còn allele đối diện trên NST kia trong SGK KNTT gọi chuẩn là “allele tương ứng”.",
     },
     {
       id: "w_short_ko",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(?:ko|k0|khg)(?=$|[^\p{L}])/giu,
       fixTo: "không",
       label: "Viết tắt “ko” → “không”",
-      reason: "Hệ thống vẫn hiểu ý bạn viết tắt, nhưng khi làm bài tự luận trên giấy thi nhớ viết đầy đủ “không” để không bị trừ điểm trình bày nhé!",
+      reason: "Hệ thống vẫn hiểu ý bạn viết tắt, nhưng khi làm bài tự luận trên giấy thi nhớ viết đầy đủ “không” nhé!",
     },
     {
       id: "w_short_dc",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))(?:đc|dc)(?=$|[^\p{L}])/giu,
       fixTo: "được",
@@ -326,6 +356,7 @@
     },
     {
       id: "w_short_bth",
+      category: "spelling",
       mode: "raw",
       regex: /(?:^|(?<=[^\p{L}]))bth(?=$|[^\p{L}])/giu,
       fixTo: "bình thường",
@@ -426,16 +457,27 @@
       wordingRules: [
         {
           id: "w142_truyen_thang",
+          category: "expression",
           mode: "raw",
           regex: /(?<!di\s)(?:^|(?<=[^\p{L}]))truy[ềe]n\s+th[ẳa]ng(?=$|[^\p{L}])/giu,
           fixTo: "di truyền thẳng",
           label: "Nên viết đủ cụm “di truyền thẳng”",
           reason: "Ý đúng rồi! Viết đầy đủ cụm chuẩn SGK là “di truyền thẳng” cho chắc điểm nhé.",
         },
+        {
+          id: "w142_truyen_het",
+          category: "expression",
+          mode: "raw",
+          regex: /(?:^|(?<=[^\p{L}]))truy[ềe]n\s+h[ếe]t\s+cho\s+con\s+trai(?=$|[^\p{L}])/giu,
+          fixTo: "di truyền thẳng từ bố cho 100% con trai",
+          label: "Diễn đạt chuẩn SGK hơn",
+          reason: "Nên diễn đạt chuẩn học thuật là “di truyền thẳng từ bố cho 100% con trai”.",
+        },
       ],
       rubric: [
         {
           id: "c142_def",
+          shortName: "Định nghĩa NST giới tính",
           label: "Định nghĩa NST giới tính (mang gene xác định giới tính + gene tính trạng khác)",
           weight: 2.5,
           hint: "Cần nêu đủ 2 vế: mang gene xác định giới tính VÀ các gene quy định tính trạng khác (liên quan/không liên quan giới tính).",
@@ -448,6 +490,7 @@
         },
         {
           id: "c142_x_cheo",
+          shortName: "Gene NST X (di truyền chéo)",
           label: "Gene vùng không tương đồng X: di truyền chéo (bố → con gái, mẹ → con trai)",
           weight: 2.5,
           hint: "Nêu rõ cụm 'di truyền chéo' và hướng truyền: bố truyền X cho con gái, mẹ truyền X cho con trai.",
@@ -460,18 +503,20 @@
         },
         {
           id: "c142_x_male",
+          shortName: "Biểu hiện ở nam (XY)",
           label: "Biểu hiện ở nam giới (XY): chỉ cần 1 allele lặn trên X đã biểu hiện",
           weight: 2.5,
           hint: "Phải nhấn mạnh ở nam (XY) chỉ cần 1 allele lặn trên X đã biểu hiện vì trên Y không có allele tương ứng.",
           sampleSentence: "- Ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình (vì trên Y không có allele tương ứng).",
           starter: "Ở nam giới (XY), chỉ cần mang ___ allele lặn trên X đã biểu hiện vì trên Y không có ___.",
           matchGroups: [
-            { tag: "đối tượng nam giới (XY)", re: /(nam|con trai|xy)/ },
+            { tag: "đối tượng nam giới (XY)", re: /\b(nam gioi|o nam|o con trai|xy)\b/ },
             { tag: "chỉ cần 1 allele lặn trên X / Y không có allele tương ứng", re: /(chi can\s*(?:1|mot)?\s*(?:mang\s*)?(?:allele|alen|gene?)\s*lan|1\s*(?:allele|alen|gene?)\s*lan|mot\s*(?:allele|alen|gene?)\s*lan|khong co\s*(?:allele|alen|gene?)\s*tuong\s*(?:ung|dong)|tren y khong co|y khong co)/ },
           ],
         },
         {
           id: "c142_y_thang",
+          shortName: "Gene NST Y (di truyền thẳng)",
           label: "Gene vùng không tương đồng Y: di truyền thẳng từ bố cho 100% con trai",
           weight: 2.5,
           hint: "Nêu rõ cụm 'di truyền thẳng', bố → 100% con trai, chỉ biểu hiện ở nam giới.",
@@ -523,6 +568,7 @@
       rubric: [
         {
           id: "c143_yhoc",
+          shortName: "Khái niệm di truyền y học",
           label: "Khái niệm di truyền y học (nguyên nhân, chẩn đoán, phòng ngừa, điều trị)",
           weight: 2.5,
           hint: "Cần nêu: ứng dụng hiểu biết di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị bệnh/tật di truyền.",
@@ -535,6 +581,7 @@
         },
         {
           id: "c143_tuvan",
+          shortName: "Khái niệm di truyền tư vấn",
           label: "Khái niệm di truyền tư vấn (thông tin, dự đoán nguy cơ, lời khuyên)",
           weight: 2.0,
           hint: "Nêu rõ 3 việc: cung cấp thông tin, dự đoán nguy cơ ở đời con và đưa ra lời khuyên cho cá nhân/gia đình.",
@@ -548,6 +595,7 @@
         },
         {
           id: "c143_3steps",
+          shortName: "3 bước quy trình tư vấn",
           label: "Đủ 3 bước quy trình tư vấn (thu thập/phả hệ → xác định nguy cơ → lời khuyên)",
           weight: 3.0,
           hint: "Liệt kê rõ đủ 3 bước: (1) Thu thập thông tin, lập phả hệ, xét nghiệm; (2) Xác định nguyên nhân, quy luật, tính xác suất nguy cơ; (3) Đưa lời khuyên.",
@@ -561,6 +609,7 @@
         },
         {
           id: "c143_slts",
+          shortName: "Ý nghĩa sàng lọc trước sinh",
           label: "Ý nghĩa sàng lọc trước sinh (phát hiện sớm bất thường thai nhi, hạn chế dị tật)",
           weight: 2.5,
           hint: "Nhấn mạnh phát hiện sớm bất thường NST/gene ngay từ trong bụng mẹ → tư vấn/điều trị/hạn chế trẻ dị tật bẩm sinh nặng.",
@@ -661,6 +710,7 @@
       rubric: [
         {
           id: "c144_2n",
+          shortName: "Bộ NST người (2n = 46)",
           label: "Bộ NST người 2n = 46 (22 cặp thường + 1 cặp giới tính; nữ XX, nam XY)",
           weight: 2.5,
           hint: "Cần nêu đủ 2n = 46 (22 cặp NST thường + 1 cặp NST giới tính) và nữ XX, nam XY.",
@@ -674,6 +724,7 @@
         },
         {
           id: "c144_meiosis",
+          shortName: "Giảm phân tạo giao tử",
           label: "Giảm phân tạo giao tử: nữ 1 loại trứng X; nam 2 loại tinh trùng X, Y (1 : 1)",
           weight: 2.5,
           hint: "Ghi rõ quá trình 'giảm phân': nữ tạo 1 loại trứng X; nam tạo 2 loại tinh trùng X và Y tỉ lệ 1 : 1.",
@@ -687,6 +738,7 @@
         },
         {
           id: "c144_fert",
+          shortName: "Thụ tinh tạo XX / XY",
           label: "Thụ tinh tạo hợp tử: X + X → XX (nữ) và X + Y → XY (nam)",
           weight: 2.5,
           hint: "Mô tả sự kết hợp giữa trứng X với tinh trùng X tạo hợp tử XX (nữ), và với tinh trùng Y tạo hợp tử XY (nam).",
@@ -700,6 +752,7 @@
         },
         {
           id: "c144_ratio",
+          shortName: "Giải thích tỉ lệ 1 : 1",
           label: "Giải thích tỉ lệ xấp xỉ 1 : 1 (tinh trùng X = Y & thụ tinh ngẫu nhiên)",
           weight: 2.5,
           hint: "Phải giải thích vì sao gần 1:1: số lượng tinh trùng X và Y ngang nhau + thụ tinh ngẫu nhiên với xác suất như nhau.",
@@ -752,6 +805,7 @@
       rubric: [
         {
           id: "c145_def",
+          shortName: "Khái niệm di truyền tư vấn",
           label: "Định nghĩa chính xác di truyền tư vấn",
           weight: 2.5,
           hint: "Cần nêu: cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện/tái xuất hiện bệnh, tật di truyền ở đời sau.",
@@ -765,6 +819,7 @@
         },
         {
           id: "c145_b1",
+          shortName: "Bước 1 (thu thập, phả hệ)",
           label: "Bước 1: Thu thập thông tin, lập sơ đồ phả hệ, xét nghiệm chẩn đoán",
           weight: 2.5,
           hint: "Ghi đủ: thu thập thông tin gia đình, lập sơ đồ phả hệ và làm xét nghiệm chẩn đoán.",
@@ -778,6 +833,7 @@
         },
         {
           id: "c145_b2",
+          shortName: "Bước 2 (tính nguy cơ)",
           label: "Bước 2: Xác định quy luật, tính xác suất/nguy cơ ở đời con, thông báo gia đình",
           weight: 2.5,
           hint: "Nêu việc tính xác suất/nguy cơ mắc bệnh ở đời con và cung cấp thông tin cho gia đình.",
@@ -791,6 +847,7 @@
         },
         {
           id: "c145_b3",
+          shortName: "Bước 3 (lời khuyên)",
           label: "Bước 3: Đưa ra lời khuyên về hôn nhân, sinh sản, sàng lọc trước sinh & chăm sóc",
           weight: 2.5,
           hint: "Nêu đưa ra lời khuyên về kết hôn/sinh con, sàng lọc trước sinh và điều trị/chăm sóc.",
@@ -867,6 +924,7 @@
       rubric: [
         {
           id: "c146_gen1",
+          shortName: "Kiểu gene thế hệ I",
           label: "Xác định đúng thế hệ I: I1 (X^h Y) và I2 (X^H X^H)",
           weight: 2.0,
           hint: "Ghi rõ I1: X^h Y (nam bị bệnh) và I2: X^H X^H (bà không mang allele bệnh).",
@@ -880,6 +938,7 @@
         },
         {
           id: "c146_gen2",
+          shortName: "Kiểu gene thế hệ II",
           label: "Xác định đúng thế hệ II: II1 (X^H Y), II2 (X^H X^h), II3 (X^H Y)",
           weight: 2.5,
           hint: "Ghi đủ cả 3 người: II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1); II3: X^H Y.",
@@ -894,6 +953,7 @@
         },
         {
           id: "c146_gen3",
+          shortName: "Kiểu gene thế hệ III",
           label: "Xác định đúng thế hệ III: III2 (X^h Y) và III1 (X^H X^H hoặc X^H X^h)",
           weight: 2.0,
           hint: "Ghi rõ III2: X^h Y và III1 có thể là X^H X^H hoặc X^H X^h (tỉ lệ 1/2 : 1/2).",
@@ -907,6 +967,7 @@
         },
         {
           id: "c146_cross",
+          shortName: "Sơ đồ lai II1 × II2",
           label: "Lập đúng sơ đồ lai II1 (X^H Y) × II2 (X^H X^h)",
           weight: 1.5,
           hint: "Viết rõ phép lai giữa II1 (X^H Y) và II2 (X^H X^h) cùng 4 tổ hợp F: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
@@ -919,6 +980,7 @@
         },
         {
           id: "c146_prob",
+          shortName: "Đáp số xác suất 1/4",
           label: "Tính đúng xác suất con trai bình thường (X^H Y) = 1/4 = 25%",
           weight: 2.0,
           hint: "Chốt đáp số xác suất con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
@@ -989,6 +1051,7 @@
       rubric: [
         {
           id: "c147_recessive",
+          shortName: "Chứng minh allele lặn",
           label: "Lập luận bệnh do allele lặn (bố mẹ bình thường sinh con bị bệnh)",
           weight: 2.0,
           hint: "Chỉ ra cặp I1 × I2 (hoặc I3 × I4) bình thường sinh con bị bệnh (II1, II4) ⇒ bệnh do allele lặn.",
@@ -1001,6 +1064,7 @@
         },
         {
           id: "c147_autosome",
+          shortName: "Chứng minh NST thường",
           label: "Lập luận gene trên NST thường (nữ II4 bệnh nhưng bố I3 bình thường ⇒ loại X, Y)",
           weight: 2.0,
           hint: "Chỉ ra con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ loại NST X và Y ⇒ nằm trên NST thường.",
@@ -1013,6 +1077,7 @@
         },
         {
           id: "c147_ratio_ii",
+          shortName: "Tỉ lệ 1/3 AA : 2/3 Aa",
           label: "Xác định kiểu gene II2 và II3: tỉ lệ 1/3 AA : 2/3 Aa (giao tử a = 1/3)",
           weight: 2.0,
           hint: "Cẩn thận bẫy 1/2! Bố mẹ Aa × Aa → con bình thường là 1/3 AA : 2/3 Aa → giao tử a = 1/3, A = 2/3.",
@@ -1026,6 +1091,7 @@
         },
         {
           id: "c147_prob",
+          shortName: "Xác suất 1/9 & 8/9",
           label: "Tính xác suất bị bệnh = 1/9 và KHÔNG bị bệnh PKU = 8/9 (≈ 88,89%)",
           weight: 2.5,
           hint: "Nhớ lấy phần bù: bị bệnh = 1/3 × 1/3 = 1/9 ⇒ KHÔNG bị bệnh = 1 − 1/9 = 8/9 (≈ 88,89%).",
@@ -1039,6 +1105,7 @@
         },
         {
           id: "c147_advice",
+          shortName: "Lời khuyên tư vấn PKU",
           label: "Lời khuyên tư vấn (xét nghiệm gene, sàng lọc sơ sinh, chế độ ăn ít phenylalanine)",
           weight: 1.5,
           hint: "Gợi ý xét nghiệm gene để xác định kiểu gene vợ chồng, sàng lọc sơ sinh và chế độ ăn ít phenylalanine.",
@@ -1097,6 +1164,7 @@
       found.push({
         ruleId: rule.id,
         severity,
+        category: severity === "factual" ? "factual" : (rule.category || "expression"),
         start: span.start,
         end: span.end,
         original,
@@ -1244,6 +1312,7 @@
       earnedWeight += earned;
       return {
         id: crit.id,
+        shortName: crit.shortName || crit.label,
         label: crit.label,
         weight: crit.weight,
         earned,
@@ -1269,7 +1338,249 @@
     };
   }
 
-  function analyze(essayId, rawText) {
+  // ==========================================================================
+  // LINE-BY-LINE RED-PEN ANALYZER & SMART POSITIONAL INSERTION PLANNER
+  // ==========================================================================
+  function splitStudentLines(raw) {
+    const out = [];
+    const s = String(raw == null ? "" : raw);
+    let pos = 0;
+    let displayNum = 0;
+    while (pos <= s.length) {
+      const nl = s.indexOf("\n", pos);
+      const end = nl === -1 ? s.length : nl;
+      const text = s.slice(pos, end);
+      if (text.trim().length > 0) {
+        out.push({
+          lineIdx: out.length,
+          displayNum: ++displayNum,
+          start: pos,
+          end,
+          text,
+        });
+      }
+      if (nl === -1) break;
+      pos = nl + 1;
+    }
+    return out;
+  }
+
+  function matchCriteriaOnLine(essayId, spec, lineText) {
+    const idxObj = buildStripIndex(lineText);
+    const bioNorm = normBio(lineText);
+    const bioLowerNoGap = bioNorm.replace(/\s+/g, "");
+    const strippedExpanded = expandStudentShorthand(idxObj.text);
+    const hits = [];
+    spec.rubric.forEach((crit, orderIdx) => {
+      let flags = [];
+      if (essayId === "pdf_es146" && crit.checkEs146) {
+        flags = evalEs146Rubric(lineText, crit.id);
+      } else {
+        const hay = crit.checkBioNorm ? bioNorm : strippedExpanded;
+        flags = crit.matchGroups.map((mg) => {
+          const re = mg instanceof RegExp ? mg : mg.re;
+          if (re.test(hay)) return true;
+          if (crit.checkBioNorm && re.test(bioLowerNoGap)) return true;
+          return false;
+        });
+      }
+      const hit = flags.filter(Boolean).length;
+      if (hit > 0) {
+        hits.push({
+          id: crit.id,
+          shortName: crit.shortName || crit.label,
+          orderIdx,
+          hit,
+          total: flags.length,
+          ratio: hit / Math.max(1, flags.length),
+          isFull: hit === flags.length,
+        });
+      }
+    });
+    return hits;
+  }
+
+  function buildLineDiffHtml(lineText, lineStart, lineIssuesWithIdx, readOnly) {
+    let out = "";
+    let cursor = 0;
+    lineIssuesWithIdx.forEach((wrap) => {
+      const iss = wrap.issue;
+      const relStart = Math.max(0, iss.start - lineStart);
+      const relEnd = Math.min(lineText.length, iss.end - lineStart);
+      if (relStart < cursor) return;
+      if (relStart > cursor) {
+        out += escHtml(lineText.slice(cursor, relStart));
+      }
+      const orig = lineText.slice(relStart, relEnd);
+      const miniFix = readOnly
+        ? ""
+        : `<button type="button" class="eg-mini-fix" data-eg-fix-idx="${wrap.issueIndex}" title="Sửa chỗ này thành: ${escHtml(iss.fixTo)}">✓</button>`;
+      out += `<span class="eg-inline-diff is-${iss.category}"><del class="eg-diff-del">${escHtml(orig)}</del><span class="eg-diff-ins">→ ${escHtml(iss.fixTo)}</span>${miniFix}</span>`;
+      cursor = relEnd;
+    });
+    if (cursor < lineText.length) {
+      out += escHtml(lineText.slice(cursor));
+    }
+    return out;
+  }
+
+  function analyzeLines(essayId, spec, raw, lines, allIssues, readOnly) {
+    return lines.map((line) => {
+      const lineIssuesWithIdx = [];
+      allIssues.forEach((iss, issueIndex) => {
+        if (iss.start >= line.start && iss.end <= line.end) {
+          lineIssuesWithIdx.push({ issue: iss, issueIndex });
+        }
+      });
+
+      const hasFactual = lineIssuesWithIdx.some((w) => w.issue.category === "factual");
+      const hasExpr = lineIssuesWithIdx.some((w) => w.issue.category === "expression");
+      const hasSpell = lineIssuesWithIdx.some((w) => w.issue.category === "spelling");
+
+      const critHits = matchCriteriaOnLine(essayId, spec, line.text);
+
+      const seenRule = new Set();
+      const notes = [];
+      lineIssuesWithIdx.forEach(({ issue }) => {
+        if (seenRule.has(issue.ruleId)) return;
+        seenRule.add(issue.ruleId);
+        notes.push({
+          category: issue.category,
+          label: issue.label,
+          reason: issue.reason,
+        });
+      });
+
+      let lineTone = "ok";
+      if (hasFactual) lineTone = "factual";
+      else if (hasExpr) lineTone = "expression";
+      else if (hasSpell) lineTone = "spelling";
+      else if (critHits.length && !critHits.some((c) => c.isFull)) lineTone = "partial";
+
+      return {
+        lineIdx: line.lineIdx,
+        displayNum: line.displayNum,
+        start: line.start,
+        end: line.end,
+        text: line.text,
+        issues: lineIssuesWithIdx,
+        hasFactual,
+        hasExpr,
+        hasSpell,
+        lineTone,
+        critHits,
+        notes,
+        diffHtml: buildLineDiffHtml(line.text, line.start, lineIssuesWithIdx, readOnly),
+      };
+    });
+  }
+
+  function computeInsertionPlan(lines, lineAnalyses, rubricResults) {
+    const anchorLine = {};
+    const anchorScore = {};
+    lineAnalyses.forEach((la) => {
+      la.critHits.forEach((ch) => {
+        const curBest = anchorScore[ch.id] || 0;
+        if (ch.ratio >= curBest) {
+          anchorScore[ch.id] = ch.ratio;
+          anchorLine[ch.id] = la.lineIdx;
+        }
+      });
+    });
+
+    const slots = [];
+    rubricResults.forEach((cr, orderIdx) => {
+      if (cr.status === "full") return;
+      const shortName = cr.shortName || cr.label;
+      let afterLineIdx = lines.length - 1;
+      let canReplaceLine = false;
+      let positionLabel = "";
+
+      if (cr.status === "partial" && anchorLine[cr.id] !== undefined) {
+        afterLineIdx = anchorLine[cr.id];
+        canReplaceLine = true;
+        positionLabel = `Ngay sau dòng ${afterLineIdx + 1} — Hoàn thiện ý “${shortName}”`;
+      } else {
+        let foundPrev = -1;
+        for (let j = orderIdx - 1; j >= 0; j--) {
+          const prevId = rubricResults[j].id;
+          if (anchorLine[prevId] !== undefined) {
+            foundPrev = anchorLine[prevId];
+            break;
+          }
+        }
+        if (foundPrev >= 0) {
+          afterLineIdx = foundPrev;
+          if (foundPrev + 1 < lines.length) {
+            positionLabel = `Giữa dòng ${foundPrev + 1} và dòng ${foundPrev + 2} — Bổ sung: “${shortName}”`;
+          } else {
+            positionLabel = `Cuối bài (sau dòng ${foundPrev + 1}) — Bổ sung: “${shortName}”`;
+          }
+        } else {
+          let foundNext = -1;
+          for (let j = orderIdx + 1; j < rubricResults.length; j++) {
+            const nextId = rubricResults[j].id;
+            if (anchorLine[nextId] !== undefined) {
+              foundNext = anchorLine[nextId];
+              break;
+            }
+          }
+          if (foundNext >= 0) {
+            afterLineIdx = foundNext - 1;
+            positionLabel =
+              foundNext === 0
+                ? `Đầu bài (ngay trước dòng 1) — Bổ sung: “${shortName}”`
+                : `Giữa dòng ${foundNext} và dòng ${foundNext + 1} — Bổ sung: “${shortName}”`;
+          } else {
+            afterLineIdx = lines.length - 1;
+            positionLabel = lines.length
+              ? `Cuối bài (sau dòng ${lines.length}) — Bổ sung: “${shortName}”`
+              : `Thêm vào bài — “${shortName}”`;
+          }
+        }
+      }
+
+      slots.push({
+        critId: cr.id,
+        shortName,
+        status: cr.status,
+        afterLineIdx,
+        canReplaceLine,
+        positionLabel,
+        missingTags: cr.missingTags || [],
+        sampleSentence: cr.sampleSentence,
+        starter: cr.starter || "",
+        orderIdx,
+      });
+    });
+
+    return slots;
+  }
+
+  function groupIssuesByRule(allIssues) {
+    const map = new Map();
+    allIssues.forEach((iss) => {
+      const k = `${iss.ruleId}::${iss.original.toLowerCase()}`;
+      if (!map.has(k)) {
+        map.set(k, {
+          ruleId: iss.ruleId,
+          category: iss.category,
+          label: iss.label,
+          original: iss.original,
+          fixTo: iss.fixTo,
+          count: 0,
+        });
+      }
+      map.get(k).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const ord = { factual: 0, expression: 1, spelling: 2 };
+      return (ord[a.category] ?? 3) - (ord[b.category] ?? 3);
+    });
+  }
+
+  function analyze(essayId, rawText, opts) {
+    const readOnly = !!(opts && opts.readOnly);
     const spec = ESSAY_SPECS[essayId];
     const raw = String(rawText == null ? "" : rawText);
     if (!spec) {
@@ -1278,9 +1589,13 @@
         empty: !raw.trim(),
         score10: 0,
         factualErrors: [],
+        expressionIssues: [],
+        spellingIssues: [],
         wordingIssues: [],
         allIssues: [],
         rubricResults: [],
+        lineAnalyses: [],
+        insertionPlan: [],
         fullCount: 0,
         partialCount: 0,
         missingCount: 0,
@@ -1297,10 +1612,13 @@
         title: spec.title,
         score10: 0,
         factualErrors: [],
+        expressionIssues: [],
+        spellingIssues: [],
         wordingIssues: [],
         allIssues: [],
         rubricResults: spec.rubric.map((c) => ({
           id: c.id,
+          shortName: c.shortName || c.label,
           label: c.label,
           weight: c.weight,
           earned: 0,
@@ -1312,6 +1630,8 @@
           starter: c.starter || "",
           sampleSentence: c.sampleSentence,
         })),
+        lineAnalyses: [],
+        insertionPlan: [],
         fullCount: 0,
         partialCount: 0,
         missingCount: spec.rubric.length,
@@ -1338,11 +1658,15 @@
     }
 
     const allIssues = dedupeOverlaps(candidates);
-    const factualErrors = allIssues.filter((i) => i.severity === "factual");
+    const factualErrors = allIssues.filter((i) => i.category === "factual");
+    const expressionIssues = allIssues.filter((i) => i.category === "expression");
+    const spellingIssues = allIssues.filter((i) => i.category === "spelling");
     const wordingIssues = allIssues.filter((i) => i.severity === "wording");
     const rub = evaluateRubric(essayId, spec, raw, idxObj);
+    const lines = splitStudentLines(raw);
+    const lineAnalyses = analyzeLines(essayId, spec, raw, lines, allIssues, readOnly);
+    const insertionPlan = computeInsertionPlan(lines, lineAnalyses, rub.rubricResults);
 
-    // Light factual error penalty so students see why fixing factual bugs boosts score
     const penalty = factualErrors.length * 1.0;
     const score10 = Math.max(0, Math.min(10, +(rub.rawScore - penalty).toFixed(1)));
 
@@ -1352,9 +1676,13 @@
       title: spec.title,
       score10,
       factualErrors,
+      expressionIssues,
+      spellingIssues,
       wordingIssues,
       allIssues,
       rubricResults: rub.rubricResults,
+      lineAnalyses,
+      insertionPlan,
       fullCount: rub.fullCount,
       partialCount: rub.partialCount,
       missingCount: rub.missingCount,
@@ -1365,7 +1693,7 @@
   }
 
   // ==========================================================================
-  // ONE-CLICK AUTO-FIX & RUBRIC INSERT HELPERS
+  // ONE-CLICK AUTO-FIX, RULE FIX & EXACT POSITIONAL INSERT HELPERS
   // ==========================================================================
   function applyFixByIndex(essayId, rawText, issueIndex) {
     const raw = String(rawText == null ? "" : rawText);
@@ -1375,12 +1703,23 @@
     return raw.slice(0, iss.start) + iss.fixTo + raw.slice(iss.end);
   }
 
+  function applyAllFixesByRule(essayId, rawText, ruleId) {
+    const raw = String(rawText == null ? "" : rawText);
+    const res = analyze(essayId, raw);
+    const targets = res.allIssues.filter((i) => i.ruleId === ruleId).sort((a, b) => b.start - a.start);
+    if (!targets.length) return { text: raw, fixedCount: 0 };
+    let out = raw;
+    targets.forEach((iss) => {
+      out = out.slice(0, iss.start) + iss.fixTo + out.slice(iss.end);
+    });
+    return { text: out, fixedCount: targets.length };
+  }
+
   function applyAllFixes(essayId, rawText) {
     const raw = String(rawText == null ? "" : rawText);
     const res = analyze(essayId, raw);
     if (!res.allIssues.length) return { text: raw, fixedCount: 0 };
 
-    // Apply from right to left so earlier indices remain exact
     const desc = res.allIssues.slice().sort((a, b) => b.start - a.start);
     let out = raw;
     let fixedCount = 0;
@@ -1393,6 +1732,67 @@
     return { text: out, fixedCount };
   }
 
+  function insertAtPosition(essayId, rawText, critId, afterLineIdx, mode) {
+    const spec = ESSAY_SPECS[essayId];
+    const raw = String(rawText == null ? "" : rawText);
+    if (!spec) return raw;
+    const crit = spec.rubric.find((c) => c.id === critId);
+    if (!crit) return raw;
+
+    const lines = splitStudentLines(raw);
+    if (!lines.length) return crit.sampleSentence;
+
+    const idx = Number(afterLineIdx);
+    if (mode === "replace" && idx >= 0 && idx < lines.length) {
+      const target = lines[idx];
+      return raw.slice(0, target.start) + crit.sampleSentence + raw.slice(target.end);
+    }
+    if (idx < 0) {
+      return `${crit.sampleSentence}\n${raw}`;
+    }
+    if (idx >= lines.length - 1) {
+      return `${raw.trimEnd()}\n${crit.sampleSentence}`;
+    }
+    const anchor = lines[idx];
+    return `${raw.slice(0, anchor.end)}\n${crit.sampleSentence}${raw.slice(anchor.end)}`;
+  }
+
+  function insertAllMissingSmart(essayId, rawText) {
+    const spec = ESSAY_SPECS[essayId];
+    const raw = String(rawText == null ? "" : rawText);
+    if (!spec) return { text: raw, addedCount: 0 };
+    const res = analyze(essayId, raw);
+    if (!res.insertionPlan.length) return { text: raw, addedCount: 0 };
+
+    const lines = splitStudentLines(raw);
+    if (!lines.length) {
+      const text = res.insertionPlan.map((s) => s.sampleSentence).join("\n");
+      return { text, addedCount: res.insertionPlan.length };
+    }
+
+    const grouped = new Map();
+    res.insertionPlan.forEach((slot) => {
+      const k = slot.afterLineIdx;
+      if (!grouped.has(k)) grouped.set(k, []);
+      grouped.get(k).push(slot.sampleSentence);
+    });
+
+    const sortedKeys = Array.from(grouped.keys()).sort((a, b) => b - a);
+    let out = raw;
+    sortedKeys.forEach((afterIdx) => {
+      const block = grouped.get(afterIdx).join("\n");
+      if (afterIdx < 0) {
+        out = `${block}\n${out}`;
+      } else if (afterIdx >= lines.length - 1) {
+        out = `${out.trimEnd()}\n${block}`;
+      } else {
+        const anchor = lines[afterIdx];
+        out = `${out.slice(0, anchor.end)}\n${block}${out.slice(anchor.end)}`;
+      }
+    });
+    return { text: out, addedCount: res.insertionPlan.length };
+  }
+
   function appendCriterion(essayId, rawText, critId) {
     const spec = ESSAY_SPECS[essayId];
     if (!spec) return rawText;
@@ -1403,33 +1803,24 @@
   }
 
   function appendAllMissing(essayId, rawText) {
-    const res = analyze(essayId, rawText);
-    const spec = ESSAY_SPECS[essayId];
-    if (!spec) return { text: rawText, addedCount: 0 };
-    const missing = res.rubricResults.filter((r) => r.status !== "full");
-    if (!missing.length) return { text: rawText, addedCount: 0 };
-    const lines = missing
-      .map((r) => spec.rubric.find((c) => c.id === r.id))
-      .filter(Boolean)
-      .map((c) => c.sampleSentence);
-    const base = String(rawText == null ? "" : rawText).trimEnd();
-    const out = base ? `${base}\n${lines.join("\n")}` : lines.join("\n");
-    return { text: out, addedCount: lines.length };
+    return insertAllMissingSmart(essayId, rawText);
   }
 
   // ==========================================================================
-  // UI RENDERERS
+  // UI RENDERERS — RED-PEN PAPER VIEW + EXACT INSERTION SLOTS
   // ==========================================================================
   function renderLiveBadge(essayId, rawText) {
     const res = analyze(essayId, rawText);
     if (!res.supported) return "";
     if (res.empty) return "Chưa gõ bài";
-    const errCount = res.factualErrors.length;
-    const wordCount = res.wordingIssues.length;
+    const fCnt = res.factualErrors.length;
+    const eCnt = res.expressionIssues.length;
+    const sCnt = res.spellingIssues.length;
     const parts = [`${res.fullCount}/${res.totalCriteria} ý đủ`];
-    if (errCount > 0) parts.push(`🚨 ${errCount} lỗi kiến thức`);
-    if (wordCount > 0) parts.push(`✏️ ${wordCount} lỗi từ/chính tả`);
-    if (errCount === 0 && wordCount === 0 && res.fullCount === res.totalCriteria) {
+    if (fCnt > 0) parts.push(`🔴 ${fCnt} kiến thức`);
+    if (eCnt > 0) parts.push(`🟠 ${eCnt} diễn đạt`);
+    if (sCnt > 0) parts.push(`🟡 ${sCnt} chính tả`);
+    if (fCnt === 0 && eCnt === 0 && sCnt === 0 && res.fullCount === res.totalCriteria) {
       return `✨ ${res.fullCount}/${res.totalCriteria} ý • Chuẩn 10/10 ✓`;
     }
     return parts.join(" • ");
@@ -1442,16 +1833,54 @@
     return "good";
   }
 
+  function renderSlotHtml(slot, essayId, readOnly) {
+    const isPartial = slot.status === "partial";
+    return `
+      <div class="eg-insert-slot ${isPartial ? "is-partial" : "is-missing"}">
+        <div class="eg-slot-head">
+          <span class="eg-slot-pos">📍 ${escHtml(slot.positionLabel)}</span>
+          ${
+            slot.missingTags && slot.missingTags.length
+              ? `<span class="eg-slot-miss">Còn thiếu: <strong>${escHtml(slot.missingTags.join(", "))}</strong></span>`
+              : ""
+          }
+        </div>
+        <div class="eg-slot-preview">+ ${escHtml(slot.sampleSentence)}</div>
+        ${
+          readOnly
+            ? ""
+            : `<div class="eg-slot-actions">
+                 <button type="button" class="btn btn-sm btn-primary eg-slot-btn"
+                         data-eg-insert-pos="${escHtml(slot.critId)}"
+                         data-after="${slot.afterLineIdx}"
+                         data-mode="after"
+                         data-eg-id="${escHtml(essayId)}">➕ Chèn vào vị trí này</button>
+                 ${
+                   slot.canReplaceLine
+                     ? `<button type="button" class="btn btn-sm eg-slot-btn"
+                                data-eg-insert-pos="${escHtml(slot.critId)}"
+                                data-after="${slot.afterLineIdx}"
+                                data-mode="replace"
+                                data-eg-id="${escHtml(essayId)}">🔄 Nâng cấp dòng ${slot.afterLineIdx + 1} thành câu chuẩn</button>`
+                     : ""
+                 }
+               </div>`
+        }
+      </div>
+    `;
+  }
+
   function renderPanelHtml(essayId, rawText, opts) {
     const readOnly = !!(opts && opts.readOnly);
-    const res = analyze(essayId, rawText);
+    const canUndo = !!(opts && opts.canUndo);
+    const res = analyze(essayId, rawText, { readOnly });
     if (!res.supported) return "";
 
     if (res.empty) {
       return `
         <div class="eg-panel">
           <div class="eg-empty-hint">
-            ✍️ Bạn hãy gõ thử câu trả lời theo ý hiểu của mình vào ô trên (kể cả viết tắt hay chưa đúng hết cũng được), rồi bấm <strong>“🔍 Kiểm tra &amp; Sửa lỗi câu chữ”</strong> — hệ thống sẽ soi lỗi kiến thức, lỗi thuật ngữ KNTT, gạch chân chỗ sai và gợi ý nút sửa 1 chạm!
+            ✍️ Bạn hãy gõ thử câu trả lời theo ý hiểu của mình vào ô trên (kể cả viết tắt hay chưa đúng hết cũng được), rồi bấm <strong>“🔍 Kiểm tra &amp; Sửa lỗi câu chữ”</strong> — hệ thống sẽ gạch lỗi trực tiếp trên từng dòng của bạn và chỉ rõ chỗ cần chèn ý thiếu!
           </div>
         </div>
       `;
@@ -1462,25 +1891,32 @@
     const incompleteCount = res.missingCount + res.partialCount;
     const verdict =
       res.score10 >= 9.5 && res.factualErrors.length === 0
-        ? "Xuất sắc! Đủ ý chuẩn SGK KNTT."
+        ? "Xuất sắc! Diễn đạt mượt, đủ ý chuẩn SGK KNTT."
         : res.factualErrors.length > 0
-        ? `Cẩn thận: phát hiện ${res.factualErrors.length} lỗi kiến thức cần sửa ngay!`
-        : res.wordingIssues.length > 0
-        ? "Hướng đúng rồi, chỉ cần chỉnh thêm thuật ngữ/chính tả và bổ sung ý còn thiếu."
-        : "Khá ổn rồi, bổ sung thêm các ý còn thiếu là ăn trọn điểm!";
+        ? `Cẩn thận: có ${res.factualErrors.length} chỗ sai kiến thức cần sửa ngay!`
+        : res.expressionIssues.length > 0
+        ? "Ý đúng rồi! Chỉnh thêm vài chỗ diễn đạt Sinh học cho trọn điểm."
+        : res.spellingIssues.length > 0
+        ? "Ý ổn rồi, sửa nhanh chính tả / viết tắt là đẹp bài!"
+        : "Khá ổn rồi, chèn thêm đúng vị trí các ý còn thiếu là 10 điểm!";
 
     const actionRowHtml =
-      !readOnly && (res.allIssues.length > 0 || incompleteCount > 0)
+      !readOnly && (res.allIssues.length > 0 || incompleteCount > 0 || canUndo)
         ? `
           <div class="eg-bulk-actions">
             ${
               res.allIssues.length > 0
-                ? `<button type="button" class="btn btn-sm btn-primary" data-eg-fix-all="${escHtml(essayId)}">🪄 Tự động sửa tất cả ${res.allIssues.length} lỗi</button>`
+                ? `<button type="button" class="btn btn-sm btn-primary" data-eg-fix-all="${escHtml(essayId)}">🪄 Sửa tất cả ${res.allIssues.length} lỗi câu chữ</button>`
                 : ""
             }
             ${
               incompleteCount > 0
-                ? `<button type="button" class="btn btn-sm" data-eg-insert-all="${escHtml(essayId)}">🧩 Bổ sung tất cả ${incompleteCount} ý còn thiếu</button>`
+                ? `<button type="button" class="btn btn-sm" data-eg-insert-all="${escHtml(essayId)}">🧩 Chèn đúng vị trí ${incompleteCount} ý thiếu</button>`
+                : ""
+            }
+            ${
+              canUndo
+                ? `<button type="button" class="btn btn-sm eg-undo-btn" data-eg-undo="${escHtml(essayId)}">↩️ Hoàn tác</button>`
                 : ""
             }
           </div>
@@ -1488,64 +1924,86 @@
         : "";
 
     const diacriticHtml = res.noDiacriticsWarning
-      ? `<div class="eg-tip-banner">💡 <strong>Mẹo nhỏ:</strong> Bạn đang gõ tiếng Việt không dấu. Hệ thống vẫn chấm ý bình thường, nhưng đi thi nhớ viết đầy đủ dấu và đúng thuật ngữ KNTT (<code>allele</code>, <code>gene</code>, <code>sàng lọc</code>, <code>xác suất</code>) nhé!</div>`
+      ? `<div class="eg-tip-banner">💡 <strong>Mẹo nhỏ:</strong> Bạn đang gõ tiếng Việt không dấu. Hệ thống vẫn chấm ý bình thường, nhưng đi thi nhớ viết đầy đủ dấu và đúng thuật ngữ KNTT nhé!</div>`
       : "";
 
-    const annotatedSectionHtml =
-      res.allIssues.length > 0
-        ? `
-          <div class="eg-block">
-            <div class="eg-block-title">🔎 Soi trực tiếp trên câu chữ bạn viết:</div>
-            <div class="eg-annotated">${res.annotatedHtml}</div>
-            <div class="eg-legend">
-              <span><i class="eg-dot factual"></i> Lỗi kiến thức (mất điểm nặng)</span>
-              <span><i class="eg-dot wording"></i> Lỗi từ ngữ / chính tả / thuật ngữ cũ</span>
-            </div>
-          </div>
-        `
-        : `
-          <div class="eg-clean-note">✅ Câu chữ của bạn không phát hiện lỗi sai kiến thức hay lỗi chính tả/thuật ngữ KNTT nào!</div>
-        `;
+    const slotsByAfter = new Map();
+    res.insertionPlan.forEach((slot) => {
+      if (!slotsByAfter.has(slot.afterLineIdx)) slotsByAfter.set(slot.afterLineIdx, []);
+      slotsByAfter.get(slot.afterLineIdx).push(slot);
+    });
 
-    const issuesSectionHtml =
-      res.allIssues.length > 0
-        ? `
-          <div class="eg-block">
-            <div class="eg-block-title">🚨 Chi tiết lỗi phát hiện &amp; cách sửa nhanh (${res.allIssues.length} lỗi):</div>
-            <div class="eg-issues-list">
-              ${res.allIssues
-                .map((iss, idx) => {
-                  const isFact = iss.severity === "factual";
-                  return `
-                    <div class="eg-issue-item ${isFact ? "is-factual" : "is-wording"}">
-                      <div class="eg-issue-head">
-                        <span class="eg-issue-num">${idx + 1}</span>
-                        <span class="eg-issue-tag ${isFact ? "factual" : "wording"}">${isFact ? "Lỗi kiến thức" : "Từ ngữ / chính tả"}</span>
-                        <strong>${escHtml(iss.label)}</strong>
-                      </div>
-                      <div class="eg-fix-row">
-                        <span class="eg-bad">“${escHtml(iss.original)}”</span>
-                        <span class="eg-fix-arrow">→</span>
-                        <span class="eg-good">“${escHtml(iss.fixTo)}”</span>
-                      </div>
-                      <p class="eg-issue-reason">${escHtml(iss.reason)}</p>
-                      ${
-                        readOnly
-                          ? ""
-                          : `<button type="button" class="btn btn-sm eg-fix-btn" data-eg-fix-idx="${idx}" data-eg-id="${escHtml(essayId)}">✨ Sửa lỗi này</button>`
-                      }
-                    </div>
-                  `;
-                })
-                .join("")}
+    const catBadgeHtml = (la) => {
+      if (la.hasFactual) return `<span class="eg-line-badge is-factual">🔴 Sai kiến thức</span>`;
+      if (la.hasExpr) return `<span class="eg-line-badge is-expression">🟠 Sai / vụng diễn đạt</span>`;
+      if (la.hasSpell) return `<span class="eg-line-badge is-spelling">🟡 Chính tả / viết tắt</span>`;
+      const fullNames = la.critHits.filter((c) => c.isFull).map((c) => c.shortName);
+      if (fullNames.length) return `<span class="eg-line-badge is-ok">✅ Đạt ý: ${escHtml(fullNames.join(", "))}</span>`;
+      if (la.critHits.length) return `<span class="eg-line-badge is-partial">📝 Đang viết: ${escHtml(la.critHits.map((c) => c.shortName).join(", "))}</span>`;
+      return `<span class="eg-line-badge is-neutral">Đã ghi nhận</span>`;
+    };
+
+    const topSlotsHtml = (slotsByAfter.get(-1) || [])
+      .map((s) => renderSlotHtml(s, essayId, readOnly))
+      .join("");
+
+    const paperLinesHtml = res.lineAnalyses
+      .map((la) => {
+        const notesHtml = la.notes.length
+          ? `<div class="eg-line-notes">${la.notes
+              .map(
+                (n) =>
+                  `<div class="eg-line-note is-${n.category}"><strong>${
+                    n.category === "factual" ? "🔴" : n.category === "expression" ? "🟠" : "🟡"
+                  } ${escHtml(n.label)}:</strong> ${escHtml(n.reason)}</div>`
+              )
+              .join("")}</div>`
+          : "";
+        const afterSlotsHtml = (slotsByAfter.get(la.lineIdx) || [])
+          .map((s) => renderSlotHtml(s, essayId, readOnly))
+          .join("");
+        return `
+          <div class="eg-line-card is-${la.lineTone}">
+            <div class="eg-line-head">
+              <span class="eg-line-num">Dòng ${la.displayNum}</span>
+              ${catBadgeHtml(la)}
             </div>
+            <div class="eg-line-text">${la.diffHtml}</div>
+            ${notesHtml}
           </div>
-        `
-        : "";
+          ${afterSlotsHtml}
+        `;
+      })
+      .join("");
+
+    const grouped = groupIssuesByRule(res.allIssues);
+    const groupedHtml = grouped.length
+      ? `
+        <div class="eg-block">
+          <div class="eg-block-title">⚡ Tóm tắt lỗi theo nhóm (bấm sửa nhanh 1 lần):</div>
+          <div class="eg-grouped-bar">
+            ${grouped
+              .map(
+                (g) => `
+                  <div class="eg-group-chip is-${g.category}">
+                    <span class="eg-group-dot">${g.category === "factual" ? "🔴" : g.category === "expression" ? "🟠" : "🟡"}</span>
+                    <span>“${escHtml(g.original)}” → <strong>“${escHtml(g.fixTo)}”</strong>${g.count > 1 ? ` <em>(×${g.count})</em>` : ""}</span>
+                    ${
+                      readOnly
+                        ? ""
+                        : `<button type="button" class="eg-group-fix-btn" data-eg-fix-rule="${escHtml(g.ruleId)}" data-eg-id="${escHtml(essayId)}">${g.count > 1 ? `Sửa cả ${g.count}` : "Sửa"}</button>`
+                    }
+                  </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      : `<div class="eg-clean-note">✅ Tuyệt vời! Không phát hiện lỗi kiến thức, lỗi diễn đạt hay chính tả/viết tắt nào!</div>`;
 
     const rubricHtml = `
       <div class="eg-block">
-        <div class="eg-block-title">📋 Bảng chấm từng ý ăn điểm (${res.fullCount}/${res.totalCriteria} ý đủ):</div>
+        <div class="eg-block-title">📋 Tổng kết từng ý ăn điểm (${res.fullCount}/${res.totalCriteria} ý đủ):</div>
         <div class="eg-crit-list">
           ${res.rubricResults
             .map((cr) => {
@@ -1574,18 +2032,11 @@
                       ${
                         cr.status === "full"
                           ? ""
-                          : `<div class="eg-crit-hint">💡 ${escHtml(cr.hint)}</div>${
-                              cr.starter
-                                ? `<div class="eg-crit-starter">✍️ <span>Gợi ý viết tiếp:</span> <code>${escHtml(cr.starter)}</code></div>`
-                                : ""
-                            }`
+                          : cr.starter
+                          ? `<div class="eg-crit-starter">✍️ <span>Gợi ý tự viết:</span> <code>${escHtml(cr.starter)}</code></div>`
+                          : `<div class="eg-crit-hint">💡 ${escHtml(cr.hint)}</div>`
                       }
                     </div>
-                    ${
-                      !readOnly && cr.status !== "full"
-                        ? `<button type="button" class="btn btn-sm eg-insert-btn" data-eg-insert-crit="${escHtml(cr.id)}" data-eg-id="${escHtml(essayId)}">+ Chèn ý này</button>`
-                        : ""
-                    }
                   </div>
                 </div>
               `;
@@ -1604,19 +2055,25 @@
               <span class="eg-verdict">${escHtml(verdict)}</span>
             </div>
             <div class="eg-subcounts">
-              <span>✓ ${res.fullCount} ý đủ</span>
-              <span>⚠ ${res.partialCount} ý sơ sài</span>
-              <span>✗ ${res.missingCount} ý thiếu</span>
-              ${res.factualErrors.length ? `<span class="txt-danger">🚨 ${res.factualErrors.length} lỗi kiến thức</span>` : ""}
-              ${res.wordingIssues.length ? `<span class="txt-warn">✏️ ${res.wordingIssues.length} lỗi từ/chính tả</span>` : ""}
+              ${res.factualErrors.length ? `<span class="txt-danger">🔴 ${res.factualErrors.length} sai kiến thức</span>` : ""}
+              ${res.expressionIssues.length ? `<span class="txt-expr">🟠 ${res.expressionIssues.length} sai/vụng diễn đạt</span>` : ""}
+              ${res.spellingIssues.length ? `<span class="txt-warn">🟡 ${res.spellingIssues.length} chính tả/viết tắt</span>` : ""}
+              <span>✓ ${res.fullCount}/${res.totalCriteria} ý đủ</span>
+              ${incompleteCount ? `<span>➕ ${incompleteCount} ý cần bổ sung</span>` : ""}
             </div>
           </div>
         </div>
         <div class="eg-progress"><div class="eg-progress-bar is-${tone}" style="width:${pct}%"></div></div>
         ${actionRowHtml}
         ${diacriticHtml}
-        ${annotatedSectionHtml}
-        ${issuesSectionHtml}
+        <div class="eg-block">
+          <div class="eg-block-title">📝 Soi trực tiếp từng dòng &amp; vị trí chèn ý đúng:</div>
+          <div class="eg-paper">
+            ${topSlotsHtml}
+            ${paperLinesHtml}
+          </div>
+        </div>
+        ${groupedHtml}
         ${rubricHtml}
       </div>
     `;
@@ -1674,7 +2131,10 @@
   window.BIO12_ESSAY_GRADER = {
     analyze,
     applyFixByIndex,
+    applyAllFixesByRule,
     applyAllFixes,
+    insertAtPosition,
+    insertAllMissingSmart,
     appendCriterion,
     appendAllMissing,
     renderLiveBadge,
