@@ -86,7 +86,7 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_mc27": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 4 (Mục II & IV – Cơ chế phát sinh & Vai trò đột biến gene)",
-    "sgkRule": "Đột biến gene xảy ra phổ biến ở tần số thấp trên từng gene nhưng xét tổng thể hệ gene lại có nhiều cá thể mang đột biến, cung cấp nguồn nguyên liệu sơ cấp chủ yếu cho tiến hóa."
+    "sgkRule": "Trong quá trình tái bản DNA, nếu các nucleotide bắt cặp không theo nguyên tắc bổ sung (do nitrogenous base dạng hiếm hoặc tác nhân đột biến) sẽ làm phát sinh đột biến gene."
   },
   "pdf_mc28": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 1 & Bài 4 (Số liên kết H của cặp A–T và G–C)",
@@ -121,8 +121,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Nhờ tính thoái hóa của mã di truyền (nhiều bộ ba cùng mã hóa một amino acid), đột biến thay thế 1 cặp nu vẫn có thể không làm thay đổi cấu trúc protein."
   },
   "pdf_mc36": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 2 & Bài 4 (Phiên mã, dịch mã & Đột biến vô nghĩa)",
-    "sgkRule": "Đột biến thay thế 1 cặp nucleotide biến bộ ba mã hóa amino acid thành một trong các bộ ba kết thúc (UAA, UAG, UGA) gọi là đột biến vô nghĩa, làm chuỗi polypeptide ngắn lại."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 2 & Bài 4 (Đột biến điểm thay thế & Đột biến sai nghĩa)",
+    "sgkRule": "Đột biến thay thế 1 cặp nucleotide (A–T bằng C–G) làm biến đổi bộ ba CAT thành CCT, dẫn đến thay đổi 1 amino acid (His → Pro) gọi là đột biến sai nghĩa; tổng số nucleotide và chiều dài chuỗi polypeptide không đổi."
   },
   "pdf_mc37": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 2 & Bài 4 (Bộ ba kết thúc & Dịch mã)",
@@ -277,8 +277,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Trao đổi đoạn giữa 2 NST không tương đồng làm thay đổi kích thước NST, thay đổi nhóm gene liên kết và thường làm giảm khả năng sinh sản."
   },
   "pdf_mc87": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục I & II – Tổng hợp đột biến NST)",
-    "sgkRule": "Lệch bội xảy ra khi một hoặc vài cặp NST không phân li; có thể phát sinh ở cả tế bào sinh dưỡng (thể khảm) lẫn giảm phân tạo giao tử."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục I – Đột biến mất đoạn NST)",
+    "sgkRule": "Mỗi vị trí khác nhau trên NST mang các gene khác nhau quy định những tính trạng khác nhau; do đó đột biến mất đoạn ở các vị trí khác nhau có thể biểu hiện kiểu hình khác nhau."
   },
   "pdf_tf88": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục I – Phân biệt 4 dạng đột biến cấu trúc NST)",
@@ -290,7 +290,7 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_mc90": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 7 & Bài 12 (Đặc điểm NST trong tế bào)",
-    "sgkRule": "Các loài sinh vật có số lượng NST 2n đặc trưng không tỉ lệ thuận với trình độ tiến hóa; các cặp NST thường luôn tồn tại thành cặp tương đồng."
+    "sgkRule": "NST ở sinh vật nhân thực gồm DNA và protein histone, có vùng đầu mút bảo vệ và bộ NST đặc trưng của loài; NST co xoắn cực đại nên quan sát rõ hình dạng, kích thước đặc trưng nhất ở kì giữa của nguyên phân."
   },
   "pdf_mc91": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục II.2 – Tạo quả không hạt bằng tam bội 3n)",
@@ -298,7 +298,7 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_mc92": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục I – Bản chất đột biến cấu trúc NST)",
-    "sgkRule": "Đảo đoạn làm thay đổi trình tự phân bố các gene trên NST chứ không làm thay đổi số lượng gene; mất/lặp/chuyển đoạn không tương hỗ mới làm đổi số lượng gene."
+    "sgkRule": "Chuyển đoạn giữa hai NST không tương đồng làm thay đổi nhóm gene liên kết và hình thái NST; còn đảo đoạn và chuyển đoạn trong cùng một NST chỉ thay đổi trật tự sắp xếp gene mà không làm đổi số lượng và thành phần gene trong nhóm liên kết."
   },
   "pdf_mc93": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục II.2 – Đột biến đa bội khác nguồn / Song nhị bội)",
@@ -357,8 +357,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Cho AaBb tự thụ phấn (AaBb × AaBb): tách từng cặp rồi nhân xác suất để tìm thân cao, hoa trắng thuần chủng (AAbb) = 1/4 AA × 1/4 bb = 1/16."
   },
   "pdf_mc101": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Xác định số lượng tổ hợp & kiểu hình F₁)",
-    "sgkRule": "Từ kiểu hình đời con phân li từng tính trạng, suy ngược về kiểu gene bố mẹ P theo đúng tỉ lệ cơ bản 3:1 hoặc 1:1 của Mendel."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Quy luật phân li một cặp tính trạng)",
+    "sgkRule": "Trong phép lai một cặp tính trạng trội hoàn toàn, phép lai giữa hai cơ thể dị hợp Aa × Aa cho đời con phân li kiểu hình 3 trội (thân cao) : 1 lặn (thân thấp)."
   },
   "pdf_mc102": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Phép lai phân tích cho tỉ lệ 1:1)",
@@ -437,8 +437,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Trong thí nghiệm Morgan, tần số hoán vị gene phản ánh khoảng cách tương đối giữa hai gene và luôn không vượt quá 50% (ở ruồi giấm đực f = 0%)."
   },
   "pdf_mc115": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 11 (Mục II – Giới hạn tần số hoán vị & bản chất)",
-    "sgkRule": "Vì ở mỗi lần trao đổi chéo giữa 2 trong 4 chromatid chỉ tạo 50% giao tử mang tổ hợp mới, nên tần số hoán vị gene không bao giờ vượt quá 50%."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 11 (Mục II – Bản chất & ý nghĩa của hoán vị gene)",
+    "sgkRule": "Hoán vị gene làm tăng biến dị tổ hợp, tạo tổ hợp gene liên kết mới và là cơ sở lập bản đồ di truyền; còn đảm bảo sự di truyền ổn định của từng nhóm tính trạng là ý nghĩa của liên kết gene."
   },
   "pdf_mc116": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 11 (Mục I & II – Thí nghiệm ruồi giấm đực dị hợp)",

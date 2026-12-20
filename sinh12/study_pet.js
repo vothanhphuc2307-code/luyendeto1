@@ -576,6 +576,22 @@
           actions,
           0
         );
+      } else if (Array.isArray(analysis.examWarnings) && analysis.examWarnings.length > 0) {
+        setState("happy");
+        spawnParticles(["✨", "💡"], 3);
+        showBubble(
+          `Gần trọn 10/10 rồi nè! Nhắc nhẹ: ${analysis.examWarnings[0].title} 💡`,
+          null,
+          6500,
+          { dismissible: true }
+        );
+        st.stateTimer = setTimeout(() => {
+          if (st.state === "happy") {
+            hideBubble();
+            setState("idle");
+            scheduleRoam(4800);
+          }
+        }, 6500);
       } else {
         setState("happy");
         spawnParticles(["💚", "✨", "⭐", "🌸"], 5);

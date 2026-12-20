@@ -3496,6 +3496,65 @@
   // =========================================================================
   // TAB 3B: TỰ LUẬN ĐỀ CƯƠNG PDF (6 CÂU + PHẢ HỆ)
   // =========================================================================
+  function renderEssayDashboard(list) {
+    const eg = window.BIO12_ESSAY_GRADER;
+    const total = list.length || 1;
+    let readyCnt = 0;
+    let attemptedCnt = 0;
+    let scoreSum = 0;
+    const doneCnt = list.filter((e) => store.mastered[e.id]).length;
+
+    const pillsHtml = list
+      .map((es) => {
+        const draft = state.essay.drafts[es.id] || "";
+        const an = eg ? eg.analyze(es.id, draft) : null;
+        const shortCode = String(es.code || es.id).replace(/\s*\(.*?\)\s*/g, "").trim() || es.id;
+        let cls = "is-empty";
+        let sub = "Chưa viết";
+        if (an && !an.empty) {
+          attemptedCnt++;
+          scoreSum += an.score10;
+          const scoreStr = an.score10.toFixed(1).replace(/\.0$/, "") + "đ";
+          if (an.factualErrors.length > 0) {
+            cls = "is-danger";
+            sub = `🔴 ${an.factualErrors.length} lỗi • ${scoreStr}`;
+          } else if (an.score10 >= 9) {
+            readyCnt++;
+            cls = "is-ready";
+            sub = `✓ ${scoreStr}`;
+          } else {
+            cls = "is-warn";
+            sub = `◐ ${scoreStr}`;
+          }
+        } else if (store.mastered[es.id]) {
+          cls = "is-ready";
+          sub = "✓ Đã thuộc";
+        }
+        return `
+          <button type="button" class="eg-dash-pill ${cls}" data-scroll="essay-card-${es.id}">
+            <strong>${esc(shortCode)}</strong>
+            <span>${esc(sub)}</span>
+          </button>`;
+      })
+      .join("");
+
+    const avgStr = attemptedCnt > 0 ? (scoreSum / attemptedCnt).toFixed(1).replace(/\.0$/, "") : "—";
+    const pct = Math.round((readyCnt / total) * 100);
+    return `
+      <div class="eg-dashboard card">
+        <div class="eg-dash-top">
+          <div>
+            <div class="eg-dash-title">🎯 Tiến độ Tự luận đêm trước thi: <strong>${readyCnt}/${list.length}</strong> câu đạt chuẩn ≥ 9đ</div>
+            <div class="eg-dash-sub">Đã đánh dấu thuộc: <strong>${doneCnt}/${list.length}</strong> • Điểm TB bài đang làm: <strong>${avgStr}/10</strong></div>
+          </div>
+          <button type="button" class="btn btn-sm" id="esHideAllSolBtn">🎯 Chế độ Tự viết (Ẩn hết đáp án)</button>
+        </div>
+        <div class="eg-dash-bar"><div class="eg-dash-bar-fill" style="width:${pct}%"></div></div>
+        <div class="eg-dash-pills">${pillsHtml}</div>
+      </div>
+    `;
+  }
+
   function renderEssayView() {
     const list = DB.essays || [];
     const doneCnt = list.filter((e) => store.mastered[e.id]).length;
@@ -3511,6 +3570,8 @@
             <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 PDF đề gốc</a>
           </div>
         </div>
+
+        <div id="essayDashboardHost">${renderEssayDashboard(list)}</div>
 
         ${list
           .map((es) => {
@@ -3544,6 +3605,7 @@
                 <p class="q-stem">${fmtBio(es.question)}</p>
                 ${renderQuestionFigure(es)}
                 <textarea class="essay-textarea" placeholder="Gõ bài giải theo ý hiểu của bạn (sai chính tả hay thiếu ý cũng không sao), rồi bấm “Kiểm tra & Sửa lỗi câu chữ” để máy soi và gợi ý sửa 1 chạm..." data-es-draft="${es.id}">${esc(draft)}</textarea>
+                <div class="eg-live-checklist" data-es-checklist="${es.id}">${eg && eg.renderLiveChecklistHtml ? eg.renderLiveChecklistHtml(es.id, draft) : ""}</div>
                 <div class="es-action-bar">
                   <button type="button" class="btn btn-sm btn-primary" data-es-check="${es.id}">🔍 Kiểm tra &amp; Sửa lỗi câu chữ</button>
                   ${eg && hMax ? `<button type="button" class="btn btn-sm" data-es-hint="${es.id}">💡 Gợi ý${hLvl ? ` (${hLvl}/${hMax})` : ""}</button>` : ""}
@@ -4484,6 +4546,27 @@
       if (stack.length > 10) stack.shift();
     }
 
+    function bindEssayDashboardEvents() {
+      const dashHost = root.querySelector("#essayDashboardHost");
+      if (!dashHost) return;
+      const hideAllBtn = dashHost.querySelector("#esHideAllSolBtn");
+      if (hideAllBtn) {
+        hideAllBtn.addEventListener("click", () => {
+          state.essay.openSol = {};
+          state.essay.hintLevel = {};
+          render();
+          toast("🎯 Đã ẩn toàn bộ đáp án & gợi ý — bắt đầu tự viết thử sức nào!");
+        });
+      }
+      dashHost.querySelectorAll("[data-scroll]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const el = document.getElementById(b.dataset.scroll);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
+    bindEssayDashboardEvents();
+
     function refreshEssayFeedback(id, forceOpen) {
       if (!egRef) return;
       const draftVal = state.essay.drafts[id] || "";
@@ -4493,10 +4576,45 @@
         pill.className = `eg-live-pill is-${tone}`;
         pill.textContent = egRef.renderLiveBadge(id, draftVal);
       }
+      const checklistEl = root.querySelector(`[data-es-checklist="${id}"]`);
+      if (checklistEl && egRef.renderLiveChecklistHtml) {
+        checklistEl.innerHTML = egRef.renderLiveChecklistHtml(id, draftVal);
+      }
+      const dashHost = root.querySelector("#essayDashboardHost");
+      if (dashHost) {
+        dashHost.innerHTML = renderEssayDashboard(DB.essays || []);
+        bindEssayDashboardEvents();
+      }
       const host = root.querySelector(`[data-es-feedback="${id}"]`);
       if (host && (forceOpen || state.essay.checked[id])) {
         const canUndo = (state.essay.undoStack[id] || []).length > 0;
         host.innerHTML = egRef.renderPanelHtml(id, draftVal, { canUndo });
+      }
+    }
+
+    function runEssayOptimizeAll(id) {
+      if (!egRef) return;
+      const ta = root.querySelector(`[data-es-draft="${id}"]`);
+      const curText = ta ? ta.value : state.essay.drafts[id] || "";
+      const out = egRef.applyOptimizeAll
+        ? egRef.applyOptimizeAll(id, curText)
+        : (() => {
+            const f = egRef.applyAllFixes(id, curText);
+            const ins = egRef.insertAllMissingSmart ? egRef.insertAllMissingSmart(id, f.text) : egRef.appendAllMissing(id, f.text);
+            return { text: ins.text, fixedCount: f.fixedCount, addedCount: ins.addedCount };
+          })();
+      if (out.fixedCount > 0 || out.addedCount > 0) pushEssayUndo(id, curText);
+      state.essay.drafts[id] = out.text;
+      state.essay.checked[id] = true;
+      if (ta) ta.value = out.text;
+      saveEssayDrafts();
+      refreshEssayFeedback(id, true);
+      toast(`⚡ Đã sửa ${out.fixedCount} lỗi & chèn ${out.addedCount} ý thiếu! (Bấm Hoàn tác nếu muốn quay lại)`);
+      if (petRef) {
+        petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
+          onFixAll: () => runEssayFixAll(id),
+          onInsertAll: () => runEssayInsertAll(id),
+        });
       }
     }
 
@@ -4714,6 +4832,11 @@
               onInsertAll: () => runEssayInsertAll(id),
             });
           }
+          return;
+        }
+        const optAllBtn = e.target.closest("[data-eg-optimize-all]");
+        if (optAllBtn) {
+          runEssayOptimizeAll(id);
           return;
         }
         const fixAllBtn = e.target.closest("[data-eg-fix-all]");

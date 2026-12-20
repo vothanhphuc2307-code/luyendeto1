@@ -62,25 +62,25 @@ window.BIO12_DIAG_MAP = {
   },
   "pdf_mc69": {
     "img": "img/diag_06_chrom_struct_mut.jpg",
-    "title": "Hình 6 • 4 dạng Đột biến cấu trúc NST trên mẫu ABCDEFGH (Bài 7)",
+    "title": "Hình 6 • 4 dạng Đột biến cấu trúc NST trên mẫu ABCDEFGH (Bài 12)",
     "legend": "Phía trên là NST bình thường gồm 8 đoạn A B C D E F G H. (1) Deletion – MẤT ĐOẠN (mất đoạn DE còn A B C F G H): NST ngắn đi, giảm số gene; (2) Duplication – LẶP ĐOẠN (lặp EF thành A B C D E F E F G H): NST dài ra, tăng bản sao gene; (3) Inversion – ĐẢO ĐOẠN (đoạn CDEF xoay vòng 180° thành A B F E D C G H): KHÔNG đổi độ dài & số lượng gene; (4) Translocation – CHUYỂN ĐOẠN: hai NST khác cặp (xanh & cam) trao đổi đoạn EFGH và MN cho nhau.",
     "caption": "Câu hay hỏi nhất: ĐẢO ĐOẠN giữ nguyên chiều dài DNA và số lượng gene; CHUYỂN ĐOẠN làm đổi nhóm gene liên kết giữa 2 NST không tương đồng."
   },
   "pdf_sa128": {
     "img": "img/diag_06_chrom_struct_mut.jpg",
-    "title": "Hình 6 • 4 dạng Đột biến cấu trúc NST trên mẫu ABCDEFGH (Bài 7)",
+    "title": "Hình 6 • 4 dạng Đột biến cấu trúc NST trên mẫu ABCDEFGH (Bài 12)",
     "legend": "Phía trên là NST bình thường gồm 8 đoạn A B C D E F G H. (1) Deletion – MẤT ĐOẠN (mất đoạn DE còn A B C F G H): NST ngắn đi, giảm số gene; (2) Duplication – LẶP ĐOẠN (lặp EF thành A B C D E F E F G H): NST dài ra, tăng bản sao gene; (3) Inversion – ĐẢO ĐOẠN (đoạn CDEF xoay vòng 180° thành A B F E D C G H): KHÔNG đổi độ dài & số lượng gene; (4) Translocation – CHUYỂN ĐOẠN: hai NST khác cặp (xanh & cam) trao đổi đoạn EFGH và MN cho nhau.",
     "caption": "Câu hay hỏi nhất: ĐẢO ĐOẠN giữ nguyên chiều dài DNA và số lượng gene; CHUYỂN ĐOẠN làm đổi nhóm gene liên kết giữa 2 NST không tương đồng."
   },
   "pdf_mc80": {
     "img": "img/diag_07_aneuploid_polyploid.jpg",
-    "title": "Hình 7 • Phân biệt Đột biến Lệch bội (2n±1), Tự đa bội (3n, 4n) & Dị đa bội (Bài 7)",
+    "title": "Hình 7 • Phân biệt Đột biến Lệch bội (2n±1), Tự đa bội (3n, 4n) & Dị đa bội (Bài 12)",
     "legend": "(1) Lệch bội: Rối loạn không phân li ở 1 cặp NST tạo giao tử (n+1) và (n-1) → thụ tinh với giao tử bình thường (n) sinh ra thể ba (2n+1, vd hội chứng Down) hoặc thể một (2n-1, vd hội chứng Turner); (2) Tự đa bội cùng loài: tăng nguyên bội số n → quả dưa hấu tam bội 3n KHÔNG HẠT (vì 3n bất thụ, không tạo giao tử cân bằng) và cây tứ bội 4n chùm quả to khỏe; (3) Dị đa bội (song nhị bội): lai xa 2 loài khác nhau (2nA × 2nB → con lai nA+nB bất thụ) rồi đa bội hóa thành 2nA+2nB hữu thụ.",
     "caption": "Phân biệt cực dễ: Mất cân bằng 1 vài cặp = Lệch bội; Tăng cả bộ từ 1 loài = Tự đa bội (3n bất thụ không hạt); Kết hợp bộ NST 2 loài + đa bội hóa = Dị đa bội."
   },
   "pdf_mc93": {
     "img": "img/diag_07_aneuploid_polyploid.jpg",
-    "title": "Hình 7 • Phân biệt Đột biến Lệch bội (2n±1), Tự đa bội (3n, 4n) & Dị đa bội (Bài 7)",
+    "title": "Hình 7 • Phân biệt Đột biến Lệch bội (2n±1), Tự đa bội (3n, 4n) & Dị đa bội (Bài 12)",
     "legend": "(1) Lệch bội: Rối loạn không phân li ở 1 cặp NST tạo giao tử (n+1) và (n-1) → thụ tinh với giao tử bình thường (n) sinh ra thể ba (2n+1, vd hội chứng Down) hoặc thể một (2n-1, vd hội chứng Turner); (2) Tự đa bội cùng loài: tăng nguyên bội số n → quả dưa hấu tam bội 3n KHÔNG HẠT (vì 3n bất thụ, không tạo giao tử cân bằng) và cây tứ bội 4n chùm quả to khỏe; (3) Dị đa bội (song nhị bội): lai xa 2 loài khác nhau (2nA × 2nB → con lai nA+nB bất thụ) rồi đa bội hóa thành 2nA+2nB hữu thụ.",
     "caption": "Phân biệt cực dễ: Mất cân bằng 1 vài cặp = Lệch bội; Tăng cả bộ từ 1 loài = Tự đa bội (3n bất thụ không hạt); Kết hợp bộ NST 2 loài + đa bội hóa = Dị đa bội."
   },

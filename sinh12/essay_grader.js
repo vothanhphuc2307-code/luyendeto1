@@ -27,13 +27,23 @@
       .toLowerCase();
   }
 
+  function normAlleleSymbols(str) {
+    return String(str == null ? "" : str)
+      .replace(/ᴴ/g, "^H")
+      .replace(/ʰ/g, "^h")
+      .replace(/ᴬ/g, "^A")
+      .replace(/ᵃ/g, "^a")
+      .replace(/([Xx])\s*\^\s*\(\s*([HhAa])\s*\)/g, "$1^$2")
+      .replace(/([Xx])\s*_\s*([HhAa])(?=$|[^A-Za-z0-9])/g, "$1^$2");
+  }
+
   function normBio(str) {
-    return expandStudentShorthand(stripDiacritics(str))
+    return expandStudentShorthand(stripDiacritics(normAlleleSymbols(str)))
       .replace(/[−–—]/g, "-")
       .replace(/[×·]/g, "x")
-      .replace(/x\s*\^\s*([hy])/g, "x$1")
-      .replace(/(x[hy])\s+(x[hy])/g, "$1$2")
-      .replace(/(x[hy])\s+(y)/g, "$1$2")
+      .replace(/x\s*\^\s*([hyab])/g, "x$1")
+      .replace(/(x[hyab])\s+(x[hyab])/g, "$1$2")
+      .replace(/(x[hyab])\s+(y)/g, "$1$2")
       .replace(/(\d)\s*:\s*(\d)/g, "$1:$2")
       .replace(/(\d)\s*,\s*(\d)/g, "$1.$2")
       .replace(/(\d)\s*\/\s*(\d)/g, "$1/$2")
@@ -46,20 +56,23 @@
   // (raw text & error detectors still see original shorthand so they can warn!)
   function expandStudentShorthand(stripped) {
     return String(stripped == null ? "" : stripped)
-      .replace(/\b(?:ko|k0|khg)\b/g, "khong")
-      .replace(/\bk\b(?=\s+(?:co|lien|tuong|bi|the|phai|can|mang|xay|mac|duoc|binh))/g, "khong")
+      .replace(/\b(?:ko|k0|khg|hok)\b/g, "khong")
+      .replace(/\bk\b(?=\s+(?:co|lien|tuong|bi|the|phai|can|mang|xay|mac|duoc|binh|nam|bieu|truyen))/g, "khong")
       .replace(/\bdc\b/g, "duoc")
       .replace(/\b(?:bth|bt)\b/g, "binh thuong")
       .replace(/\bvs\b/g, "voi")
       .replace(/\bxs\b/g, "xac suat")
       .replace(/\bkg\b/g, "kieu gene")
       .replace(/\bslts\b/g, "sang loc truoc sinh")
+      .replace(/\bslss\b/g, "sang loc so sinh")
       .replace(/\bdtyh\b/g, "di truyen y hoc")
       .replace(/\b(?:dttv|tvdt)\b/g, "di truyen tu van")
       .replace(/\bgp\b/g, "giam phan")
       .replace(/\bnp\b/g, "nguyen phan")
       .replace(/\bnsx\b/g, "nst")
       .replace(/\bnhiem\s+sac\s+the\b/g, "nst")
+      .replace(/\bdan\s+ong\b/g, "nam gioi")
+      .replace(/\bphu\s+nu\b/g, "nu gioi")
       .replace(/\bbieu\s+hinh(?=\s+(?:ra|thanh|kieu|o))/g, "bieu hien")
       .replace(/\bbao\s+la\s+gom\b/g, "bao gom")
       .replace(/\ballele\s+tuong\s+dong\b/g, "allele tuong ung");
@@ -390,6 +403,42 @@
       label: "Viết tắt “bth” → “bình thường”",
       reason: "Nên viết đầy đủ “bình thường” trong bài thi tự luận.",
     },
+    {
+      id: "w_thutinh_typo",
+      category: "spelling",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))th[ụu]\s+t[ìi]nh(?=$|[^\p{L}])/giu,
+      fixTo: "thụ tinh",
+      label: "Gõ nhầm “thụ tình” → “thụ tinh”",
+      reason: "Viết đúng thuật ngữ Sinh học là “thụ tinh” (không dấu huyền ở tiếng “tinh”).",
+    },
+    {
+      id: "w_tinhtrang_typo",
+      category: "spelling",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))t[íi]nh\s+tr[ạa]n(?=$|[^\p{L}])/giu,
+      fixTo: "tính trạng",
+      label: "Gõ thiếu chữ: “tính trạng”",
+      reason: "Viết đúng là “tính trạng” (có chữ g ở cuối tiếng “trạng”).",
+    },
+    {
+      id: "w_dotbien_typo",
+      category: "spelling",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))đ[ộo]t\s+bi[ếe]ng(?=$|[^\p{L}])/giu,
+      fixTo: "đột biến",
+      label: "Sai chính tả: “đột biến”",
+      reason: "Viết đúng là “đột biến” (biến, không có chữ g ở cuối).",
+    },
+    {
+      id: "w_short_vs",
+      category: "spelling",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))vs(?=$|[^\p{L}])/giu,
+      fixTo: "với",
+      label: "Viết tắt “vs” → “với”",
+      reason: "Nên viết đầy đủ “với” trong bài thi tự luận để giữ văn phong học thuật.",
+    },
   ];
 
   // ==========================================================================
@@ -447,6 +496,39 @@
           fixTo: "bố truyền NST X cho con gái",
           label: "Sai chiều di truyền của bố",
           reason: "Bố (XY) luôn truyền NST Y cho con trai (XY) và truyền NST X cho con gái (XX) — không truyền X cho con trai!",
+        },
+        {
+          id: "f142_bo_y_gai",
+          mode: "stripped",
+          regex: /bo\s+truyen\s+(?:nst\s+)?y\s+cho\s+con\s+gai/gi,
+          fixTo: "bố truyền NST X cho con gái",
+          label: "Sai chiều di truyền của bố",
+          reason: "Bố (XY) truyền NST X cho con gái (XX) và truyền NST Y cho con trai (XY) — không truyền Y cho con gái!",
+        },
+        {
+          id: "f142_trai_x_bo",
+          mode: "stripped",
+          regex: /con\s+trai\s+nhan\s+(?:nst\s+)?x\s+tu\s+bo/gi,
+          fixTo: "con trai nhận NST X từ mẹ",
+          label: "Sai nguồn gốc NST X ở con trai",
+          reason: "Con trai (XY) nhận NST Y từ bố và nhận NST X từ MẸ (không nhận X từ bố).",
+        },
+        {
+          id: "f142_gai_y_bo",
+          mode: "stripped",
+          regex: /con\s+gai\s+nhan\s+(?:nst\s+)?y\s+tu\s+bo/gi,
+          fixTo: "con gái nhận NST X từ bố",
+          label: "Sai: con gái (XX) không nhận NST Y",
+          reason: "Con gái có cặp NST XX nên nhận 1 NST X từ bố và 1 NST X từ mẹ — không nhận Y từ bố.",
+        },
+        {
+          id: "f142_y_has_allele",
+          mode: "stripped",
+          guardNoContradiction: true,
+          regex: /tren\s+(?:nst\s+)?y\s+co\s+(?:allele|alen|gene?)\s+tuong\s+(?:ung|dong)/gi,
+          fixTo: "trên Y không có allele tương ứng",
+          label: "Sai: vùng không tương đồng trên Y không có allele tương ứng",
+          reason: "Gene nằm trên vùng không tương đồng của NST X thì trên NST Y KHÔNG có allele tương ứng.",
         },
         {
           id: "f142_me_y",
@@ -578,7 +660,7 @@
         {
           id: "f143_slts_cure",
           mode: "stripped",
-          regex: /sang\s+loc\s+truoc\s+sinh[^.\n,;]{0,48}(?:chua\s+khoi|chua\s+dut|sua\s+chua\s+gene?|(?:thuc\s+hien|tien\s+hanh|lam)\s+sau\s+khi\s+sinh)/gi,
+          regex: /sang\s+loc\s+truoc\s+sinh[^.\n,;]{0,48}(?:chua\s+khoi|chua\s+dut|sua\s+chua\s+gene?|(?:thuc\s+hien|tien\s+hanh|lam)\s+(?:sau\s+(?:khi\s+)?sinh|khi\s+tre\s+(?:moi\s+)?(?:chao\s+doi|ra\s+doi|sinh\s+ra)))/gi,
           fixTo: "sàng lọc trước sinh giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc chăm sóc phù hợp",
           label: "Hiểu sai vai trò sàng lọc trước sinh",
           reason: "Sàng lọc TRƯỚC SINH là thực hiện khi thai còn trong bụng mẹ nhằm PHÁT HIỆN SỚM bất thường NST/gene để tư vấn và can thiệp kịp thời — không phải tự chữa khỏi/sửa chữa gene hay làm sau khi sinh.",
@@ -773,6 +855,31 @@
           label: "Ghi ngược cặp NST của con gái!",
           reason: "Con gái mang cặp NST giới tính XX, còn con trai mang cặp XY.",
         },
+        {
+          id: "f144_me_quyet_dinh",
+          mode: "stripped",
+          guardNoContradiction: true,
+          regex: /(?:nguoi\s+)?(?:me|nu(?:\s+gioi)?)\s+(?:la\s+(?:nguoi\s+)?)?quyet\s+dinh\s+gioi\s+tinh(?:\s+(?:cua\s+)?con)?/gi,
+          fixTo: "người bố (XY) quyết định giới tính của con",
+          label: "Nhầm đối tượng quyết định giới tính!",
+          reason: "Mẹ (XX) chỉ tạo 1 loại trứng X; còn bố (XY) tạo 2 loại tinh trùng X và Y nên người BỐ mới là người quyết định giới tính của con.",
+        },
+        {
+          id: "f144_thu_tinh_chon_loc",
+          mode: "stripped",
+          regex: /thu\s+tinh\s+(?:co\s+chon\s+loc|chon\s+loc)/gi,
+          fixTo: "thụ tinh ngẫu nhiên",
+          label: "Sai bản chất quá trình thụ tinh",
+          reason: "Sự kết hợp giữa trứng X với tinh trùng X hoặc Y diễn ra NGẪU NHIÊN với xác suất như nhau, không có chọn lọc.",
+        },
+        {
+          id: "f144_46_cap",
+          mode: "stripped",
+          regex: /46\s*cap\s*(?:nst|nhiem\s+sac\s+the)/gi,
+          fixTo: "23 cặp NST (2n = 46)",
+          label: "Nhầm 46 chiếc thành 46 cặp NST!",
+          reason: "Người có 2n = 46 chiếc NST, tức là 23 cặp NST (22 cặp thường + 1 cặp giới tính), không phải 46 cặp.",
+        },
       ],
       rubric: [
         {
@@ -826,9 +933,9 @@
           sampleSentence: "- Vì số lượng tinh trùng X và Y tương đương nhau và sự thụ tinh diễn ra ngẫu nhiên với xác suất như nhau nên tỉ lệ nam : nữ khi sinh xấp xỉ 1 : 1.",
           starter: "Vì số lượng tinh trùng X và Y ___ và thụ tinh diễn ra ___ nên tỉ lệ nam : nữ xấp xỉ ___.",
           matchGroups: [
-            { tag: "tinh trùng X và Y ngang nhau", re: /(tuong duong|ngang nhau|bang nhau|nhu nhau|1\s*:\s*1|xac suat nhu nhau)/ },
+            { tag: "tinh trùng X và Y ngang nhau", re: /(tuong duong|ngang nhau|bang nhau|nhu nhau|dong deu|deu nhau|ngang bang|1\s*:\s*1|50%\s*[:\-/]\s*50%|50\s*:\s*50|xac suat nhu nhau)/ },
             { tag: "thụ tinh ngẫu nhiên", re: /(ngau nhien)/ },
-            { tag: "tỉ lệ xấp xỉ 1 : 1", re: /(1\s*:\s*1|xap xi)/ },
+            { tag: "tỉ lệ xấp xỉ 1 : 1", re: /(1\s*:\s*1|50%\s*[:\-/]\s*50%|50\s*:\s*50|xap xi)/ },
           ],
         },
       ],
@@ -1029,7 +1136,7 @@
           starter: "III2 (nam bệnh): ___; III1 (nữ bình thường): ___ hoặc ___.",
           matchGroups: [
             { tag: "III2: X^h Y", re: /iii2/ },
-            { tag: "III1: X^H X^H / X^H X^h", re: /iii1/ },
+            { tag: "III1 đủ 2 khả năng (X^H X^H hoặc X^H X^h)", re: /iii1/ },
           ],
           checkEs146: true,
         },
@@ -1117,6 +1224,46 @@
           label: "Sai xác suất sinh con không bị bệnh!",
           reason: "II2 và II3 đều có giao tử a = 1/3 ⇒ xác suất con BỊ bệnh (aa) = 1/3 × 1/3 = 1/9. Đề hỏi KHÔNG bị bệnh ⇒ lấy 1 − 1/9 = 8/9 (≈ 88,89%)!",
         },
+        {
+          id: "f147_tyrosine_excess",
+          mode: "stripped",
+          guardNoContradiction: true,
+          regex: /(?:du\s+thua|tich\s+tu|u\s+dong|kieng|an\s+it|giam)\s+(tyrosine|tirozin)/gi,
+          groupFix: 1,
+          fixTo: "phenylalanine",
+          label: "Nhầm chất tích tụ: PKU là dư thừa phenylalanine!",
+          reason: "Bệnh PKU do thiếu enzyme chuyển hóa phenylalanine → tyrosine nên gây DƯ THỪA PHENYLALANINE (không phải tyrosine); người bệnh phải ăn ít phenylalanine!",
+        },
+        {
+          id: "f147_ii1_ii4_wrong",
+          mode: "raw",
+          guardNoContradiction: true,
+          regex: /(?<![IVXivx])(II\s*[14])(?!\d)\s*(?:(?:\([^)]{1,24}\)\s*)?(?:[:=–\-→]|là|có\s+kiểu\s+gene?(?:\s+là)?|mang\s+kiểu\s+gene?(?:\s+là)?))\s*(AA|Aa)\b/g,
+          groupFix: 2,
+          fixTo: "aa",
+          label: "Sai kiểu gene người bị bệnh (II1 / II4)!",
+          reason: "II1 và II4 đều bị bệnh PKU (do allele lặn a) nên kiểu gene chắc chắn là đồng hợp lặn aa.",
+        },
+        {
+          id: "f147_i1234_wrong",
+          mode: "raw",
+          guardNoContradiction: true,
+          regex: /(?<![IVXivx])(I\s*[1-4])(?!\d)\s*(?:(?:\([^)]{1,24}\)\s*)?(?:[:=–\-→]|là|có\s+kiểu\s+gene?(?:\s+là)?|mang\s+kiểu\s+gene?(?:\s+là)?))\s*(AA|aa)\b/g,
+          groupFix: 2,
+          fixTo: "Aa",
+          label: "Sai kiểu gene thế hệ I (I1–I4)!",
+          reason: "Cả I1, I2, I3, I4 đều bình thường nhưng sinh con bị bệnh (aa) nên cả 4 người đều có kiểu gene dị hợp Aa.",
+        },
+        {
+          id: "f147_trap_gamete_half",
+          mode: "stripped",
+          guardNoContradiction: true,
+          regex: /(?:ii\s*[23]|hai\s+nguoi|moi\s+nguoi|vo\s+chong)[^.\n;]{0,42}giao\s+tu\s+a\s*(?:=|la|chiem|co\s+ti\s+le)\s*(1\/2|50%|1\/4|25%)(?![\s]*[×x*·])/gi,
+          groupFix: 1,
+          fixTo: "1/3",
+          label: "Sai tỉ lệ giao tử a của II2 / II3!",
+          reason: "II2 và II3 có tỉ lệ 1/3 AA : 2/3 Aa ⇒ tỉ lệ giao tử a = 2/3 × 1/2 = 1/3 (không phải 1/2 hay 1/4).",
+        },
       ],
       rubric: [
         {
@@ -1128,7 +1275,7 @@
           sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
           starter: "Bố mẹ bình thường (I1 × I2, I3 × I4) sinh con bị bệnh → bệnh do allele ___.",
           matchGroups: [
-            { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4)/ },
+            { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4|bo me[^.\n;]{0,20}sinh con[^.\n;]{0,20}benh)/ },
             { tag: "kết luận allele lặn", re: /\blan\b/ },
           ],
         },
@@ -1154,8 +1301,8 @@
           sampleSentence: "b) Cả II2 và II3 đều bình thường (sinh ra từ bố mẹ Aa × Aa) có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).",
           starter: "II2 và II3 bình thường (từ Aa × Aa) có tỉ lệ ___ AA : ___ Aa → giao tử a = ___.",
           matchGroups: [
-            { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa|1\s*aa\s*:\s*2\s*aa)/ },
-            { tag: "giao tử a = 1/3", re: /(1\/3)/ },
+            { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa|1\s*aa\s*:\s*2\s*aa|ti\s*le\s*1\s*:\s*2)/ },
+            { tag: "giao tử a = 1/3 (hoặc 2/3 × 2/3 × 1/4)", re: /(giao tu[^.\n;]{0,26}1\/3|1\/3\s*a(?![a])|1\/3\s*x\s*1\/3|2\/3\s*x\s*2\/3\s*x\s*1\/4|1\/3\s*aa[^.\n;]{0,12}2\/3\s*aa)/ },
           ],
           checkBioNorm: true,
         },
@@ -1168,8 +1315,8 @@
           sampleSentence: "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9 → xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).",
           starter: "XS con bị bệnh (aa) = ___ → XS KHÔNG bị bệnh = 1 − ___ = ___.",
           matchGroups: [
-            { tag: "bị bệnh = 1/9", re: /(1\/9|11\.1)/ },
-            { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9|88\.88)/ },
+            { tag: "bị bệnh = 1/9", re: /(1\/9|11\.1|0\.11)/ },
+            { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9|88\.88|0\.889|0\.89)/ },
           ],
           checkBioNorm: true,
         },
@@ -1244,8 +1391,18 @@
       if (!span || span.end <= span.start) continue;
 
       const original = raw.slice(span.start, span.end);
+      const preserveExactCase =
+        severity === "factual" &&
+        rule.mode === "raw" &&
+        (/^[A-Za-z0-9^()_:\s]+$/.test(rule.fixTo) || /\^/.test(rule.fixTo));
       const fixTo =
-        severity === "wording" || (original[0] && original[0] === original[0].toUpperCase() && original[0] !== original[0].toLowerCase() && rule.fixTo[0] && rule.fixTo[0] === rule.fixTo[0].toLowerCase())
+        !preserveExactCase &&
+        (severity === "wording" ||
+          (original[0] &&
+            original[0] === original[0].toUpperCase() &&
+            original[0] !== original[0].toLowerCase() &&
+            rule.fixTo[0] &&
+            rule.fixTo[0] === rule.fixTo[0].toLowerCase()))
           ? matchCase(original, rule.fixTo)
           : rule.fixTo;
 
@@ -1307,50 +1464,409 @@
     return out;
   }
 
-  // Specialized smart genotype extractor for pdf_es146 (supports both individual
-  // lines like "I1: X^hY" AND grouped notation like "I1, III2: X^hY; II1, II3: X^HY")
-  function evalEs146Rubric(raw, critId) {
-    const clean = raw.replace(/\s+/g, " ");
-    const personHas = (personRe, genoRe) => {
-      // Direct form: "II1 ... X^H Y"
-      const directRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)[^.\\n;]{0,55}${genoRe.source}`);
-      if (directRe.test(clean)) return true;
-      // Grouped form: "I1, III2: X^hY" or "II1 và II3 là X^HY"
-      const clauses = clean.split(/[.;\n]+/);
-      for (const cl of clauses) {
-        if (!genoRe.test(cl)) continue;
-        const idxGeno = cl.search(genoRe);
-        const before = cl.slice(0, idxGeno);
-        const pRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)`);
-        if (pRe.test(before)) return true;
+  // Specialized smart genotype extractor & 7-member pedigree verifier for pdf_es146
+  // (supports individual lines like "I1: X^hY", Unicode "XᴴY", AND grouped "I1, III2: X^hY")
+  const ES146_PEDIGREE_ORDER = ["I1", "I2", "II1", "II2", "II3", "III1", "III2"];
+  const ES146_PEDIGREE_SPEC = {
+    I1: {
+      allowed: ["XhY"],
+      expected: "X^h Y",
+      ruleId: "f146_geno_i1",
+      label: "Sai kiểu gene của ông I1!",
+      reason: "Ông I1 là NAM bị bệnh máu khó đông → kiểu gene chắc chắn là X^h Y.",
+    },
+    I2: {
+      allowed: ["XHXH"],
+      expected: "X^H X^H",
+      ruleId: "f146_geno_i2",
+      hetRuleId: "f146_i2_het",
+      label: "Sai kiểu gene của bà I2!",
+      reason: "Đề bài ghi rõ bà I2 không mang allele gây bệnh → kiểu gene chắc chắn là X^H X^H.",
+    },
+    II1: {
+      allowed: ["XHY"],
+      expected: "X^H Y",
+      ruleId: "f146_geno_ii1",
+      label: "Sai kiểu gene của II1!",
+      reason: "Người chồng II1 là NAM bình thường → kiểu gene chắc chắn là X^H Y.",
+    },
+    II2: {
+      allowed: ["XHXh"],
+      expected: "X^H X^h",
+      ruleId: "f146_geno_ii2",
+      homRuleId: "f146_ii2_hom",
+      label: "Sai kiểu gene của người mẹ II2!",
+      reason: "Bố I1 bị bệnh (X^h Y) chắc chắn truyền X^h cho con gái II2, còn mẹ I2 truyền X^H → II2 dị hợp X^H X^h.",
+    },
+    II3: {
+      allowed: ["XHY"],
+      expected: "X^H Y",
+      ruleId: "f146_geno_ii3",
+      label: "Sai kiểu gene của II3!",
+      reason: "Người con trai II3 bình thường → kiểu gene chắc chắn là X^H Y.",
+    },
+    III1: {
+      allowed: ["XHXH", "XHXh"],
+      expected: "X^H X^H hoặc X^H X^h",
+      ruleId: "f146_geno_iii1",
+      label: "Sai kiểu gene của con gái III1!",
+      reason: "Con gái III1 bình thường (từ II1 X^H Y × II2 X^H X^h) chỉ có thể là X^H X^H hoặc X^H X^h.",
+    },
+    III2: {
+      allowed: ["XhY"],
+      expected: "X^h Y",
+      ruleId: "f146_geno_iii2",
+      label: "Sai kiểu gene của con trai III2!",
+      reason: "Con trai III2 bị bệnh máu khó đông → kiểu gene chắc chắn là X^h Y.",
+    },
+  };
+
+  function normPersonId(str) {
+    return String(str || "").replace(/\s+/g, "").toUpperCase();
+  }
+
+  function parseXGenotypeToken(tok) {
+    const s = normAlleleSymbols(tok).replace(/\s+/g, "");
+    let m = /^([Xx])\^?([Hh])([Xx])\^?([Hh])$/.exec(s);
+    if (m) {
+      const a1 = m[2];
+      const a2 = m[4];
+      if (a1 === "H" && a2 === "H") return "XHXH";
+      if (a1 === "h" && a2 === "h") return "XhXh";
+      return "XHXh";
+    }
+    m = /^([Xx])\^?([Hh])[Yy]$/.exec(s);
+    if (m) return m[2] === "H" ? "XHY" : "XhY";
+    return null;
+  }
+
+  function execWithIndices(source, flags, text) {
+    const out = [];
+    let re;
+    try {
+      const f = flags.includes("d") ? flags : flags + "d";
+      re = new RegExp(source, f);
+    } catch (_e) {
+      re = new RegExp(source, flags);
+    }
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m[0].length === 0) {
+        re.lastIndex++;
+        continue;
       }
-      return false;
-    };
+      out.push(m);
+    }
+    return out;
+  }
+
+  function collectEs146PedigreeIssues(raw, idxObj) {
+    const found = [];
+    const seenSpan = new Set();
+    const genoTokSrc = "([Xx]\\s*(?:\\^\\s*|\\(\\s*)?[Hhᴴʰ]\\s*\\)?\\s*(?:[Xx]\\s*(?:\\^\\s*|\\(\\s*)?[Hhᴴʰ]\\s*\\)?|[Yy]))";
+
+    // 1. Grouped assignments FIRST so "I1, III2: X^H Y" emits one combined issue
+    const groupSrc = `(?<![IVXivx])((?:(?:III\\s*[12]|II\\s*[123]|I\\s*[12])(?!\\d)\\s*(?:,|và|&)\\s*)+(?:III\\s*[12]|II\\s*[123]|I\\s*[12])(?!\\d))\\s*(?:[:=–\\-]|là|đều\\s+(?:là|có\\s+kiểu\\s+gene?(?:\\s+là)?|mang\\s+kiểu\\s+gene?(?:\\s+là)?))\\s*${genoTokSrc}`;
+    for (const m of execWithIndices(groupSrc, "g", raw)) {
+      const gTok = m[2];
+      const parsed = parseXGenotypeToken(gTok);
+      if (!parsed) continue;
+
+      const sPos = buildStripIndex(raw.slice(0, m.index)).text.length;
+      const sEndPos = buildStripIndex(raw.slice(0, m.index + m[0].length)).text.length;
+      if (hasNegativeContext(idxObj.text, sPos)) continue;
+      if (hasNegationInside(idxObj.text.slice(sPos, sEndPos))) continue;
+      if (hasContradictionAfter(idxObj.text, sEndPos)) continue;
+
+      const pidMatches = m[1].match(/III\s*[12]|II\s*[123]|I\s*[12]/g) || [];
+      const badSpecs = [];
+      pidMatches.forEach((rawPid) => {
+        const pid = normPersonId(rawPid);
+        const spec = ES146_PEDIGREE_SPEC[pid];
+        if (spec && !spec.allowed.includes(parsed) && !badSpecs.some((b) => b.pid === pid)) {
+          badSpecs.push({ pid, spec });
+        }
+      });
+      if (!badSpecs.length) continue;
+
+      let gStart;
+      let gEnd;
+      if (m.indices && m.indices[2]) {
+        gStart = m.indices[2][0];
+        gEnd = m.indices[2][1];
+      } else {
+        const sub = m[0].lastIndexOf(gTok);
+        gStart = sub >= 0 ? m.index + sub : m.index;
+        gEnd = gStart + gTok.length;
+      }
+      const key = `${gStart}:${gEnd}`;
+      if (seenSpan.has(key)) continue;
+      seenSpan.add(key);
+
+      const first = badSpecs[0];
+      const uniqueExpected = Array.from(new Set(badSpecs.map((b) => b.spec.expected)));
+      const label =
+        badSpecs.length === 1
+          ? first.spec.label
+          : `Sai kiểu gene của ${badSpecs.map((b) => b.pid).join(", ")}!`;
+      const fixTo =
+        uniqueExpected.length === 1
+          ? uniqueExpected[0]
+          : badSpecs.map((b) => `${b.pid}: ${b.spec.expected}`).join("; ");
+      const reason = badSpecs.map((b) => `${b.pid}: ${b.spec.reason}`).join(" ");
+
+      found.push({
+        ruleId: first.spec.ruleId,
+        pedigreeId: first.pid,
+        pedigreeIds: badSpecs.map((b) => b.pid),
+        severity: "factual",
+        category: "factual",
+        start: gStart,
+        end: gEnd,
+        original: raw.slice(gStart, gEnd),
+        fixTo,
+        label,
+        reason,
+      });
+    }
+
+    // 2. Direct assignments: "I1: X^H Y", "II3 (nam bt): X^h Y", "II1 (X^h Y)"
+    const directSrc = `(?<![IVXivx])(III\\s*[12]|II\\s*[123]|I\\s*[12])(?!\\d)(?:\\s*\\([^)]{1,36}\\))?\\s*(?:[:=–\\-→]|là|có\\s+kiểu\\s+gene?(?:\\s+là)?|mang\\s+kiểu\\s+gene?(?:\\s+là)?|\\(\\s*)\\s*${genoTokSrc}`;
+    for (const m of execWithIndices(directSrc, "g", raw)) {
+      const pid = normPersonId(m[1]);
+      const spec = ES146_PEDIGREE_SPEC[pid];
+      if (!spec) continue;
+      const gTok = m[2];
+      const parsed = parseXGenotypeToken(gTok);
+      if (!parsed || spec.allowed.includes(parsed)) continue;
+
+      const sPos = buildStripIndex(raw.slice(0, m.index)).text.length;
+      const sEndPos = buildStripIndex(raw.slice(0, m.index + m[0].length)).text.length;
+      if (hasNegativeContext(idxObj.text, sPos)) continue;
+      if (hasNegationInside(idxObj.text.slice(sPos, sEndPos))) continue;
+      if (hasContradictionAfter(idxObj.text, sEndPos)) continue;
+
+      let gStart;
+      let gEnd;
+      if (m.indices && m.indices[2]) {
+        gStart = m.indices[2][0];
+        gEnd = m.indices[2][1];
+      } else {
+        const sub = m[0].lastIndexOf(gTok);
+        gStart = sub >= 0 ? m.index + sub : m.index;
+        gEnd = gStart + gTok.length;
+      }
+      const key = `${gStart}:${gEnd}`;
+      if (seenSpan.has(key)) continue;
+      seenSpan.add(key);
+
+      let ruleId = spec.ruleId;
+      if (pid === "I2" && parsed === "XHXh") ruleId = spec.hetRuleId;
+      if (pid === "II2" && parsed === "XHXH") ruleId = spec.homRuleId;
+
+      found.push({
+        ruleId,
+        pedigreeId: pid,
+        severity: "factual",
+        category: "factual",
+        start: gStart,
+        end: gEnd,
+        original: raw.slice(gStart, gEnd),
+        fixTo: spec.expected,
+        label: spec.label,
+        reason: spec.reason,
+      });
+    }
+
+    return found;
+  }
+
+  function personHasEs146(clean, personRe, genoRe) {
+    // Direct form within one clause; refuse to cross a previous assignment into another person ("III1: X^HX^H, II2: ...")
+    const otherAssignRe = /[:=]\s*[^,]+,\s*(?:III\s*[12]|II\s*[123]|I\s*[12])\s*(?:\([^)]{0,24}\)\s*)?[:=]/;
+    const directRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)([^.\\n;]{0,55})${genoRe.source}`);
+    const dm = directRe.exec(clean);
+    if (dm && !otherAssignRe.test(dm[1])) return true;
+    // Grouped form: "I1, III2: X^hY" or "II1 và II3 là X^HY"
+    const clauses = clean.split(/[.;\n]+/);
+    for (const cl of clauses) {
+      if (!genoRe.test(cl)) continue;
+      const idxGeno = cl.search(genoRe);
+      const before = cl.slice(0, idxGeno);
+      const pRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)`);
+      if (pRe.test(before)) {
+        const afterP = before.replace(new RegExp(`^[\\s\\S]*?(?<![IVXivx])${personRe.source}(?!\\d)`), "");
+        if (!otherAssignRe.test(afterP)) return true;
+      }
+    }
+    return false;
+  }
+
+  function evalEs146Rubric(raw, critId) {
+    const clean = normAlleleSymbols(raw).replace(/\s+/g, " ");
     const gXhY_low = /[Xx]\s*\^?\s*h\s*[Yy]/;
     const gXHY_hi = /[Xx]\s*\^?\s*H\s*[Yy]/;
     const gXHXH = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*H/;
-    const gXHXh = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*h/;
+    const gXHXh = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*h|[Xx]\s*\^?\s*h\s*[Xx]\s*\^?\s*H/;
 
     if (critId === "c146_gen1") {
       return [
-        personHas(/I\s*1/, gXhY_low),
-        personHas(/I\s*2/, gXHXH),
+        personHasEs146(clean, /I\s*1/, gXhY_low),
+        personHasEs146(clean, /I\s*2/, gXHXH),
       ];
     }
     if (critId === "c146_gen2") {
       return [
-        personHas(/II\s*1/, gXHY_hi),
-        personHas(/II\s*2/, gXHXh),
-        personHas(/II\s*3/, gXHY_hi),
+        personHasEs146(clean, /II\s*1/, gXHY_hi),
+        personHasEs146(clean, /II\s*2/, gXHXh),
+        personHasEs146(clean, /II\s*3/, gXHY_hi),
       ];
     }
     if (critId === "c146_gen3") {
       return [
-        personHas(/III\s*2/, gXhY_low),
-        personHas(/III\s*1/, gXHXH) || personHas(/III\s*1/, gXHXh),
+        personHasEs146(clean, /III\s*2/, gXhY_low),
+        personHasEs146(clean, /III\s*1/, gXHXH) && personHasEs146(clean, /III\s*1/, gXHXh),
       ];
     }
     return [];
+  }
+
+  function buildEs146PedigreeMatrix(raw, factualErrors) {
+    const clean = normAlleleSymbols(raw).replace(/\s+/g, " ");
+    const gXhY_low = /[Xx]\s*\^?\s*h\s*[Yy]/;
+    const gXHY_hi = /[Xx]\s*\^?\s*H\s*[Yy]/;
+    const gXHXH = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*H/;
+    const gXHXh = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*h|[Xx]\s*\^?\s*h\s*[Xx]\s*\^?\s*H/;
+
+    const wrongSet = new Set();
+    (factualErrors || []).forEach((iss) => {
+      if (iss.pedigreeId) wrongSet.add(iss.pedigreeId);
+      if (Array.isArray(iss.pedigreeIds)) iss.pedigreeIds.forEach((p) => wrongSet.add(p));
+      if (iss.ruleId === "f146_i2_het" || iss.ruleId === "f146_i2_het_word") wrongSet.add("I2");
+      if (iss.ruleId === "f146_ii2_hom") wrongSet.add("II2");
+    });
+
+    const checks = {
+      I1: () => personHasEs146(clean, /I\s*1/, gXhY_low),
+      I2: () => personHasEs146(clean, /I\s*2/, gXHXH),
+      II1: () => personHasEs146(clean, /II\s*1/, gXHY_hi),
+      II2: () => personHasEs146(clean, /II\s*2/, gXHXh),
+      II3: () => personHasEs146(clean, /II\s*3/, gXHY_hi),
+      III2: () => personHasEs146(clean, /III\s*2/, gXhY_low),
+    };
+
+    return ES146_PEDIGREE_ORDER.map((id) => {
+      const expected = ES146_PEDIGREE_SPEC[id].expected;
+      if (wrongSet.has(id)) {
+        return { id, expected, status: "wrong", detail: `Cần sửa thành ${expected}` };
+      }
+      if (id === "III1") {
+        const hasHom = personHasEs146(clean, /III\s*1/, gXHXH);
+        const hasHet = personHasEs146(clean, /III\s*1/, gXHXh);
+        if (hasHom && hasHet) return { id, expected, status: "ok", detail: "Đủ 2 khả năng" };
+        if (hasHom || hasHet) {
+          return {
+            id,
+            expected,
+            status: "partial",
+            detail: hasHom ? "Thiếu khả năng X^H X^h" : "Thiếu khả năng X^H X^H",
+          };
+        }
+        return { id, expected, status: "missing", detail: "Chưa xác định" };
+      }
+      if (checks[id]()) return { id, expected, status: "ok", detail: "Chính xác" };
+      return { id, expected, status: "missing", detail: "Chưa xác định" };
+    });
+  }
+
+  function computeExamWarnings(essayId, strippedExpanded, rub, pedigreeMatrix) {
+    const warnings = [];
+    const byId = Object.fromEntries((rub.rubricResults || []).map((c) => [c.id, c]));
+
+    if (essayId === "pdf_es142") {
+      if (rub.fullCount + rub.partialCount >= 2 && !/khong\s+tuong\s+dong/.test(strippedExpanded)) {
+        warnings.push({
+          code: "es142_non_homologous",
+          severity: "tip",
+          title: "Nên ghi rõ cụm “vùng không tương đồng”",
+          detail: "Đề hỏi gene nằm trên vùng không tương đồng của NST X và Y — bổ sung cụm này giúp bài chặt chẽ, tránh mất điểm ý nhỏ.",
+        });
+      }
+    }
+
+    if (essayId === "pdf_es143" || essayId === "pdf_es145") {
+      const stepRe = /(?:buoc\s*|\()\s*([123])\s*(?:\)|[:.\-–])/gi;
+      const markers = [];
+      let m;
+      while ((m = stepRe.exec(strippedExpanded)) !== null) {
+        markers.push({ num: Number(m[1]), pos: m.index, end: m.index + m[0].length });
+      }
+      if (markers.length >= 2) {
+        const chunks = {};
+        markers.forEach((mk, idx) => {
+          const nextPos = idx + 1 < markers.length ? markers[idx + 1].pos : strippedExpanded.length;
+          chunks[mk.num] = (chunks[mk.num] || "") + " " + strippedExpanded.slice(mk.end, nextPos);
+        });
+        const s1 = chunks[1] || "";
+        const s3 = chunks[3] || "";
+        const s1IsAdvice = /(loi khuyen|hon nhan|ket hon)/.test(s1) && !/(thu thap|pha he|xet nghiem)/.test(s1);
+        const s3IsCollect = /(thu thap|pha he)/.test(s3) && !/(loi khuyen|khuyen)/.test(s3);
+        if (s1IsAdvice || s3IsCollect) {
+          warnings.push({
+            code: "step_order",
+            severity: "warn",
+            title: "Thứ tự 3 bước tư vấn di truyền đang bị đảo!",
+            detail: "Thứ tự đúng: Bước 1 (thu thập thông tin, lập phả hệ, xét nghiệm) → Bước 2 (xác định quy luật, tính nguy cơ) → Bước 3 (đưa ra lời khuyên).",
+          });
+        }
+      }
+    }
+
+    if (essayId === "pdf_es146") {
+      const iii1 = Array.isArray(pedigreeMatrix) ? pedigreeMatrix.find((p) => p.id === "III1") : null;
+      if (iii1 && iii1.status === "partial") {
+        warnings.push({
+          code: "iii1_incomplete",
+          severity: "warn",
+          title: "Con gái III1 còn thiếu 1 khả năng kiểu gene!",
+          detail: "Con gái III1 bình thường (từ X^H Y × X^H X^h) có 2 khả năng: X^H X^H hoặc X^H X^h (1/2 : 1/2). Ghi thiếu 1 khả năng dễ bị trừ điểm!",
+        });
+      }
+      if (byId.c146_prob && byId.c146_prob.status === "full" && byId.c146_cross && byId.c146_cross.status === "missing") {
+        warnings.push({
+          code: "missing_cross",
+          severity: "warn",
+          title: "Có đáp số 1/4 nhưng thiếu sơ đồ phép lai!",
+          detail: "Khi thi tự luận, hãy viết rõ phép lai II1 (X^H Y) × II2 (X^H X^h) → 4 tổ hợp để tránh bị giám khảo trừ 0.5 điểm bước lập luận.",
+        });
+      }
+    }
+
+    if (essayId === "pdf_es147") {
+      if (byId.c147_prob && byId.c147_prob.status === "full" && byId.c147_ratio_ii && byId.c147_ratio_ii.status === "missing") {
+        warnings.push({
+          code: "missing_proof",
+          severity: "warn",
+          title: "Có đáp số 8/9 nhưng thiếu bước chứng minh 1/3 AA : 2/3 Aa!",
+          detail: "Cần ghi rõ II2 và II3 bình thường từ Aa × Aa có tỉ lệ 1/3 AA : 2/3 Aa (giao tử a = 1/3) thì mới ăn trọn điểm câu b.",
+        });
+      }
+    }
+
+    return warnings;
+  }
+
+  function getExamBand(score10, factualCount, warningCount) {
+    if (score10 >= 9.5 && factualCount === 0 && warningCount === 0) {
+      return { label: "Chắc 9.5–10đ", cls: "is-top", icon: "🏆" };
+    }
+    if (score10 >= 8.0 && factualCount === 0) {
+      return { label: "Mức Giỏi (8–9.5đ)", cls: "is-good", icon: "✅" };
+    }
+    if (score10 >= 6.0) {
+      return { label: "Mức Khá (6–7.9đ)", cls: "is-warn", icon: "📝" };
+    }
+    return { label: "Cần củng cố (< 6đ)", cls: "is-danger", icon: "🚨" };
   }
 
   function evaluateRubric(essayId, spec, raw, idxObj) {
@@ -1683,6 +2199,11 @@
         supported: false,
         empty: !raw.trim(),
         score10: 0,
+        rawRubricScore: 0,
+        factualPenalty: 0,
+        examBand: getExamBand(0, 0, 0),
+        examWarnings: [],
+        pedigreeMatrix: null,
         factualErrors: [],
         expressionIssues: [],
         spellingIssues: [],
@@ -1706,6 +2227,11 @@
         empty: true,
         title: spec.title,
         score10: 0,
+        rawRubricScore: 0,
+        factualPenalty: 0,
+        examBand: getExamBand(0, 0, 0),
+        examWarnings: [],
+        pedigreeMatrix: essayId === "pdf_es146" ? buildEs146PedigreeMatrix("", []) : null,
         factualErrors: [],
         expressionIssues: [],
         spellingIssues: [],
@@ -1743,6 +2269,9 @@
     for (const r of spec.factualRules) {
       candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "factual"));
     }
+    if (essayId === "pdf_es146") {
+      candidates = candidates.concat(collectEs146PedigreeIssues(raw, idxObj));
+    }
     if (Array.isArray(spec.wordingRules)) {
       for (const r of spec.wordingRules) {
         candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "wording"));
@@ -1761,15 +2290,25 @@
     const lines = splitStudentLines(raw);
     const lineAnalyses = analyzeLines(essayId, spec, raw, lines, allIssues, readOnly);
     const insertionPlan = computeInsertionPlan(lines, lineAnalyses, rub.rubricResults);
+    const pedigreeMatrix = essayId === "pdf_es146" ? buildEs146PedigreeMatrix(raw, factualErrors) : null;
+    const strippedExpanded = expandStudentShorthand(idxObj.text);
+    const examWarnings = computeExamWarnings(essayId, strippedExpanded, rub, pedigreeMatrix);
 
-    const penalty = factualErrors.length * 1.0;
-    const score10 = Math.max(0, Math.min(10, +(rub.rawScore - penalty).toFixed(1)));
+    const rawRubricScore = +rub.rawScore.toFixed(1);
+    const factualPenalty = +(factualErrors.length * 1.0).toFixed(1);
+    const score10 = Math.max(0, Math.min(10, +(rub.rawScore - factualPenalty).toFixed(1)));
+    const examBand = getExamBand(score10, factualErrors.length, examWarnings.length);
 
     return {
       supported: true,
       empty: false,
       title: spec.title,
       score10,
+      rawRubricScore,
+      factualPenalty,
+      examBand,
+      examWarnings,
+      pedigreeMatrix,
       factualErrors,
       expressionIssues,
       spellingIssues,
@@ -1901,6 +2440,33 @@
     return insertAllMissingSmart(essayId, rawText);
   }
 
+  function applyOptimizeAll(essayId, rawText) {
+    const f = applyAllFixes(essayId, rawText);
+    const ins = insertAllMissingSmart(essayId, f.text);
+    return {
+      text: ins.text,
+      fixedCount: f.fixedCount,
+      addedCount: ins.addedCount,
+    };
+  }
+
+  function renderLiveChecklistHtml(essayId, rawText) {
+    const res = analyze(essayId, rawText);
+    if (!res.supported) return "";
+    const chips = res.rubricResults.map((cr) => {
+      const icon = cr.status === "full" ? "✓" : cr.status === "partial" ? "◐" : "○";
+      return `<span class="eg-live-chip is-${cr.status}" title="${escHtml(cr.label)}">${icon} ${escHtml(cr.shortName || cr.label)}</span>`;
+    });
+    if (essayId === "pdf_es146" && !res.empty && Array.isArray(res.pedigreeMatrix)) {
+      const okCnt = res.pedigreeMatrix.filter((p) => p.status === "ok").length;
+      const wrongCnt = res.pedigreeMatrix.filter((p) => p.status === "wrong").length;
+      chips.push(
+        `<span class="eg-live-chip is-pedigree ${wrongCnt > 0 ? "has-wrong" : okCnt === 7 ? "is-full" : ""}">🧬 Phả hệ: ${okCnt}/7${wrongCnt > 0 ? ` • ${wrongCnt} sai` : ""}</span>`
+      );
+    }
+    return chips.join("");
+  }
+
   // ==========================================================================
   // UI RENDERERS — RED-PEN PAPER VIEW + EXACT INSERTION SLOTS
   // ==========================================================================
@@ -2000,8 +2566,13 @@
         ? `
           <div class="eg-bulk-actions">
             ${
+              res.allIssues.length > 0 && incompleteCount > 0
+                ? `<button type="button" class="btn btn-sm btn-primary eg-opt-btn" data-eg-optimize-all="${escHtml(essayId)}">⚡ Tối ưu cả bài (Sửa + Chèn ý)</button>`
+                : ""
+            }
+            ${
               res.allIssues.length > 0
-                ? `<button type="button" class="btn btn-sm btn-primary" data-eg-fix-all="${escHtml(essayId)}">🪄 Sửa tất cả ${res.allIssues.length} lỗi câu chữ</button>`
+                ? `<button type="button" class="btn btn-sm ${incompleteCount > 0 ? "" : "btn-primary"}" data-eg-fix-all="${escHtml(essayId)}">🪄 Sửa tất cả ${res.allIssues.length} lỗi câu chữ</button>`
                 : ""
             }
             ${
@@ -2017,6 +2588,80 @@
           </div>
         `
         : "";
+
+    const warningsHtml =
+      res.examWarnings && res.examWarnings.length
+        ? `
+          <div class="eg-warnings-box">
+            <div class="eg-block-title">⚠️ Cảnh báo giám khảo (dễ bị trừ điểm oan):</div>
+            ${res.examWarnings
+              .map(
+                (w) => `
+                <div class="eg-warning-item is-${w.severity}">
+                  <strong>${w.severity === "warn" ? "⚠" : "💡"} ${escHtml(w.title)}:</strong>
+                  <span>${escHtml(w.detail)}</span>
+                </div>`
+              )
+              .join("")}
+          </div>
+        `
+        : "";
+
+    const pedigreeHtml =
+      essayId === "pdf_es146" && Array.isArray(res.pedigreeMatrix)
+        ? `
+          <div class="eg-pedigree-box">
+            <div class="eg-block-title">🧬 Bảng soi nhanh 7 thành viên phả hệ (${res.pedigreeMatrix.filter((p) => p.status === "ok").length}/7 chuẩn):</div>
+            <div class="eg-pedigree-grid">
+              ${res.pedigreeMatrix
+                .map((p) => {
+                  const icon = p.status === "ok" ? "✓" : p.status === "wrong" ? "✗" : p.status === "partial" ? "⚠" : "○";
+                  return `
+                    <div class="eg-ped-cell is-${p.status}">
+                      <div class="eg-ped-head"><strong>${escHtml(p.id)}</strong><span class="eg-ped-ico">${icon}</span></div>
+                      <div class="eg-ped-detail">${escHtml(p.detail)}</div>
+                    </div>`;
+                })
+                .join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+    const compareHtml = `
+      <details class="eg-compare-box">
+        <summary class="eg-compare-summary">📊 So sánh bài mình vs Đáp án chuẩn SGK KNTT (${res.fullCount}/${res.totalCriteria} ý trùng khớp)</summary>
+        <div class="eg-compare-grid">
+          <div class="eg-compare-col">
+            <div class="eg-compare-col-title">✍️ Bài làm của bạn</div>
+            <div class="eg-compare-student">${res.annotatedHtml}</div>
+          </div>
+          <div class="eg-compare-col">
+            <div class="eg-compare-col-title">📘 Đáp án chuẩn theo barem SGK KNTT</div>
+            <div class="eg-compare-std-list">
+              ${res.rubricResults
+                .map((cr) => {
+                  const stLbl = cr.status === "full" ? "✅ Đã có ý này" : cr.status === "partial" ? "⚠ Còn sơ sài" : "➕ Còn thiếu";
+                  const miss =
+                    cr.status !== "full" && cr.missingTags && cr.missingTags.length
+                      ? `<div class="eg-compare-miss">Thiếu: <strong>${escHtml(cr.missingTags.join(", "))}</strong></div>`
+                      : "";
+                  return `
+                    <div class="eg-compare-item is-${cr.status}">
+                      <div class="eg-compare-item-head">
+                        <span>${stLbl}</span>
+                        <em>${cr.earned}/${cr.weight}đ</em>
+                      </div>
+                      <div class="eg-compare-item-text">${escHtml(cr.sampleSentence)}</div>
+                      ${miss}
+                    </div>`;
+                })
+                .join("")}
+            </div>
+          </div>
+        </div>
+      </details>
+    `;
 
     const diacriticHtml = res.noDiacriticsWarning
       ? `<div class="eg-tip-banner">💡 <strong>Mẹo nhỏ:</strong> Bạn đang gõ tiếng Việt không dấu. Hệ thống vẫn chấm ý bình thường, nhưng đi thi nhớ viết đầy đủ dấu và đúng thuật ngữ KNTT nhé!</div>`
@@ -2147,7 +2792,12 @@
           <div>
             <div class="eg-score-line">
               <span class="eg-score-pill is-${tone}">${res.score10.toFixed(1).replace(/\.0$/, "")}/10 điểm ước tính</span>
+              <span class="eg-band-pill ${res.examBand.cls}">${res.examBand.icon} ${escHtml(res.examBand.label)}</span>
               <span class="eg-verdict">${escHtml(verdict)}</span>
+            </div>
+            <div class="eg-barem-line">
+              Điểm ý: <strong>${res.rawRubricScore.toFixed(1).replace(/\.0$/, "")}/10</strong>
+              ${res.factualPenalty > 0 ? ` • Trừ lỗi kiến thức: <strong class="txt-danger">−${res.factualPenalty.toFixed(1).replace(/\.0$/, "")}đ</strong>` : ""}
             </div>
             <div class="eg-subcounts">
               ${res.factualErrors.length ? `<span class="txt-danger">🔴 ${res.factualErrors.length} sai kiến thức</span>` : ""}
@@ -2161,6 +2811,8 @@
         <div class="eg-progress"><div class="eg-progress-bar is-${tone}" style="width:${pct}%"></div></div>
         ${actionRowHtml}
         ${diacriticHtml}
+        ${warningsHtml}
+        ${pedigreeHtml}
         <div class="eg-block">
           <div class="eg-block-title">📝 Soi trực tiếp từng dòng &amp; vị trí chèn ý đúng:</div>
           <div class="eg-paper">
@@ -2170,6 +2822,7 @@
         </div>
         ${groupedHtml}
         ${rubricHtml}
+        ${compareHtml}
       </div>
     `;
   }
@@ -2228,11 +2881,13 @@
     applyFixByIndex,
     applyAllFixesByRule,
     applyAllFixes,
+    applyOptimizeAll,
     insertAtPosition,
     insertAllMissingSmart,
     appendCriterion,
     appendAllMissing,
     renderLiveBadge,
+    renderLiveChecklistHtml,
     renderPanelHtml,
     renderHintBoxHtml,
     getBlankTemplate,
