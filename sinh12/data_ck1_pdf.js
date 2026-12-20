@@ -1287,7 +1287,7 @@ window.BIO12_CK1_PDF = {
         "Ở F1, tỉ lệ cá thể thân xám, cánh dài dị hợp về 2 gene là 40%."
       ],
       answer: 3,
-      explanation: "Ở ruồi giấm, chỉ giới CÁI có hoán vị với f = 20% → cái cho 0,4 BV : 0,4 bv : 0,1 Bv : 0,1 bV; đực không hoán vị cho 0,5 BV : 0,5 bv. Dị hợp 2 cặp ở F1 chỉ có thể là BV/bv = 0,4×0,5 + 0,4×0,5 = 40% (còn thân đen cánh cụt bv/bv = 0,4×0,5 = 20%)."
+      explanation: "Ở ruồi giấm, chỉ giới CÁI có hoán vị với f = 20% → cái cho 0,4 BV : 0,4 bv : 0,1 Bv : 0,1 bV; đực không hoán vị cho 0,5 BV : 0,5 bv. Dị hợp 2 cặp ở F1 chỉ có thể là BV/bv = 0,4×0,5 + 0,4×0,5 = 40% (còn thân đen cánh cụt bv/bv = 0,4×0,5 = 20%). (Lưu ý: file đề gốc in nhầm chữ 'đực' ở phương án A thành 'Cá thể đực ở P chỉ hình thành hai loại giao tử là BV và bv' — thực tế câu đó cũng đúng vì ruồi đực không hoán vị, nhưng đáp án tô đỏ của đề cương trường là D = 40%.)"
     },
     {
       id: "pdf_mc118",
@@ -1500,8 +1500,8 @@ window.BIO12_CK1_PDF = {
         {
           key: "d",
           text: "Dạng 4 làm thay đổi thành phần nhóm gene liên kết.",
-          answer: false,
-          explanation: "Sai. Dạng 4 là mất đoạn HI trên cùng NST số 1 nên chỉ làm giảm bớt số gene trên NST đó, không chuyển sang nhóm liên kết khác."
+          answer: true,
+          explanation: "Đúng. Dạng 4 là đột biến mất đoạn HI trên NST số 1 (từ ABCDEGHIKLM còn ABCDEGKLM), làm mất đi 2 gene H, I khỏi NST số 1 → làm thay đổi thành phần (và số lượng) gene của nhóm gene liên kết trên NST đó."
         }
       ]
     },
@@ -1603,7 +1603,7 @@ window.BIO12_CK1_PDF = {
           key: "d",
           text: "Nguyên nhân gây bệnh là do tirôzin dư thừa trong máu chuyển lên não và đầu độc tế bào thần kinh.",
           answer: false,
-          explanation: "Sai. Rối loạn chuyển hóa gây độc thần kinh là cơ chế của bệnh phenylketonuria (PKU), không phải hội chứng Down."
+          explanation: "Sai. Hội chứng Down do thừa 1 NST số 21; còn rối loạn chuyển hóa amino acid gây độc thần kinh là cơ chế của bệnh phenylketonuria (PKU — do dư thừa phenylalanine, chứ không phải tyrosine)."
         }
       ]
     },
@@ -1696,13 +1696,13 @@ window.BIO12_CK1_PDF = {
           key: "c",
           text: "Gene ở vùng tương đồng trên cặp NST giới tính XY di truyền như gene trên NST thường.",
           answer: true,
-          explanation: "Đúng. Vì cả X và Y đều mang allele tương ứng tại vùng tương đồng nên di truyền giống quy luật NST thường."
+          explanation: "Đúng (ở mức nhận biết SGK: cả X và Y đều mang cặp allele tương ứng tại vùng tương đồng nên phân li thành cặp như NST thường; lưu ý ở đề nâng cao THPT QG, phép lai như X^aX^a × X^AY^a vẫn cho tỉ lệ kiểu hình khác nhau giữa hai giới nên một số đề gắt có thể xét là Sai)."
         },
         {
           key: "d",
           text: "Gene trên vùng không tương đồng của NST Y luôn được biểu hiện thành kiểu hình.",
           answer: true,
-          explanation: "Đúng. Do không có allele tương ứng trên X nên allele trên Y luôn được biểu hiện ở giới XY."
+          explanation: "Đúng (xét ở cơ thể mang NST Y là giới XY: vì trên X không có allele tương ứng át chế nên allele trên vùng không tương đồng của Y luôn biểu hiện ra kiểu hình; lưu ý giới XX không có NST Y)."
         }
       ]
     }

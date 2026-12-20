@@ -306,7 +306,7 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_tf121": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Tổng hợp đột biến số lượng & cấu trúc NST)",
-    "sgkRule": "Lệch bội (2n ± 1) đổi hàm lượng DNA và số lượng NST; mất đoạn chỉ giảm số gene trên 1 NST; chuyển đoạn giữa 2 NST không tương đồng mới đổi thành phần giữa 2 nhóm liên kết."
+    "sgkRule": "Lệch bội (2n ± 1) đổi hàm lượng DNA và số lượng NST; mất đoạn làm mất gene nên làm thay đổi thành phần và số lượng gene trong nhóm liên kết; chuyển đoạn giữa 2 NST không tương đồng chuyển gene sang nhóm liên kết khác."
   },
   "pdf_tf122": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 & Bài 13 (Bộ NST người bệnh – Hội chứng Down)",

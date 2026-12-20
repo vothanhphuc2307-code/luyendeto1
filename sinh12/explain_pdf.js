@@ -1161,7 +1161,7 @@ window.BIO12_EXPLAIN_PDF = {
         "• **Kết luận đúng**: Thân xám, cánh dài dị hợp 2 gene chỉ có kiểu `BV/bv` (vì đực không tạo `Bv` hay `bV` nên không thể sinh ra `Bv/bV`!) → `BV/bv = 0,4 BV(cái) × 0,5 bv(đực) + 0,4 bv(cái) × 0,5 BV(đực) = 0,20 + 0,20 = 0,40` = **`40%`**!"
       ],
       wrongReasons: {
-        0: "Cá thể **CÁI** ở ruồi giấm **CÓ hoán vị gene (`20%`)** nên tạo tới **4 loại giao tử** (`BV, bv, Bv, bV`), không phải chỉ 2 loại (chỉ con ĐỰC mới tạo 2 loại)!",
+        0: "Cá thể **CÁI** ở ruồi giấm **CÓ hoán vị gene (`20%`)** nên tạo tới **4 loại giao tử** (`BV, bv, Bv, bV`), không phải chỉ 2 loại (chỉ con ĐỰC mới tạo 2 loại)! *(Lưu ý thêm: file đề cương PDF gốc in nhầm chữ 'cái' thành 'đực' ở phương án A — nếu đọc nguyên văn chữ 'đực' thì ý A cũng đúng vì ruồi đực không hoán vị, nhưng đáp án tô đỏ của trường là **D = 40%**.)*",
         1: "Với `f = 20%`, ở cá thể cái `BV/bv`, giao tử liên kết `BV = (100% - 20%) / 2` = **`40%`** (chứ không phải `20%`).",
         2: "Tỉ lệ cá thể thân đen, cánh cụt (`bv/bv`) = `0,4 bv(cái) × 0,5 bv(đực)` = **`20%`**, không phải `30%`!"
       }
@@ -1295,8 +1295,8 @@ window.BIO12_EXPLAIN_PDF = {
         trapNote: "Nếu chọn SAI: Hãy nhớ cơ chế chuẩn tạo lệch bội (`2n-1`, `2n+1`) là rối loạn phân li NST trong phân bào."
       },
       d: {
-        explanation: "**SAI.** Ở Dạng 4, chiếc NST số 1 chỉ bị **mất đoạn `HI`** ngay trên bản thân nó (không đổi đoạn sang NST khác), nên chỉ làm **giảm số lượng gene** chứ không chuyển sang nhóm gene liên kết khác.",
-        trapNote: "Bạn chọn ĐÚNG là đã nhầm giữa **mất đoạn** (trên 1 NST) với **chuyển đoạn giữa 2 NST không tương đồng** (mới đổi thành phần giữa 2 nhóm liên kết)."
+        explanation: "**ĐÚNG.** Quan sát hình Dạng 4: NST số 1 ban đầu gồm 11 gene (`A–B–C–D–E–G–H–I–K–L–M`), sau đột biến mất đoạn `HI` chỉ còn 9 gene (`A–B–C–D–E–G–K–L–M`). Mất hẳn 2 gene `H, I` khỏi NST số 1 nên chắc chắn **làm thay đổi thành phần (và số lượng) gene của nhóm gene liên kết** (chỉ có *đảo đoạn* và *chuyển đoạn trong cùng 1 NST* mới không làm thay đổi số lượng và thành phần gene trong nhóm liên kết — đối chiếu ngay Câu 92 ý B!).",
+        trapNote: "Nếu chọn SAI là bạn đã nhầm 'thay đổi thành phần nhóm gene liên kết' (mất đoạn làm mất bớt gene khỏi nhóm → có đổi thành phần!) với 'chuyển gene sang nhóm liên kết khác' (đặc trưng của chuyển đoạn giữa 2 NST không tương đồng)."
       }
     },
     "pdf_tf122": {
@@ -1349,7 +1349,7 @@ window.BIO12_EXPLAIN_PDF = {
         trapNote: "Nếu chọn SAI: Hãy nhớ mục đích chính của chọc ối / sinh thiết gai nhau trong SGK Sinh 12 là xét nghiệm sớm bất thường NST ở thai nhi!"
       },
       d: {
-        explanation: "**SAI.** Cơ chế tích tụ chất độc chuyển hóa từ amino acid (phenylalanine / tyrosine dư thừa đầu độc tế bào thần kinh) là của bệnh **Phenylketonuria (PKU — đột biến gene trên NST thường)**, KHÔNG phải hội chứng Down.",
+        explanation: "**SAI.** Cơ chế tích tụ chất độc chuyển hóa từ amino acid (dư thừa **phenylalanine** — chứ không phải tyrosine — chuyển lên não đầu độc tế bào thần kinh) là của bệnh **Phenylketonuria (PKU — đột biến gene trên NST thường)**, KHÔNG phải hội chứng Down.",
         trapNote: "Bạn chọn ĐÚNG là đã nhầm cơ chế bệnh học giữa **PKU** và **Down**!"
       }
     },
@@ -1399,12 +1399,12 @@ window.BIO12_EXPLAIN_PDF = {
         trapNote: "Nếu chọn SAI: Nhớ cặp đôi chuẩn SGK: Trên Y không tương đồng = Di truyền thẳng."
       },
       c: {
-        explanation: "**ĐÚNG.** Tại **vùng tương đồng** (đoạn giống nhau nằm trên cả X và Y), một cá thể XY cũng có đủ **2 allele** (1 trên X, 1 trên Y) y như một cặp NST thường, chỉ khác là có liên kết với giới tính nếu tách riêng từng giới.",
-        trapNote: "Nếu chọn SAI: Lưu ý SGK chỉ rõ vùng *tương đồng* có các cặp allele tương ứng trên cả X và Y nên quy luật phân li tương tự NST thường."
+        explanation: "**ĐÚNG** (ở mức nhận biết SGK). Tại **vùng tương đồng** (đoạn giống nhau nằm trên cả X và Y), một cá thể XY cũng có đủ **2 allele** (1 trên X, 1 trên Y) phân li thành cặp như một cặp NST thường. *Lưu ý nâng cao cho đề thi khó: phép lai như `X^aX^a × X^AY^a` vẫn cho tỉ lệ kiểu hình khác nhau giữa hai giới nên một số đề THPT QG có thể xét là Sai.*",
+        trapNote: "Nếu chọn SAI: Lưu ý SGK chỉ rõ vùng *tương đồng* có các cặp allele tương ứng trên cả X và Y nên quy luật phân li tương tự NST thường (trừ lưu ý nâng cao khi tách riêng giới)."
       },
       d: {
-        explanation: "**ĐÚNG.** Vì chỉ có 1 chiếc Y (trên X vùng không tương đồng của Y không có allele tương ứng nào), nên gene nằm ở vùng không tương đồng của Y — dù trội hay lặn — hễ có mặt ở nam giới XY là **luôn biểu hiện thành kiểu hình**.",
-        trapNote: "Nếu chọn SAI: Không có bản sao thứ hai trên X để che chắn nên gene trên vùng không tương đồng của Y luôn được biểu hiện."
+        explanation: "**ĐÚNG** (khi xét ở giới dị giao tử `XY` mang NST Y). Vì chỉ có 1 chiếc Y (trên X vùng không tương đồng của Y không có allele tương ứng nào), nên gene nằm ở vùng không tương đồng của Y — dù trội hay lặn — hễ có mặt ở nam giới XY là **luôn biểu hiện thành kiểu hình**. *Lưu ý: giới `XX` không mang NST Y nên không biểu hiện.*",
+        trapNote: "Nếu chọn SAI: Xét trên cơ thể mang NST Y (`XY`), không có bản sao thứ hai trên X để che chắn nên gene trên vùng không tương đồng của Y luôn được biểu hiện."
       }
     }
   },
