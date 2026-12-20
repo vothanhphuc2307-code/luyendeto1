@@ -59,6 +59,7 @@
       .replace(/\bgp\b/g, "giam phan")
       .replace(/\bnp\b/g, "nguyen phan")
       .replace(/\bnsx\b/g, "nst")
+      .replace(/\bnhiem\s+sac\s+the\b/g, "nst")
       .replace(/\bbieu\s+hinh(?=\s+(?:ra|thanh|kieu|o))/g, "bieu hien")
       .replace(/\bbao\s+la\s+gom\b/g, "bao gom")
       .replace(/\ballele\s+tuong\s+dong\b/g, "allele tuong ung");
@@ -127,9 +128,35 @@
     return sep >= 0 ? slice.slice(sep + 1) : slice;
   }
 
+  function stripBenignNegations(str) {
+    return String(str == null ? "" : str)
+      .replace(/\b(?:vung\s+)?khong\s+tuong\s+dong\b/g, " ")
+      .replace(/\bkhong\s+lien\s+quan\b/g, " ")
+      .replace(/\bkhong\s+(?:bi\s+|mac\s+)?benh(?:\s+pku|\s+mau\s+kho\s+dong)?\b/g, " ")
+      .replace(/\bkhong\s+mang\b/g, " ")
+      .replace(/\bkhong\s+co\s+(?:allele|alen|gene?)\s+tuong\s+(?:ung|dong)\b/g, " ")
+      .replace(/\bkhong\s+hoan\s+toan\b/g, " ")
+      .replace(/\bxet\s+nghiem\b/g, " ")
+      .replace(/\b(?:1|2|hai|mot|cac|nhieu|moi|so|nhung)\s+loai\b/g, " ");
+  }
+
   function hasNegativeContext(strippedText, pos) {
-    const ctx = clauseBefore(strippedText, pos);
-    return /\b(khong|chang|neu|gia su|loai|mau thuan|vo li|vo ly|trai nguoc|sai|nham|khong the)\b/.test(ctx);
+    const ctx = stripBenignNegations(clauseBefore(strippedText, pos));
+    return /\b(khong|chang|neu|gia su|gia thiet|xet\s+(?:truong\s+hop|gene?|benh)|truong hop|loai\s+(?:tru|bo|ra|di)|bi\s+loai|da\s+loai|nen\s+loai|cung\s+loai|mau thuan|vo li|vo ly|trai nguoc|sai|nham|khong the|tranh|khac voi)\b/.test(ctx);
+  }
+
+  function hasNegationInside(strippedSlice) {
+    const cleaned = stripBenignNegations(strippedSlice);
+    return /\b(khong|chang|neu|gia su|loai\s+(?:tru|bo|ra|di)|bi\s+loai|da\s+loai|nen\s+loai|cung\s+loai|mau thuan|vo li|vo ly|trai nguoc|khong the|tranh|khac voi)\b/.test(cleaned);
+  }
+
+  function hasContradictionAfter(strippedText, endPos) {
+    const slice = strippedText.slice(endPos, endPos + 70);
+    const sep = [slice.indexOf("."), slice.indexOf(";"), slice.indexOf("\n"), slice.indexOf("?"), slice.indexOf("!")]
+      .filter((i) => i >= 0);
+    const end = sep.length ? Math.min(...sep) : slice.length;
+    const after = stripBenignNegations(slice.slice(0, end));
+    return /\b(mau thuan|vo li|vo ly|loai\s+(?:tru|bo|ra|di)|bi\s+loai|da\s+loai|nen\s+loai|cung\s+loai|khong thoa|sai|khong the)\b/.test(after);
   }
 
   // Case-preserving helper for single-word replacements at start of sentence
@@ -277,7 +304,7 @@
       id: "w_colloquial_birth",
       category: "expression",
       mode: "raw",
-      regex: /(?:^|(?<=[^\p{L}]))đ[ẻe]\s+(?:ra|con)(?=$|[^\p{L}])/giu,
+      regex: /(?:^|(?<=[^\p{L}]))đẻ\s+(?:ra|con)(?=$|[^\p{L}])/giu,
       fixTo: "sinh con",
       label: "Diễn đạt đời thường → học thuật",
       reason: "Trong bài thi tự luận nên dùng từ học thuật “sinh con” thay cho cách nói đời thường.",
@@ -398,7 +425,7 @@
         {
           id: "f142_x_thang",
           mode: "stripped",
-          regex: /(?:gene?\s+(?:tren|nam\s+tren)[^.\n,;]{0,48}\bx\b[^.\n,;]{0,30})(di\s+truyen\s+thang)/gi,
+          regex: /(?:gene?\s+(?:tren|nam\s+tren)\s+(?:vung\s+khong\s+tuong\s+dong\s+(?:cua\s+)?)?(?:nst\s+(?:gioi\s+tinh\s+)?)?x\b)(?:(?![.,;\n]|\by\b|cheo).){0,32}(di\s+truyen\s+thang)/gi,
           groupFix: 1,
           fixTo: "di truyền chéo",
           label: "Nhầm ngược quy luật NST X với Y!",
@@ -407,7 +434,7 @@
         {
           id: "f142_y_cheo",
           mode: "stripped",
-          regex: /(?:gene?\s+(?:tren|nam\s+tren)[^.\n,;]{0,48}\by\b[^.\n,;]{0,30})(di\s+truyen\s+cheo)/gi,
+          regex: /(?:gene?\s+(?:tren|nam\s+tren)\s+(?:vung\s+khong\s+tuong\s+dong\s+(?:cua\s+)?)?(?:nst\s+(?:gioi\s+tinh\s+)?)?y\b)(?:(?![.,;\n]|\bx\b|thang).){0,32}(di\s+truyen\s+cheo)/gi,
           groupFix: 1,
           fixTo: "di truyền thẳng",
           label: "Nhầm ngược quy luật NST Y với X!",
@@ -432,7 +459,7 @@
         {
           id: "f142_nam_2_allele",
           mode: "stripped",
-          regex: /(?:nam\s+gioi|o\s+nam(?:\s+gioi)?)[^.\n,;]{0,36}(?:can\s+2|phai\s+co\s+2|dong\s+hop\s+lan)(?:\s*(?:allele|alen|gene?)\s*lan\s*(?:moi\s+bieu\s+hien)?)?/gi,
+          regex: /(?:nam\s+gioi|o\s+nam(?:\s+gioi)?)(?:(?![.,;\n]|\bnu\b|con\s+gai|\bxx\b|chi\s+can\s+(?:1|mot)).){0,36}(?:can\s+2|phai\s+co\s+2|dong\s+hop\s+lan)(?:\s*(?:allele|alen|gene?)\s*lan\s*(?:moi\s+bieu\s+hien)?)?/gi,
           fixTo: "ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình",
           label: "Sai số lượng allele ở nam giới (XY)",
           reason: "Nam giới chỉ có 1 NST X (cặp XY) và trên Y không có allele tương ứng, nên CHỈ CẦN 1 allele lặn trên X đã biểu hiện thành kiểu hình bệnh/tính trạng lặn.",
@@ -448,7 +475,7 @@
         {
           id: "f142_y_both_sex",
           mode: "stripped",
-          regex: /(?:tren[^.\n,;]{0,24}\by\b)[^.\n,;]{0,50}(?:bieu\s+hien\s+o\s+ca\s+nam\s+va\s+nu|truyen\s+cho\s+con\s+gai)/gi,
+          regex: /(?:(?:nam\s+)?tren\s+(?:vung\s+khong\s+tuong\s+dong\s+(?:cua\s+)?)?(?:nst\s+(?:gioi\s+tinh\s+)?)?y\b)(?:(?![.,;\n]|\bx\b|khong\s+co\s+(?:allele|alen|gene?)).){0,50}(?:bieu\s+hien\s+o\s+ca\s+nam\s+va\s+nu|truyen\s+cho\s+con\s+gai)/gi,
           fixTo: "trên vùng không tương đồng của NST Y: di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới)",
           label: "Sai đối tượng biểu hiện của NST Y",
           reason: "Con gái (XX) không nhận NST Y từ bố, nên gene nằm trên vùng không tương đồng của NST Y CHỈ biểu hiện ở nam giới.",
@@ -485,7 +512,7 @@
           starter: "NST giới tính mang gene ___ và các gene quy định những tính trạng ___.",
           matchGroups: [
             { tag: "gene xác định giới tính", re: /(xac dinh gioi tinh|quy dinh gioi tinh|qui dinh gioi tinh)/ },
-            { tag: "gene quy định tính trạng khác", re: /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac|lien quan.*khong lien quan)/ },
+            { tag: "gene quy định tính trạng khác", re: /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac|lien quan.*khong lien quan|gene\s+(?:quy dinh|qui dinh|khac)\s+(?:cac\s+|nhung\s+)?tinh trang)/ },
           ],
         },
         {
@@ -498,7 +525,7 @@
           starter: "Gene trên vùng không tương đồng của NST X có hiện tượng ___ (bố truyền X cho ___, mẹ truyền X cho ___).",
           matchGroups: [
             { tag: "cụm 'di truyền chéo'", re: /(di truyen cheo|truyen cheo)/ },
-            { tag: "hướng truyền bố → con gái, mẹ → con trai", re: /(bo[^.\n;]{0,30}con gai|me[^.\n;]{0,30}con trai)/ },
+            { tag: "hướng truyền bố → con gái, mẹ → con trai", re: /(bo[^.\n;]{0,30}(?:con gai|nu)|me[^.\n;]{0,30}(?:con trai|nam))/ },
           ],
         },
         {
@@ -510,7 +537,7 @@
           sampleSentence: "- Ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình (vì trên Y không có allele tương ứng).",
           starter: "Ở nam giới (XY), chỉ cần mang ___ allele lặn trên X đã biểu hiện vì trên Y không có ___.",
           matchGroups: [
-            { tag: "đối tượng nam giới (XY)", re: /\b(nam gioi|o nam|o con trai|xy)\b/ },
+            { tag: "đối tượng nam giới (XY)", re: /\b(nam gioi|gioi nam|o nam|o con trai|xy)\b|nam\s*\(/ },
             { tag: "chỉ cần 1 allele lặn trên X / Y không có allele tương ứng", re: /(chi can\s*(?:1|mot)?\s*(?:mang\s*)?(?:allele|alen|gene?)\s*lan|1\s*(?:allele|alen|gene?)\s*lan|mot\s*(?:allele|alen|gene?)\s*lan|khong co\s*(?:allele|alen|gene?)\s*tuong\s*(?:ung|dong)|tren y khong co|y khong co)/ },
           ],
         },
@@ -524,7 +551,7 @@
           starter: "Gene trên vùng không tương đồng của NST Y có hiện tượng ___ từ bố cho ___ (chỉ biểu hiện ở ___).",
           matchGroups: [
             { tag: "di truyền thẳng", re: /(di truyen thang|truyen thang)/ },
-            { tag: "bố → 100% con trai / chỉ ở nam", re: /(100%[^.\n;]{0,28}(?:con trai|nam|bo)|toan bo con trai|chi[^.\n;]{0,20}(?:nam|con trai)|bo[^.\n;]{0,25}con trai)/ },
+            { tag: "bố → 100% con trai / chỉ ở nam", re: /(100%[^.\n;]{0,28}(?:con trai|nam|bo)|toan bo con trai|tat ca con trai|chi[^.\n;]{0,20}(?:nam|con trai)|bo[^.\n;]{0,25}con trai)/ },
           ],
         },
       ],
@@ -551,7 +578,7 @@
         {
           id: "f143_slts_cure",
           mode: "stripped",
-          regex: /sang\s+loc\s+truoc\s+sinh[^.\n,;]{0,48}(?:chua\s+khoi|chua\s+dut|sua\s+chua\s+gene?|sau\s+khi\s+sinh)/gi,
+          regex: /sang\s+loc\s+truoc\s+sinh[^.\n,;]{0,48}(?:chua\s+khoi|chua\s+dut|sua\s+chua\s+gene?|(?:thuc\s+hien|tien\s+hanh|lam)\s+sau\s+khi\s+sinh)/gi,
           fixTo: "sàng lọc trước sinh giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc chăm sóc phù hợp",
           label: "Hiểu sai vai trò sàng lọc trước sinh",
           reason: "Sàng lọc TRƯỚC SINH là thực hiện khi thai còn trong bụng mẹ nhằm PHÁT HIỆN SỚM bất thường NST/gene để tư vấn và can thiệp kịp thời — không phải tự chữa khỏi/sửa chữa gene hay làm sau khi sinh.",
@@ -559,7 +586,7 @@
         {
           id: "f143_tv_cure",
           mode: "stripped",
-          regex: /tu\s+van\s+di\s+truyen[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
+          regex: /(?:tu\s+van\s+di\s+truyen|di\s+truyen\s+tu\s+van)[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
           fixTo: "di truyền tư vấn cung cấp thông tin, dự đoán nguy cơ mắc bệnh/tật di truyền ở đời con và đưa ra lời khuyên phù hợp",
           label: "Hiểu sai chức năng di truyền tư vấn",
           reason: "Di truyền tư vấn chủ yếu cung cấp thông tin khoa học, tính nguy cơ và đưa ra lời khuyên (không phải phẫu thuật hay kê thuốc trực tiếp).",
@@ -604,7 +631,7 @@
           matchGroups: [
             { tag: "Bước 1: thu thập/phả hệ/xét nghiệm", re: /(thu thap|pha he|xet nghiem|hoi benh)/ },
             { tag: "Bước 2: xác định nguyên nhân/tính nguy cơ", re: /(nguyen nhan|quy luat|xac suat|nguy co)/ },
-            { tag: "Bước 3: lời khuyên hôn nhân/sinh sản", re: /(loi khuyen|hon nhan|sinh san|cham soc|sinh con)/ },
+            { tag: "Bước 3: lời khuyên hôn nhân/sinh sản", re: /(loi khuyen|hon nhan|ket hon|sinh san|cham soc|sinh con)/ },
           ],
         },
         {
@@ -617,8 +644,8 @@
           starter: "Sàng lọc trước sinh giúp phát hiện sớm bất thường ___ của ___ ngay trong bụng mẹ, hạn chế trẻ ___.",
           matchGroups: [
             { tag: "phát hiện sớm bất thường", re: /(phat hien som|phat hien truoc|bat thuong|benh tat)/ },
-            { tag: "thai nhi trong bụng mẹ", re: /(thai nhi|thai|trong bung me|truoc sinh)/ },
-            { tag: "hạn chế dị tật / tư vấn / điều trị", re: /(di tat|dieu tri|tu van|cham soc|giam thieu|han che)/ },
+            { tag: "thai nhi trong bụng mẹ", re: /(thai nhi|bao thai|thai|trong bung me|truoc sinh)/ },
+            { tag: "hạn chế dị tật / tư vấn / điều trị", re: /(di tat|dieu tri|tu van|cham soc|giam thieu|han che|can thiep)/ },
           ],
         },
       ],
@@ -645,16 +672,18 @@
         {
           id: "f144_nu_xy",
           mode: "stripped",
-          regex: /(?:nu|gioi\s+nu|me)[^.\n,;]{0,28}\bxy\b/gi,
-          fixTo: "nữ giới có cặp NST giới tính XX",
+          regex: /(?<!cua\s+(?:nguoi\s+)?)(?<!tu\s+(?:nguoi\s+)?)\b(?:(?:nguoi|gioi)\s+)?(?:nu(?:\s+gioi)?|me)\s*(?:thi\s+)?(?:co\s+(?:cap\s+)?(?:nst\s+(?:gioi\s+tinh\s+)?)?(?:la\s+)?|mang\s+(?:cap\s+)?(?:nst\s+(?:gioi\s+tinh\s+)?)?|la\s+|[:=]\s*)(xy)\b/gi,
+          groupFix: 1,
+          fixTo: "XX",
           label: "Nhầm ngược cặp NST của nữ giới!",
           reason: "Ở người, NỮ giới là XX, còn NAM giới là XY.",
         },
         {
           id: "f144_nam_xx",
           mode: "stripped",
-          regex: /(?:nam|gioi\s+nam|bo)[^.\n,;]{0,28}\bxx\b/gi,
-          fixTo: "nam giới có cặp NST giới tính XY",
+          regex: /(?<!cua\s+(?:nguoi\s+)?)(?<!tu\s+(?:nguoi\s+)?)(?<!co\s+)\b(?:(?:nguoi|gioi)\s+)?(?:nam(?:\s+gioi)?|bo(?!\s*(?:nst|nhiem)))\s*(?:thi\s+)?(?:co\s+(?:cap\s+)?(?:nst\s+(?:gioi\s+tinh\s+)?)?(?:la\s+)?|mang\s+(?:cap\s+)?(?:nst\s+(?:gioi\s+tinh\s+)?)?|la\s+|[:=]\s*)(xx)\b/gi,
+          groupFix: 1,
+          fixTo: "XY",
           label: "Nhầm ngược cặp NST của nam giới!",
           reason: "Ở người, NAM giới là XY, còn NỮ giới là XX.",
         },
@@ -685,26 +714,64 @@
         {
           id: "f144_nu_2_trung",
           mode: "stripped",
-          regex: /(?:nu|me)[^.\n,;]{0,28}(?:2\s*loai\s*trung|trung\s*(?:mang\s*)?y\b)/gi,
-          fixTo: "nữ chỉ tạo 1 loại trứng mang NST X",
+          regex: /(?<!cua\s+(?:nguoi\s+)?)\b(?:(?:nguoi|gioi)\s+)?(?:nu(?:\s+gioi)?|me)\s*(?:thi\s+)?(?:giam\s+phan\s+|chi\s+){0,2}(?:tao(?:\s+ra)?|cho(?:\s+ra)?|sinh(?:\s+ra)?)\s*(?:la\s+)?((?:2|hai)\s*loai\s+(?!tinh\s+)trung(?:\s+(?:mang\s+(?:nst\s+)?)?x\s*(?:va|,|&)\s*y)?)/gi,
+          groupFix: 1,
+          fixTo: "1 loại trứng mang NST X",
+          label: "Sai loại giao tử ở nữ",
+          reason: "Nữ (XX) chỉ tạo duy nhất 1 loại trứng mang NST X, không có trứng mang Y.",
+        },
+        {
+          id: "f144_trung_y",
+          mode: "raw",
+          regex: /(?<!tinh\s+)(?:^|(?<=[^\p{L}]))(tr[ứu]ng\s*(?:mang\s*(?:nst\s*)?|ch[ứu]a\s*(?:nst\s*)?|l[àa]\s*|\(\s*)y(?:\s*\))?)(?=$|[^\p{L}])/giu,
+          fixTo: "trứng mang NST X",
           label: "Sai loại giao tử ở nữ",
           reason: "Nữ (XX) chỉ tạo duy nhất 1 loại trứng mang NST X, không có trứng mang Y.",
         },
         {
           id: "f144_nam_1_tt",
           mode: "stripped",
-          regex: /(?:nam|bo)[^.\n,;]{0,28}1\s*loai\s*tinh\s+trung/gi,
-          fixTo: "nam tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ ngang nhau 1 : 1",
+          regex: /(?<!cua\s+(?:nguoi\s+)?)(?<!co\s+)\b(?:(?:nguoi|gioi)\s+)?(?:nam(?:\s+gioi)?|bo(?!\s*(?:nst|nhiem)))\s*(?:thi\s+)?(?:giam\s+phan\s+)?((?:chi\s+)?(?:tao(?:\s+ra)?|cho(?:\s+ra)?|sinh(?:\s+ra)?)\s*(?:la\s+)?(?:1|mot)\s*loai\s+tinh\s+trung)/gi,
+          groupFix: 1,
+          fixTo: "tạo 2 loại tinh trùng mang NST X và NST Y (tỉ lệ 1 : 1)",
           label: "Sai loại giao tử ở nam",
           reason: "Nam (XY) giảm phân tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ 1 : 1.",
         },
         {
           id: "f144_xx_nam_swap",
           mode: "stripped",
-          regex: /(?:xx\s*(?:\(|la|thanh|->|→)\s*nam|xy\s*(?:\(|la|thanh|->|→)\s*nu)/gi,
-          fixTo: "hợp tử XX (phát triển thành nữ) và hợp tử XY (phát triển thành nam)",
+          regex: /(?:hop\s+tu\s+xx\s+|\bxx\s*(?:\(\s*|(?:phat\s+trien\s+)?thanh\s+|la\s+|->\s*|→\s*|=>\s*))(nam(?:\s+gioi)?|con\s+trai|trai)\b(?!\s*(?:la|co|mang|tao|cho|thi|[:=]|xy))/gi,
+          groupFix: 1,
+          fixTo: "nữ",
           label: "Ghi ngược giới tính của hợp tử!",
           reason: "Hợp tử XX phát triển thành NỮ; hợp tử XY phát triển thành NAM.",
+        },
+        {
+          id: "f144_xy_nu_swap",
+          mode: "stripped",
+          regex: /(?:hop\s+tu\s+xy\s+|\bxy\s*(?:\(\s*|(?:phat\s+trien\s+)?thanh\s+|la\s+|->\s*|→\s*|=>\s*))(nu(?:\s+gioi)?|con\s+gai|gai)\b(?!\s*(?:la|co|mang|tao|cho|thi|[:=]|xx))/gi,
+          groupFix: 1,
+          fixTo: "nam",
+          label: "Ghi ngược giới tính của hợp tử!",
+          reason: "Hợp tử XX phát triển thành NỮ; hợp tử XY phát triển thành NAM.",
+        },
+        {
+          id: "f144_trai_xx_swap",
+          mode: "stripped",
+          regex: /(?:sinh\s+ra|tao\s+(?:ra\s+)?|phat\s+trien\s+thanh)\s*(?:con\s+)?(?:trai|nam)\s+(?:la\s+|mang\s+|co\s+)?(xx)\b/gi,
+          groupFix: 1,
+          fixTo: "XY",
+          label: "Ghi ngược cặp NST của con trai!",
+          reason: "Con trai mang cặp NST giới tính XY, còn con gái mang cặp XX.",
+        },
+        {
+          id: "f144_gai_xy_swap",
+          mode: "stripped",
+          regex: /(?:sinh\s+ra|tao\s+(?:ra\s+)?|phat\s+trien\s+thanh)\s*(?:con\s+)?(?:gai|nu)\s+(?:la\s+|mang\s+|co\s+)?(xy)\b/gi,
+          groupFix: 1,
+          fixTo: "XX",
+          label: "Ghi ngược cặp NST của con gái!",
+          reason: "Con gái mang cặp NST giới tính XX, còn con trai mang cặp XY.",
         },
       ],
       rubric: [
@@ -732,7 +799,7 @@
           starter: "Khi ___: nữ tạo 1 loại trứng ___; nam tạo 2 loại tinh trùng ___ và ___ tỉ lệ 1 : 1.",
           matchGroups: [
             { tag: "quá trình giảm phân", re: /giam phan/ },
-            { tag: "nữ tạo 1 loại trứng X", re: /(1\s*loai\s*trung|mot\s*loai\s*trung|trung[^.\n;]{0,15}x)/ },
+            { tag: "nữ tạo 1 loại trứng X", re: /(1\s*loai\s*trung|mot\s*loai\s*trung|trung[^.\n;]{0,22}\bx\b)/ },
             { tag: "nam tạo 2 loại tinh trùng X, Y", re: /(2\s*loai\s*tinh trung|hai\s*loai\s*tinh trung|tinh trung[^.\n;]{0,25}x[^.\n;]{0,15}y)/ },
           ],
         },
@@ -746,8 +813,8 @@
           starter: "Khi thụ tinh: X + X → hợp tử ___ (___); X + Y → hợp tử ___ (___).",
           matchGroups: [
             { tag: "sự thụ tinh", re: /thu tinh/ },
-            { tag: "hợp tử XX (nữ)", re: /(hop tu xx|xx[^.\n;]{0,24}(?:nu|con gai))/ },
-            { tag: "hợp tử XY (nam)", re: /(hop tu xy|xy[^.\n;]{0,24}(?:nam|con trai))/ },
+            { tag: "hợp tử XX (nữ)", re: /(hop tu\s*(?:la\s*)?xx|\bxx\b[^.\n;]{0,24}(?:nu|con gai|gai)|(?:sinh ra|tao ra|tao thanh|cho ra|phat trien thanh)[^.\n;]{0,20}(?:nu|con gai|gai)[^.\n;]{0,14}\bxx\b|tinh trung\s*\(?x\)?[^.\n;]{0,42}\bxx\b|x\s*\+\s*x\s*(?:->|→|=)\s*xx)/ },
+            { tag: "hợp tử XY (nam)", re: /(hop tu\s*(?:la\s*)?xy|\bxy\b[^.\n;]{0,24}(?:nam|con trai|trai)|(?:sinh ra|tao ra|tao thanh|cho ra|phat trien thanh)[^.\n;]{0,20}(?:nam|con trai|trai)[^.\n;]{0,14}\bxy\b|tinh trung\s*\(?y\)?[^.\n;]{0,42}\bxy\b|x\s*\+\s*y\s*(?:->|→|=)\s*xy)/ },
           ],
         },
         {
@@ -788,7 +855,7 @@
         {
           id: "f145_wrong_step_cnt",
           mode: "stripped",
-          regex: /(?:gom|co)\s*(?:2|4|5)\s*buoc/gi,
+          regex: /(?:gom|co)\s*(?:2|4|5)\s*buoc(?:\s+co\s+ban)?/gi,
           fixTo: "gồm 3 bước cơ bản",
           label: "Sai số bước quy trình tư vấn",
           reason: "Theo đề cương và SGK, quy trình tư vấn di truyền y học gồm ĐÚNG 3 bước cơ bản.",
@@ -796,7 +863,7 @@
         {
           id: "f145_tv_cure",
           mode: "stripped",
-          regex: /tu\s+van\s+di\s+truyen[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
+          regex: /(?:tu\s+van\s+di\s+truyen|di\s+truyen\s+tu\s+van)[^.\n,;]{0,36}(?:phau\s+thuat|ke\s+thuoc|chua\s+benh\s+truc\s+tiep)/gi,
           fixTo: "di truyền tư vấn cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện các bệnh, tật di truyền ở thế hệ sau",
           label: "Hiểu sai vai trò di truyền tư vấn",
           reason: "Di truyền tư vấn là cung cấp thông tin, dự đoán nguy cơ và đưa ra lời khuyên (không phải phẫu thuật/kê thuốc).",
@@ -812,7 +879,7 @@
           sampleSentence: "- Di truyền tư vấn là lĩnh vực cung cấp thông tin, dự đoán và đưa ra lời khuyên cho các cặp vợ chồng hoặc gia đình về khả năng xuất hiện hay tái xuất hiện các bệnh, tật di truyền ở thế hệ sau.",
           starter: "Di truyền tư vấn cung cấp ___, dự đoán khả năng xuất hiện bệnh ở đời sau và đưa ra ___.",
           matchGroups: [
-            { tag: "cung cấp thông tin", re: /(cung cap thong tin|linh vuc)/ },
+            { tag: "cung cấp thông tin", re: /(cung cap thong tin|cung cap|linh vuc)/ },
             { tag: "dự đoán nguy cơ", re: /(du doan|kha nang xuat hien|nguy co|xac suat)/ },
             { tag: "đưa lời khuyên", re: /(loi khuyen|khuyen)/ },
           ],
@@ -840,9 +907,9 @@
           sampleSentence: "  • Bước 2: Xác định quy luật di truyền, tính toán nguy cơ/xác suất mắc bệnh ở đời con và cung cấp đầy đủ thông tin khoa học cho gia đình.",
           starter: "Bước 2: Xác định ___, tính ___ mắc bệnh ở đời con và thông báo cho ___.",
           matchGroups: [
-            { tag: "xác định quy luật/tính toán", re: /(quy luat|tinh toan|xac dinh)/ },
+            { tag: "xác định quy luật/tính toán", re: /(quy luat|tinh toan|xac dinh|\btinh\b)/ },
             { tag: "xác suất/nguy cơ đời con", re: /(xac suat|nguy co)/ },
-            { tag: "thông báo gia đình", re: /(gia dinh|thong bao|cung cap)/ },
+            { tag: "thông báo gia đình", re: /(gia dinh|thong bao|cung cap|vo chong)/ },
           ],
         },
         {
@@ -890,7 +957,7 @@
         {
           id: "f146_i2_het_word",
           mode: "stripped",
-          regex: /(?<![ivx])i\s*2[^.\n,;]{0,20}di\s+hop/gi,
+          regex: /(?<![ivx])(?<!tu\s+(?:me\s+|ba\s+)?)i\s*2\s*(?:la|co\s+kieu\s+gene?|mang\s+kieu\s+gene?|[:=–-])\s*(?:kieu\s+gene?\s+)?di\s+hop/gi,
           fixTo: "I2: X^H X^H",
           label: "Sai kiểu gene của bà I2!",
           reason: "Đề bài ghi rõ “bà I2 không mang allele gây bệnh”, nên kiểu gene của I2 CHẮC CHẮN là X^H X^H (không phải dị hợp).",
@@ -906,15 +973,16 @@
         {
           id: "f146_wrong_type",
           mode: "stripped",
-          regex: /(?:tren\s+nst\s+thuong|allele\s+troi|gene?\s+troi)/gi,
-          fixTo: "allele lặn (h) nằm trên vùng không tương đồng của NST giới tính X",
+          guardNoContradiction: true,
+          regex: /(?:benh(?:\s+mau\s+kho\s+dong)?[^.\n,;]{0,24}(?:do\s+(?:allele|alen|gene?)\s+troi|nam\s+tren\s+nst\s+thuong)|(?:do|boi)\s+(?:allele|alen|gene?)\s+troi\s+gay\s+benh)/gi,
+          fixTo: "bệnh máu khó đông do allele lặn (h) nằm trên vùng không tương đồng của NST giới tính X",
           label: "Sai quy luật di truyền của bệnh",
           reason: "Đề bài đã cho sẵn bệnh máu khó đông do allele lặn (h) nằm trên vùng không tương đồng của NST giới tính X.",
         },
         {
           id: "f146_wrong_prob",
           mode: "stripped",
-          regex: /(?:con\s+thu\s+ba|con\s+trai\s+(?:khong|binh\s+thuong)|ket\s+qua|dap\s+an|vay\s+xac\s+suat)[^.\n]{0,70}(=\s*(?:1\/2|50%|1\/8|12[.,]5%|3\/4|75%|1\/3))/gi,
+          regex: /(?:con\s+thu\s+ba|con\s+trai\s+(?:khong|binh\s+thuong)|ket\s+qua|dap\s+an|dap\s+so|vay\s+xac\s+suat[^.\n;]{0,40}(?:con\s+trai\s+(?:khong|binh)|thu\s+ba|khong\s+(?:mac|bi)\s+benh))[^.\n;]{0,70}(=\s*(?:1\/2|50%|1\/8|12[.,]5%|3\/4|75%|1\/3))(?![\s]*(?:[×x*·:=]|nhan\b|\d))/gi,
           groupFix: 1,
           fixTo: "= 1/4 = 25%",
           label: "Sai đáp số xác suất!",
@@ -974,7 +1042,7 @@
           sampleSentence: "  • Phép lai II1 (X^H Y) × II2 (X^H X^h) cho đời con: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
           starter: "Phép lai II1 (___) × II2 (___) → 4 tổ hợp bằng nhau.",
           matchGroups: [
-            { tag: "phép lai X^H Y × X^H X^h", re: /(xhy[^.\n;]{0,24}x[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}x[^.\n;]{0,24}xhy)/ },
+            { tag: "phép lai X^H Y × X^H X^h", re: /(xhy[^.\n;]{0,24}(?:x|lai(?:\s+voi)?|voi)[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}(?:x|lai(?:\s+voi)?|voi)[^.\n;]{0,24}xhy)/ },
           ],
           checkBioNorm: true,
         },
@@ -1015,7 +1083,8 @@
         {
           id: "f147_dominant",
           mode: "stripped",
-          regex: /(?:benh|pku)[^.\n,;]{0,36}(?:allele\s+troi|gene?\s+troi|do\s+troi)/gi,
+          guardNoContradiction: true,
+          regex: /(?:benh(?:\s+pku)?|pku)\s*(?:la\s+)?(?:do|boi)\s+(?:(?:allele|alen|gene?)\s+)?troi\b/gi,
           fixTo: "bệnh PKU do allele lặn",
           label: "Sai trội/lặn của bệnh PKU!",
           reason: "Thấy rõ cặp bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) ⇒ bệnh PHẢI do allele LẶN quy định!",
@@ -1023,25 +1092,26 @@
         {
           id: "f147_sex_linked",
           mode: "stripped",
-          regex: /(?:nam\s+tren|thuoc)\s*nst\s*gioi\s*tinh|(?:nam\s+tren|lien\s+ket)\s*(?:nst\s*)?(?:x|y)\b(?!\s*(?:khong|neu|thi|hoac))/gi,
           guardNoNeg: true,
+          guardNoContradiction: true,
+          regex: /(?:nam\s+tren|thuoc)\s*nst\s*gioi\s*tinh|(?:nam\s+tren|lien\s+ket)\s*(?:nst\s*)?(?:x|y)\b(?!\s*(?:khong|neu|thi|hoac))/gi,
           fixTo: "nằm trên NST thường",
           label: "Sai vị trí gene bệnh PKU!",
           reason: "Người con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ không thể nằm trên vùng không tương đồng của NST X hay Y. Gene phải nằm trên NST THƯỜNG!",
         },
         {
           id: "f147_trap_half_aa",
-          mode: "stripped",
-          regex: /(?:ii\s*2|ii\s*3)[^.\n,;]{0,48}(1\/2\s*aa|50%\s*aa)/gi,
+          mode: "raw",
+          regex: /(?:II\s*2|II\s*3)(?:(?![.,;\n]|1\/4|2\/3|1\/3).){0,36}(1\/2\s*Aa|50%\s*Aa)(?![^.\n]{0,45}(?:2\/3|1\/3))/g,
           groupFix: 1,
-          fixTo: "1/3 AA : 2/3 Aa",
+          fixTo: "2/3 Aa",
           label: "Dính bẫy kinh điển 1/2 Aa!",
           reason: "Bố mẹ Aa × Aa sinh ra 1 AA : 2 Aa : 1 aa. Nhưng II2 và II3 đã biết KHÔNG bị bệnh (đã loại aa), nên chỉ còn 3 phần ⇒ tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (không phải 1/2 Aa)!",
         },
         {
           id: "f147_wrong_final",
           mode: "stripped",
-          regex: /khong\s+(?:bi\s+)?benh[^.\n]{0,36}(=\s*(?:3\/4|75%|1\/9|11[.,]1\d*%|1\/4|25%))/gi,
+          regex: /khong\s+(?:bi\s+|mac\s+)?benh(?:(?![.,;\n]|\baa\b|(?<!khong\s+)bi\s+benh|(?<!khong\s+)mac\s+benh).){0,28}(=\s*(?:3\/4|75%|1\/9|11[.,]1\d*%|1\/4|25%))(?![\s]*(?:[×x*·=]|-\s*\d))(?![^.\n]{0,40}(?:8\/9|88[.,][89]))/gi,
           groupFix: 1,
           fixTo: "= 1 − 1/9 = 8/9 (≈ 88,89%)",
           label: "Sai xác suất sinh con không bị bệnh!",
@@ -1059,7 +1129,7 @@
           starter: "Bố mẹ bình thường (I1 × I2, I3 × I4) sinh con bị bệnh → bệnh do allele ___.",
           matchGroups: [
             { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4)/ },
-            { tag: "kết luận allele lặn", re: /(lan)/ },
+            { tag: "kết luận allele lặn", re: /\blan\b/ },
           ],
         },
         {
@@ -1071,7 +1141,7 @@
           sampleSentence: "  • Người con gái II4 bị bệnh mà bố I3 bình thường → gene không thể nằm trên vùng không tương đồng của NST X hoặc Y → vậy gene nằm trên NST thường.",
           starter: "Nữ II4 bị bệnh nhưng bố I3 ___ → loại X, Y → gene nằm trên NST ___.",
           matchGroups: [
-            { tag: "dẫn chứng nữ II4 bệnh, bố I3 bình thường", re: /(ii4|nu[^.\n;]{0,18}benh|con gai[^.\n;]{0,18}benh)/ },
+            { tag: "dẫn chứng nữ II4 bệnh, bố I3 bình thường", re: /(ii4|nu[^.\n;]{0,18}benh|con gai[^.\n;]{0,18}benh|gai[^.\n;]{0,18}benh)/ },
             { tag: "kết luận NST thường", re: /(nst thuong)/ },
           ],
         },
@@ -1084,7 +1154,7 @@
           sampleSentence: "b) Cả II2 và II3 đều bình thường (sinh ra từ bố mẹ Aa × Aa) có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).",
           starter: "II2 và II3 bình thường (từ Aa × Aa) có tỉ lệ ___ AA : ___ Aa → giao tử a = ___.",
           matchGroups: [
-            { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa)/ },
+            { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa|1\s*aa\s*:\s*2\s*aa)/ },
             { tag: "giao tử a = 1/3", re: /(1\/3)/ },
           ],
           checkBioNorm: true,
@@ -1098,8 +1168,8 @@
           sampleSentence: "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9 → xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).",
           starter: "XS con bị bệnh (aa) = ___ → XS KHÔNG bị bệnh = 1 − ___ = ___.",
           matchGroups: [
-            { tag: "bị bệnh = 1/9", re: /1\/9/ },
-            { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9)/ },
+            { tag: "bị bệnh = 1/9", re: /(1\/9|11\.1)/ },
+            { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9|88\.88)/ },
           ],
           checkBioNorm: true,
         },
@@ -1125,24 +1195,49 @@
   function collectRuleMatches(rule, raw, idxObj, severity) {
     const found = [];
     const target = rule.mode === "stripped" ? idxObj.text : raw;
-    const flags = rule.regex.flags.includes("g") ? rule.regex.flags : rule.regex.flags + "g";
-    const re = new RegExp(rule.regex.source, flags);
+    let flags = rule.regex.flags.includes("g") ? rule.regex.flags : rule.regex.flags + "g";
+    let re;
+    try {
+      const withD = flags.includes("d") ? flags : flags + "d";
+      re = new RegExp(rule.regex.source, withD);
+    } catch (_e) {
+      re = new RegExp(rule.regex.source, flags);
+    }
     let m;
     while ((m = re.exec(target)) !== null) {
       if (m[0].length === 0) {
         re.lastIndex++;
         continue;
       }
-      if (rule.guardNoNeg && hasNegativeContext(idxObj.text, rule.mode === "stripped" ? m.index : 0)) {
+      const sPos =
+        rule.mode === "stripped"
+          ? m.index
+          : buildStripIndex(raw.slice(0, m.index)).text.length;
+      const sEndPos =
+        rule.mode === "stripped"
+          ? m.index + m[0].length
+          : buildStripIndex(raw.slice(0, m.index + m[0].length)).text.length;
+
+      if (severity === "factual" && !rule.noNegGuard) {
+        if (hasNegativeContext(idxObj.text, sPos)) continue;
+        if (hasNegationInside(idxObj.text.slice(sPos, sEndPos))) continue;
+        if (rule.guardNoContradiction && hasContradictionAfter(idxObj.text, sEndPos)) continue;
+      } else if (rule.guardNoNeg && hasNegativeContext(idxObj.text, sPos)) {
         continue;
       }
+
       let mStart = m.index;
       let mEnd = m.index + m[0].length;
       if (rule.groupFix && m[rule.groupFix]) {
-        const subOffset = m[0].indexOf(m[rule.groupFix]);
-        if (subOffset >= 0) {
-          mStart = m.index + subOffset;
-          mEnd = mStart + m[rule.groupFix].length;
+        if (m.indices && m.indices[rule.groupFix]) {
+          mStart = m.indices[rule.groupFix][0];
+          mEnd = m.indices[rule.groupFix][1];
+        } else {
+          const subOffset = m[0].lastIndexOf(m[rule.groupFix]);
+          if (subOffset >= 0) {
+            mStart = m.index + subOffset;
+            mEnd = mStart + m[rule.groupFix].length;
+          }
         }
       }
       const span = rule.mode === "stripped" ? mapSpan(idxObj, mStart, mEnd) : { start: mStart, end: mEnd };
@@ -1231,10 +1326,10 @@
       }
       return false;
     };
-    const gXhY_low = /X\s*\^?\s*h\s*Y/;
-    const gXHY_hi = /X\s*\^?\s*H\s*Y/;
-    const gXHXH = /X\s*\^?\s*H\s*X\s*\^?\s*H/;
-    const gXHXh = /X\s*\^?\s*H\s*X\s*\^?\s*h/;
+    const gXhY_low = /[Xx]\s*\^?\s*h\s*[Yy]/;
+    const gXHY_hi = /[Xx]\s*\^?\s*H\s*[Yy]/;
+    const gXHXH = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*H/;
+    const gXHXh = /[Xx]\s*\^?\s*H\s*[Xx]\s*\^?\s*h/;
 
     if (critId === "c146_gen1") {
       return [
