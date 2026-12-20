@@ -1075,8 +1075,8 @@ window.BIO12_CK1_PDF = {
       trap: true,
       question: "Câu 98 (PDF). Ở người, tính trạng tóc xoăn là trội hoàn toàn so với tính trạng tóc thẳng (gene nằm trên NST thường). Một gia đình có bố, mẹ đều tóc xoăn đã sinh ra hai người con, trong đó có một người con gái tóc thẳng. Xác suất để người con còn lại của gia đình này có kiểu gene dị hợp là bao nhiêu?",
       options: ["1/4.", "1/2.", "2/3.", "3/4."],
-      answer: 2,
-      explanation: "Bố mẹ đều tóc xoăn sinh con gái tóc thẳng aa → cả bố và mẹ đều dị hợp Aa × Aa → F1: 1 AA : 2 Aa : 1 aa. Theo đáp án chuẩn trong đề cương PDF (C = 2/3, xét người con còn lại mang kiểu hình tóc xoăn trong nhóm 1AA : 2Aa thì tỉ lệ dị hợp là 2/3; lưu ý nếu đề chưa cho biết kiểu hình con còn lại thì xét tổng cả 4 tổ hợp là 2/4 = 1/2)."
+      answer: 1,
+      explanation: "Bố mẹ đều tóc xoăn sinh con gái tóc thẳng aa → cả bố và mẹ đều dị hợp Aa × Aa → F1: 1/4 AA : 2/4 Aa : 1/4 aa. Vì đề KHÔNG nói người con còn lại có tóc xoăn nên xét trên cả 4 tổ hợp → xác suất dị hợp Aa là 2/4 = 1/2 (Đáp án B). Lưu ý: File đề cương gốc gạch chân nhầm đáp án C (2/3) — 2/3 chỉ đúng khi đề ghi rõ 'biết người con còn lại có tóc xoăn'."
     },
     {
       id: "pdf_mc100",
@@ -1528,8 +1528,8 @@ window.BIO12_CK1_PDF = {
         {
           key: "c",
           text: "Người bị bệnh trên hình này có giới tính là nữ.",
-          answer: false,
-          explanation: "Sai. Quan sát cặp NST giới tính số 23 gồm 1 chiếc X lớn và 1 chiếc Y nhỏ → giới tính NAM (XY)."
+          answer: true,
+          explanation: "Đúng. Quan sát cặp NST giới tính số 23 trên hình gồm 2 chiếc X lớn giống nhau về kích thước và hình thái (XX) → giới tính NỮ."
         },
         {
           key: "d",
@@ -1579,13 +1579,13 @@ window.BIO12_CK1_PDF = {
       cat: "pdf_cd3",
       img: "img/q122_karyotype.png",
       title: "Câu 124 (PDF). Hội chứng di truyền qua Karyotype & sàng lọc trước sinh",
-      passage: "Quan sát bộ nhiễm sắc thể của người bình thường và người bệnh (3 NST 21, XY) để xét các nhận định sau:",
+      passage: "Quan sát bộ nhiễm sắc thể của người bình thường và người bệnh (3 NST 21, XX) để xét các nhận định sau:",
       statements: [
         {
           key: "a",
           text: "Hội chứng di truyền này chỉ xảy ra ở người nữ.",
           answer: false,
-          explanation: "Sai. Hội chứng Down xảy ra ở cả hai giới; hình minh họa chính là bệnh nhân nam XY."
+          explanation: "Sai. Dù người bệnh trên hình minh họa là nữ (XX), nhưng hội chứng Down do thừa NST thường số 21 nên xảy ra ở cả nam lẫn nữ."
         },
         {
           key: "b",

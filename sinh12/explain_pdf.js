@@ -938,17 +938,17 @@ window.BIO12_EXPLAIN_PDF = {
       }
     },
     "pdf_mc98": {
-      concept: "Câu này có lưu ý cực quan trọng để tránh bị bẫy đáp án: Bố mẹ đều **tóc xoăn (`A_`)** mà đẻ ra **con gái tóc thẳng (`aa`)** → Bắt buộc bố mẹ đều phải giấu sẵn allele lặn `a` → **Bố `Aa` × Mẹ `Aa`** → Đời con gồm: `1/4 AA : 2/4 Aa : 1/4 aa` (`3/4` xoăn : `1/4` thẳng).",
+      concept: "Phân tích chuẩn xác theo đề bài: Bố mẹ đều **tóc xoăn (`A_`)** mà sinh **con gái tóc thẳng (`aa`)** → Bắt buộc cả bố và mẹ đều phải mang allele lặn `a` → **Bố `Aa` × Mẹ `Aa`** → Đời con gồm: **`1/4 AA : 2/4 Aa : 1/4 aa`**. Mỗi lần sinh con là **độc lập**, và đề **không cho biết** kiểu hình người con còn lại nên phải xét trên cả 4 tổ hợp (`2/4 = 1/2`).",
       steps: [
-        "**Bước 1 — Tìm kiểu gene bố mẹ**: Bố tóc xoăn (`A_`) × Mẹ tóc xoăn (`A_`) sinh con gái tóc thẳng (`aa`) → đứa con gái `aa` phải nhận `1 a` từ bố và `1 a` từ mẹ → **Bố `Aa` × Mẹ `Aa`**.",
-        "**Bước 2 — Viết đời con của `Aa × Aa`**: Gồm `1 AA (xoăn) : 2 Aa (xoăn) : 1 aa (thẳng)`.",
-        "**Bước 3 — Theo đáp án chuẩn của Đề cương PDF (`2/3`)**: Đề cương quy ước người con còn lại cũng mang kiểu hình tóc xoăn (nằm trong nhóm trội `1 AA : 2 Aa`, tổng 3 phần) → xác suất để người con còn lại có kiểu gene dị hợp `Aa` = **`2/3`**.",
-        "**(Mẹo phân biệt thêm)**: Nếu gặp đề thi tự luận ghi rõ *'chưa biết kiểu hình người con còn lại'* thì xét trên cả 4 tổ hợp = `2/4 = 1/2`; nhưng với câu trắc nghiệm này trong Đề cương PDF đáp án chính thức là **`2/3`**!"
+        "**Bước 1 — Tìm kiểu gene bố mẹ**: Bố tóc xoăn (`A_`) × Mẹ tóc xoăn (`A_`) sinh con gái tóc thẳng (`aa`). Đứa con `aa` nhận `1 a` từ bố và `1 a` từ mẹ → **Bố `Aa` × Mẹ `Aa`**.",
+        "**Bước 2 — Lập tỉ lệ đời con của `Aa × Aa`**: `1/4 AA (tóc xoăn) : 2/4 Aa (tóc xoăn) : 1/4 aa (tóc thẳng)`.",
+        "**Bước 3 — Tính xác suất người con còn lại dị hợp `Aa`**: Vì mỗi lần sinh con hoàn toàn **độc lập** và đề **không nói trước** người con còn lại tóc xoăn hay tóc thẳng, nên xét trên toàn bộ **4 tổ hợp** → P(`Aa`) = **`2/4 = 1/2` (Đáp án B)**.",
+        "**(Cảnh báo lỗi đánh máy ở đề cương trường)**: Bản PDF gốc của trường gạch chân nhầm **C (`2/3`)**. `2/3` **CHỈ ĐÚNG** nếu đề ghi rõ thêm điều kiện *'biết người con còn lại cũng có tóc xoăn'* (khi đó thu hẹp không gian mẫu còn `1 AA : 2 Aa`, tỉ lệ dị hợp = `2/3`)."
       ],
       wrongReasons: {
-        0: "`1/4` chỉ là xác suất sinh con **đồng hợp trội `AA`** hoặc **đồng hợp lặn `aa`** trên toàn bộ phép lai `Aa × Aa`, không phải tỉ lệ dị hợp.",
-        1: "`1/2` (`= 2/4`) là tỉ lệ dị hợp `Aa` **nếu xét chung cả 4 tổ hợp (kể cả tóc thẳng `aa`)**. Tuy nhiên theo đáp án chuẩn của **Đề cương PDF câu 98**, người ta xét người con còn lại có kiểu hình bình thường/tóc xoăn trong `1 AA : 2 Aa` nên đáp án đúng là **`2/3`**!",
-        3: "`3/4` là tỉ lệ **kiểu hình tóc xoăn** (`AA + Aa`) ở đời con của `Aa × Aa`, không phải tỉ lệ dị hợp."
+        0: "`1/4` là xác suất người con đó có kiểu gene **đồng hợp trội `AA`** hoặc **đồng hợp lặn `aa`**, không phải dị hợp `Aa` (`2/4 = 1/2`).",
+        2: "`2/3` là bẫy điều kiện! Tỉ lệ `2/3` **CHỈ ĐÚNG** khi đề ghi rõ *'biết người con còn lại có tóc xoăn'* (chỉ xét trong nhóm `1 AA : 2 Aa`). Đề câu 98 không hề cho biết kiểu hình người con còn lại nên phải xét cả 4 tổ hợp → **`2/4 = 1/2` (B)**. *(Lưu ý: file đề cương PDF gốc của trường gạch chân nhầm C!)*",
+        3: "`3/4` là tỉ lệ **kiểu hình tóc xoăn** (`1/4 AA + 2/4 Aa`) ở đời con của `Aa × Aa`, không phải tỉ lệ kiểu gene dị hợp."
       }
     },
     "pdf_mc100": {
@@ -1309,8 +1309,8 @@ window.BIO12_EXPLAIN_PDF = {
         trapNote: "Nếu chọn SAI: Cần phân biệt đột biến gene (mù màu, máu khó đông, hồng cầu hình liềm) với đột biến NST (Down, Turner, Klinefelter)."
       },
       c: {
-        explanation: "**SAI.** Nhìn ở vị trí cặp NST giới tính số 23 của người bệnh trên hình gồm **1 chiếc X dài và 1 chiếc Y ngắn** (`XY`) → người này có giới tính **NAM**, không phải nữ (`XX`).",
-        trapNote: "Bạn chọn ĐÚNG là quên kiểm tra cặp giới tính số 23 ở góc cuối bên phải bộ NST trên hình!"
+        explanation: "**ĐÚNG.** Phóng to cặp NST giới tính số 23 của người bệnh trên hình sẽ thấy **2 chiếc X lớn bằng nhau và giống hệt nhau về hình thái (`XX`)** → người bệnh có giới tính **NỮ** (mắc hội chứng Down thể ba 21: `47, XX, +21`).",
+        trapNote: "Nếu chọn SAI là bạn chưa soi kỹ cặp số 23 ở góc dưới bên phải: cặp 23 có 2 chiếc kích thước tương đương nhau (`XX` = nữ), không phải 1 chiếc dài 1 chiếc ngắn (`XY` = nam)."
       },
       d: {
         explanation: "**SAI.** Bố mẹ hoàn toàn bình thường (`2n = 46`) vẫn có thể xảy ra **rối loạn không phân li cặp NST 21 khi giảm phân** (đặc biệt ở người mẹ lớn tuổi), tạo giao tử `(n + 1)` mang 2 chiếc số 21, sinh ra con bị hội chứng Down (`2n + 1`).",
@@ -1337,8 +1337,8 @@ window.BIO12_EXPLAIN_PDF = {
     },
     "pdf_tf124": {
       a: {
-        explanation: "**SAI.** Hội chứng Down nằm trên **NST thường số 21**, nên xảy ra ở **cả nam lẫn nữ** (và ngay trong hình minh họa là người bệnh nam `XY`!).",
-        trapNote: "Bạn chọn ĐÚNG là nhầm sang hội chứng liên quan giới tính (như Turner `XO` chỉ ở nữ)."
+        explanation: "**SAI.** Hội chứng Down do thừa 1 **NST thường số 21**, nên xảy ra ở **cả nam lẫn nữ** với tỉ lệ tương đương nhau (dù hình minh họa cụ thể đang chụp bộ NST của một người bệnh nữ `XX`).",
+        trapNote: "Bạn chọn ĐÚNG là nhầm giữa *'hình minh họa là nữ XX'* với *'bệnh chỉ xảy ra ở nữ'* (chỉ các bệnh trên NST giới tính như Turner `XO` mới chỉ gặp ở nữ)."
       },
       b: {
         explanation: "**SAI.** Bệnh do đột biến lệch bội thừa nguyên 1 chiếc NST số 21 (`47` chiếc trong mọi tế bào phôi) nên y học hiện nay **không thể sửa/chữa khỏi** bằng thuốc hay phẫu thuật.",

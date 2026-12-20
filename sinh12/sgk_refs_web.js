@@ -322,11 +322,11 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_sa128": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 12 (Mục I – Đột biến mất đoạn NST)",
-    "sgkRule": "Đếm số gene bị thiếu trên NST đột biến (giảm từ 8 xuống 6 gene → mất 2 gene C, D) so với NST bình thường ABCDEFGH."
+    "sgkRule": "So sánh trình tự gene ABCDEFGH → ABCFGH thấy bị mất 2 gene D, E nên đoạn bị mất chứa 2 gene."
   },
   "pdf_sa134a": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 7 & Bài 12 (Nhận diện giao tử đột biến cấu trúc NST)",
-    "sgkRule": "Một giao tử bình thường của cặp tương đồng phải mang đủ các locus A→H (dù có allele trội hay lặn); nếu thiếu hoặc lặp gene là giao tử đột biến."
+    "sgkRule": "Một giao tử bình thường của cặp tương đồng phải mang đúng bộ locus A/a, B/b, D/d, E/e (có thể hoán vị); hình (4) mang gene lạ M, N chứng tỏ đã xảy ra đột biến chuyển đoạn NST."
   },
   "pdf_sa129": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 4 & Bài 12 (Các đột biến làm đổi độ dài DNA/NST)",
@@ -341,8 +341,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Cơ thể dị hợp Aa giảm phân bình thường tạo 2 loại giao tử A và a với tỉ lệ ngang nhau (50% A : 50% a)."
   },
   "pdf_mc96": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Lai một cặp tính trạng của Mendel)",
-    "sgkRule": "Phép lai phân tích Aa × aa tạo đời con 1/2 Aa : 1/2 aa (tỉ lệ kiểu hình 1 trội : 1 lặn)."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Lai hai cặp tính trạng phân li độc lập)",
+    "sgkRule": "Tách riêng từng cặp của AaBb × Aabb: (Aa × Aa) cho 3 vàng : 1 xanh; (Bb × bb) cho 1 trơn : 1 nhăn. Nhân lại được tỉ lệ kiểu hình (3 : 1)(1 : 1) = 3 : 3 : 1 : 1."
   },
   "pdf_mc97": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Giả thuyết nhân tố di truyền của Mendel)",
@@ -350,19 +350,19 @@ window.BIO12_SGK_REFS = {
   },
   "pdf_mc98": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 & Bài 13 (Bài toán di truyền trội/lặn ở người)",
-    "sgkRule": "Tính trội hoàn toàn: hai người kiểu hình trội (tóc xoăn A_) sinh được con lặn (tóc thẳng aa) chứng tỏ cả bố và mẹ đều dị hợp Aa."
+    "sgkRule": "Bố mẹ đều tóc xoăn (A_) sinh con gái tóc thẳng (aa) ⇒ cả hai đều dị hợp Aa × Aa → F₁: 1/4 AA : 2/4 Aa : 1/4 aa. Vì đề chưa cho biết kiểu hình người con còn lại nên xác suất dị hợp Aa = 2/4 = 1/2."
   },
   "pdf_mc100": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Lai hai cặp tính trạng phân li độc lập)",
-    "sgkRule": "Tách riêng từng cặp allele (Aa × Aa; Bb × bb) rồi nhân xác suất kiểu gene/kiểu hình để tính nhanh phép lai nhiều cặp gene phân li độc lập."
+    "sgkRule": "Cho AaBb tự thụ phấn (AaBb × AaBb): tách từng cặp rồi nhân xác suất để tìm thân cao, hoa trắng thuần chủng (AAbb) = 1/4 AA × 1/4 bb = 1/16."
   },
   "pdf_mc101": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Xác định số lượng tổ hợp & kiểu hình F₁)",
     "sgkRule": "Từ kiểu hình đời con phân li từng tính trạng, suy ngược về kiểu gene bố mẹ P theo đúng tỉ lệ cơ bản 3:1 hoặc 1:1 của Mendel."
   },
   "pdf_mc102": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Tỉ lệ kiểu gene 1:2:1 trong quy luật phân li)",
-    "sgkRule": "Trong phép lai 1 cặp tính trạng, chỉ phép lai giữa 2 cơ thể dị hợp (Aa × Aa) mới cho tỉ lệ kiểu gene 1 AA : 2 Aa : 1 aa."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Phép lai phân tích cho tỉ lệ 1:1)",
+    "sgkRule": "Trong phép lai 1 cặp tính trạng, phép lai phân tích Aa × aa cho đời con có tỉ lệ kiểu gene (và kiểu hình) 1 Aa : 1 aa (1 : 1)."
   },
   "pdf_mc103": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục I – Phép lai tạo 100% dị hợp)",
@@ -381,8 +381,8 @@ window.BIO12_SGK_REFS = {
     "sgkRule": "Hai cặp allele nằm trên hai cặp NST tương đồng khác nhau sẽ phân li độc lập trong giảm phân, tổ hợp ngẫu nhiên tạo tối đa 4 loại giao tử ngang nhau ở cơ thể AaBb."
   },
   "pdf_mc107": {
-    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Công thức tổng quát với n cặp dị hợp)",
-    "sgkRule": "Khi tự thụ phấn (AaBb × AaBb) với các cặp gene phân li độc lập và trội hoàn toàn, F₁ cho tỉ lệ kiểu hình 9 : 3 : 3 : 1 và kiểu gene lặn aabb chiếm 1/16."
+    "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Lai phân tích hai cặp tính trạng phân li độc lập)",
+    "sgkRule": "Lai phân tích thu được 50% vàng trơn : 50% lục trơn ⇒ xét riêng từng cặp được 1 vàng : 1 lục (Aa × aa) và 100% trơn (BB × bb) ⇒ kiểu gene cây trội là AaBB."
   },
   "pdf_sa130": {
     "sgkRef": "SGK Sinh 12 KNTT • Bài 8 (Mục II – Nhân xác suất số kiểu hình nhiều cặp gene)",
