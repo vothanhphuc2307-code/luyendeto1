@@ -28,7 +28,7 @@
   }
 
   function normBio(str) {
-    return stripDiacritics(str)
+    return expandStudentShorthand(stripDiacritics(str))
       .replace(/[−–—]/g, "-")
       .replace(/[×·]/g, "x")
       .replace(/x\s*\^\s*([hy])/g, "x$1")
@@ -40,6 +40,28 @@
       .replace(/(\d)\s*%/g, "$1%")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  // Expand common Vietnamese student shorthand ONLY for rubric comprehension
+  // (raw text & error detectors still see original shorthand so they can warn!)
+  function expandStudentShorthand(stripped) {
+    return String(stripped == null ? "" : stripped)
+      .replace(/\b(?:ko|k0|khg)\b/g, "khong")
+      .replace(/\bk\b(?=\s+(?:co|lien|tuong|bi|the|phai|can|mang|xay|mac|duoc|binh))/g, "khong")
+      .replace(/\bdc\b/g, "duoc")
+      .replace(/\b(?:bth|bt)\b/g, "binh thuong")
+      .replace(/\bvs\b/g, "voi")
+      .replace(/\bxs\b/g, "xac suat")
+      .replace(/\bkg\b/g, "kieu gene")
+      .replace(/\bslts\b/g, "sang loc truoc sinh")
+      .replace(/\bdtyh\b/g, "di truyen y hoc")
+      .replace(/\b(?:dttv|tvdt)\b/g, "di truyen tu van")
+      .replace(/\bgp\b/g, "giam phan")
+      .replace(/\bnp\b/g, "nguyen phan")
+      .replace(/\bnsx\b/g, "nst")
+      .replace(/\bbieu\s+hinh(?=\s+(?:ra|thanh|kieu|o))/g, "bieu hien")
+      .replace(/\bbao\s+la\s+gom\b/g, "bao gom")
+      .replace(/\ballele\s+tuong\s+dong\b/g, "allele tuong ung");
   }
 
   // Build 1-to-1 parallel stripped string + raw index maps so any match on
@@ -254,6 +276,62 @@
       label: "Diễn đạt chưa học thuật",
       reason: "Dùng thuật ngữ ngắn gọn, chính xác “di truyền”.",
     },
+    {
+      id: "w_nsx_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))nsx(?=$|[^\p{L}])/giu,
+      fixTo: "NST",
+      label: "Gõ nhầm “NSX” → “NST”",
+      reason: "NSX là “nhà sản xuất” rồi 😅 — trong Sinh học viết đúng là “NST” (nhiễm sắc thể) nhé!",
+    },
+    {
+      id: "w_bieuhinh_typo",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))bi[ểe]u\s+h[ìi]nh(?=\s+(?:ra|th[àa]nh|ki[ểe]u|[ởo]))/giu,
+      fixTo: "biểu hiện",
+      label: "Gõ nhầm “biểu hình” → “biểu hiện”",
+      reason: "Động từ chuẩn là “biểu hiện” (biểu hiện ra kiểu hình), không phải “biểu hình” nhé!",
+    },
+    {
+      id: "w_baolagom",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))bao\s+l[àa]\s+g[ồo]m(?=$|[^\p{L}])/giu,
+      fixTo: "bao gồm",
+      label: "Thừa chữ “bao là gồm” → “bao gồm”",
+      reason: "Bỏ chữ “là” để câu văn gọn, mượt và chuẩn xác hơn.",
+    },
+    {
+      id: "w_allele_tuongdong",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(?:allele|alen)\s+t[ươu][ơo]ng\s+đ[ồo]ng(?=$|[^\p{L}])/giu,
+      fixTo: "allele tương ứng",
+      label: "Chuẩn hóa thuật ngữ: “allele tương ứng”",
+      reason: "Cặp NST mới gọi là “tương đồng”, còn allele đối diện trên NST kia trong SGK KNTT gọi chuẩn là “allele tương ứng” (vẫn được tính ý đúng nhưng sửa vậy cho ăn trọn điểm tối đa!).",
+    },
+    {
+      id: "w_short_ko",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(?:ko|k0|khg)(?=$|[^\p{L}])/giu,
+      fixTo: "không",
+      label: "Viết tắt “ko” → “không”",
+      reason: "Hệ thống vẫn hiểu ý bạn viết tắt, nhưng khi làm bài tự luận trên giấy thi nhớ viết đầy đủ “không” để không bị trừ điểm trình bày nhé!",
+    },
+    {
+      id: "w_short_dc",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))(?:đc|dc)(?=$|[^\p{L}])/giu,
+      fixTo: "được",
+      label: "Viết tắt “đc” → “được”",
+      reason: "Nên viết đầy đủ “được” trong bài thi tự luận để đảm bảo hình thức trình bày.",
+    },
+    {
+      id: "w_short_bth",
+      mode: "raw",
+      regex: /(?:^|(?<=[^\p{L}]))bth(?=$|[^\p{L}])/giu,
+      fixTo: "bình thường",
+      label: "Viết tắt “bth” → “bình thường”",
+      reason: "Nên viết đầy đủ “bình thường” trong bài thi tự luận.",
+    },
   ];
 
   // ==========================================================================
@@ -314,12 +392,30 @@
           reason: "Nam giới chỉ có 1 NST X (cặp XY) và trên Y không có allele tương ứng, nên CHỈ CẦN 1 allele lặn trên X đã biểu hiện thành kiểu hình bệnh/tính trạng lặn.",
         },
         {
+          id: "f142_trao_doi_cheo",
+          mode: "stripped",
+          regex: /trao\s+doi\s+cheo/gi,
+          fixTo: "di truyền chéo",
+          label: "Nhầm thuật ngữ: “trao đổi chéo” ≠ “di truyền chéo”!",
+          reason: "“Trao đổi chéo” là cơ chế hoán vị gene ở kì đầu giảm phân I; còn đặc điểm của gene trên vùng không tương đồng của NST X phải gọi chuẩn là “di truyền chéo” (bố → con gái, mẹ → con trai) nhé!",
+        },
+        {
           id: "f142_y_both_sex",
           mode: "stripped",
           regex: /(?:tren[^.\n,;]{0,24}\by\b)[^.\n,;]{0,50}(?:bieu\s+hien\s+o\s+ca\s+nam\s+va\s+nu|truyen\s+cho\s+con\s+gai)/gi,
           fixTo: "trên vùng không tương đồng của NST Y: di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới)",
           label: "Sai đối tượng biểu hiện của NST Y",
           reason: "Con gái (XX) không nhận NST Y từ bố, nên gene nằm trên vùng không tương đồng của NST Y CHỈ biểu hiện ở nam giới.",
+        },
+      ],
+      wordingRules: [
+        {
+          id: "w142_truyen_thang",
+          mode: "raw",
+          regex: /(?<!di\s)(?:^|(?<=[^\p{L}]))truy[ềe]n\s+th[ẳa]ng(?=$|[^\p{L}])/giu,
+          fixTo: "di truyền thẳng",
+          label: "Nên viết đủ cụm “di truyền thẳng”",
+          reason: "Ý đúng rồi! Viết đầy đủ cụm chuẩn SGK là “di truyền thẳng” cho chắc điểm nhé.",
         },
       ],
       rubric: [
@@ -330,8 +426,8 @@
           hint: "Cần nêu đủ 2 vế: mang gene xác định giới tính VÀ các gene quy định tính trạng khác (liên quan/không liên quan giới tính).",
           sampleSentence: "- Nhiễm sắc thể giới tính là loại nhiễm sắc thể mang gene xác định giới tính và các gene quy định những tính trạng liên quan hoặc không liên quan đến giới tính.",
           matchGroups: [
-            /(xac dinh gioi tinh|quy dinh gioi tinh)/,
-            /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac)/,
+            { tag: "gene xác định giới tính", re: /(xac dinh gioi tinh|quy dinh gioi tinh|qui dinh gioi tinh)/ },
+            { tag: "gene quy định tính trạng khác", re: /(tinh trang (?:lien quan|khong lien quan|thuong|khac)|cac gene khac|lien quan.*khong lien quan)/ },
           ],
         },
         {
@@ -341,8 +437,8 @@
           hint: "Nêu rõ cụm 'di truyền chéo' và hướng truyền: bố truyền X cho con gái, mẹ truyền X cho con trai.",
           sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST X: Có hiện tượng di truyền chéo (bố truyền NST X cho con gái, mẹ truyền NST X cho con trai).",
           matchGroups: [
-            /di truyen cheo/,
-            /(bo.*con gai|me.*con trai)/,
+            { tag: "cụm 'di truyền chéo'", re: /(di truyen cheo|truyen cheo)/ },
+            { tag: "hướng truyền bố → con gái, mẹ → con trai", re: /(bo[^.\n;]{0,30}con gai|me[^.\n;]{0,30}con trai)/ },
           ],
         },
         {
@@ -352,8 +448,8 @@
           hint: "Phải nhấn mạnh ở nam (XY) chỉ cần 1 allele lặn trên X đã biểu hiện vì trên Y không có allele tương ứng.",
           sampleSentence: "- Ở nam giới (XY), chỉ cần mang 1 allele lặn trên vùng không tương đồng của X đã biểu hiện thành kiểu hình (vì trên Y không có allele tương ứng).",
           matchGroups: [
-            /(nam|xy)/,
-            /(1\s*(?:allele|alen|gen)|mot\s*(?:allele|alen|gen)|khong co allele tuong ung|tren y khong co)/,
+            { tag: "đối tượng nam giới (XY)", re: /(nam|con trai|xy)/ },
+            { tag: "chỉ cần 1 allele lặn trên X / Y không có allele tương ứng", re: /(chi can\s*(?:1|mot)?\s*(?:mang\s*)?(?:allele|alen|gene?)\s*lan|1\s*(?:allele|alen|gene?)\s*lan|mot\s*(?:allele|alen|gene?)\s*lan|khong co\s*(?:allele|alen|gene?)\s*tuong\s*(?:ung|dong)|tren y khong co|y khong co)/ },
           ],
         },
         {
@@ -363,8 +459,8 @@
           hint: "Nêu rõ cụm 'di truyền thẳng', bố → 100% con trai, chỉ biểu hiện ở nam giới.",
           sampleSentence: "- Đặc điểm di truyền của gene trên vùng không tương đồng của NST Y: Có hiện tượng di truyền thẳng từ bố cho 100% con trai (chỉ biểu hiện ở nam giới).",
           matchGroups: [
-            /di truyen thang/,
-            /(100%.*con trai|chi.*nam|bo.*con trai)/,
+            { tag: "di truyền thẳng", re: /(di truyen thang|truyen thang)/ },
+            { tag: "bố → 100% con trai / chỉ ở nam", re: /(100%[^.\n;]{0,28}(?:con trai|nam|bo)|toan bo con trai|chi[^.\n;]{0,20}(?:nam|con trai)|bo[^.\n;]{0,25}con trai)/ },
           ],
         },
       ],
@@ -398,8 +494,8 @@
           hint: "Cần nêu: ứng dụng hiểu biết di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị bệnh/tật di truyền.",
           sampleSentence: "- Di truyền y học: Là ngành khoa học ứng dụng các hiểu biết về di truyền học người vào y học để giải thích nguyên nhân, chẩn đoán, phòng ngừa và điều trị các bệnh, tật di truyền.",
           matchGroups: [
-            /(di truyen y hoc|y hoc)/,
-            /(chan doan|phong ngua|dieu tri|nguyen nhan)/,
+            { tag: "khái niệm di truyền y học", re: /(di truyen y hoc|y hoc)/ },
+            { tag: "chẩn đoán/phòng ngừa/điều trị/nguyên nhân", re: /(chan doan|phong ngua|dieu tri|nguyen nhan|chua tri)/ },
           ],
         },
         {
@@ -409,9 +505,9 @@
           hint: "Nêu rõ 3 việc: cung cấp thông tin, dự đoán nguy cơ ở đời con và đưa ra lời khuyên cho cá nhân/gia đình.",
           sampleSentence: "- Di truyền tư vấn: Là lĩnh vực cung cấp thông tin, dự đoán nguy cơ mắc bệnh/tật di truyền ở đời con và đưa ra lời khuyên phù hợp cho cá nhân, gia đình.",
           matchGroups: [
-            /(di truyen tu van|tu van di truyen)/,
-            /(du doan|nguy co|xac suat|kha nang)/,
-            /(loi khuyen)/,
+            { tag: "di truyền tư vấn", re: /(di truyen tu van|tu van di truyen)/ },
+            { tag: "dự đoán nguy cơ/xác suất", re: /(du doan|nguy co|xac suat|kha nang)/ },
+            { tag: "đưa ra lời khuyên", re: /(loi khuyen|khuyen)/ },
           ],
         },
         {
@@ -421,9 +517,9 @@
           hint: "Liệt kê rõ đủ 3 bước: (1) Thu thập thông tin, lập phả hệ, xét nghiệm; (2) Xác định nguyên nhân, quy luật, tính xác suất nguy cơ; (3) Đưa lời khuyên.",
           sampleSentence: "- Quy trình 3 bước: (1) Thu thập thông tin, lập phả hệ và làm xét nghiệm chẩn đoán → (2) Xác định nguyên nhân, quy luật di truyền và tính xác suất/nguy cơ mắc bệnh ở đời con → (3) Đưa ra lời khuyên phù hợp về hôn nhân, sinh sản và chăm sóc.",
           matchGroups: [
-            /(thu thap|pha he|xet nghiem)/,
-            /(nguyen nhan|quy luat|xac suat|nguy co)/,
-            /(loi khuyen|hon nhan|sinh san|cham soc)/,
+            { tag: "Bước 1: thu thập/phả hệ/xét nghiệm", re: /(thu thap|pha he|xet nghiem|hoi benh)/ },
+            { tag: "Bước 2: xác định nguyên nhân/tính nguy cơ", re: /(nguyen nhan|quy luat|xac suat|nguy co)/ },
+            { tag: "Bước 3: lời khuyên hôn nhân/sinh sản", re: /(loi khuyen|hon nhan|sinh san|cham soc|sinh con)/ },
           ],
         },
         {
@@ -433,9 +529,9 @@
           hint: "Nhấn mạnh phát hiện sớm bất thường NST/gene ngay từ trong bụng mẹ → tư vấn/điều trị/hạn chế trẻ dị tật bẩm sinh nặng.",
           sampleSentence: "- Ý nghĩa sàng lọc trước sinh: Giúp phát hiện sớm các bất thường về NST hoặc gene của thai nhi ngay từ trong bụng mẹ để kịp thời tư vấn, điều trị sớm hoặc có biện pháp chăm sóc phù hợp, hạn chế sinh ra trẻ bị dị tật bẩm sinh nặng.",
           matchGroups: [
-            /(phat hien som|bat thuong)/,
-            /(thai nhi|trong bung me|truoc sinh)/,
-            /(di tat|dieu tri|tu van|cham soc)/,
+            { tag: "phát hiện sớm bất thường", re: /(phat hien som|phat hien truoc|bat thuong|benh tat)/ },
+            { tag: "thai nhi trong bụng mẹ", re: /(thai nhi|thai|trong bung me|truoc sinh)/ },
+            { tag: "hạn chế dị tật / tư vấn / điều trị", re: /(di tat|dieu tri|tu van|cham soc|giam thieu|han che)/ },
           ],
         },
       ],
@@ -517,9 +613,9 @@
           hint: "Cần nêu đủ 2n = 46 (22 cặp NST thường + 1 cặp NST giới tính) và nữ XX, nam XY.",
           sampleSentence: "- Ở người, bộ NST lưỡng bội 2n = 46 gồm 22 cặp NST thường và 1 cặp NST giới tính: nữ giới có cặp NST giới tính XX, nam giới có cặp NST giới tính XY.",
           matchGroups: [
-            /(2n\s*=\s*46|46\s*nst|22\s*cap)/,
-            /(nu.*xx|xx.*nu)/,
-            /(nam.*xy|xy.*nam)/,
+            { tag: "2n = 46 (22 cặp thường)", re: /(2n\s*=\s*46|46\s*nst|22\s*cap)/ },
+            { tag: "nữ XX", re: /(?:nu|con gai|me)[^.\n;]{0,38}xx|xx[^.\n;]{0,24}(?:nu|con gai)/ },
+            { tag: "nam XY", re: /(?:nam|con trai|bo)[^.\n;]{0,38}xy|xy[^.\n;]{0,24}(?:nam|con trai)/ },
           ],
         },
         {
@@ -529,9 +625,9 @@
           hint: "Ghi rõ quá trình 'giảm phân': nữ tạo 1 loại trứng X; nam tạo 2 loại tinh trùng X và Y tỉ lệ 1 : 1.",
           sampleSentence: "- Khi giảm phân: nữ chỉ tạo 1 loại trứng mang NST X; nam tạo 2 loại tinh trùng mang NST X và NST Y với tỉ lệ ngang nhau 1 : 1.",
           matchGroups: [
-            /giam phan/,
-            /(1\s*loai\s*trung|mot\s*loai\s*trung|trung.*x)/,
-            /(2\s*loai\s*tinh trung|hai\s*loai\s*tinh trung|tinh trung.*x.*y)/,
+            { tag: "quá trình giảm phân", re: /giam phan/ },
+            { tag: "nữ tạo 1 loại trứng X", re: /(1\s*loai\s*trung|mot\s*loai\s*trung|trung[^.\n;]{0,15}x)/ },
+            { tag: "nam tạo 2 loại tinh trùng X, Y", re: /(2\s*loai\s*tinh trung|hai\s*loai\s*tinh trung|tinh trung[^.\n;]{0,25}x[^.\n;]{0,15}y)/ },
           ],
         },
         {
@@ -541,9 +637,9 @@
           hint: "Mô tả sự kết hợp giữa trứng X với tinh trùng X tạo hợp tử XX (nữ), và với tinh trùng Y tạo hợp tử XY (nam).",
           sampleSentence: "- Khi thụ tinh ngẫu nhiên: Trứng (X) kết hợp với tinh trùng (X) tạo hợp tử XX (phát triển thành nữ); Trứng (X) kết hợp với tinh trùng (Y) tạo hợp tử XY (phát triển thành nam).",
           matchGroups: [
-            /thu tinh/,
-            /(hop tu xx|xx.*nu)/,
-            /(hop tu xy|xy.*nam)/,
+            { tag: "sự thụ tinh", re: /thu tinh/ },
+            { tag: "hợp tử XX (nữ)", re: /(hop tu xx|xx[^.\n;]{0,24}(?:nu|con gai))/ },
+            { tag: "hợp tử XY (nam)", re: /(hop tu xy|xy[^.\n;]{0,24}(?:nam|con trai))/ },
           ],
         },
         {
@@ -553,9 +649,9 @@
           hint: "Phải giải thích vì sao gần 1:1: số lượng tinh trùng X và Y ngang nhau + thụ tinh ngẫu nhiên với xác suất như nhau.",
           sampleSentence: "- Vì số lượng tinh trùng X và Y tương đương nhau và sự thụ tinh diễn ra ngẫu nhiên với xác suất như nhau nên tỉ lệ nam : nữ khi sinh xấp xỉ 1 : 1.",
           matchGroups: [
-            /(tuong duong|ngang nhau|bang nhau|1\s*:\s*1|xac suat nhu nhau)/,
-            /(ngau nhien)/,
-            /(1\s*:\s*1|xap xi)/,
+            { tag: "tinh trùng X và Y ngang nhau", re: /(tuong duong|ngang nhau|bang nhau|nhu nhau|1\s*:\s*1|xac suat nhu nhau)/ },
+            { tag: "thụ tinh ngẫu nhiên", re: /(ngau nhien)/ },
+            { tag: "tỉ lệ xấp xỉ 1 : 1", re: /(1\s*:\s*1|xap xi)/ },
           ],
         },
       ],
@@ -589,9 +685,9 @@
           hint: "Cần nêu: cung cấp thông tin, dự đoán và đưa ra lời khuyên về khả năng xuất hiện/tái xuất hiện bệnh, tật di truyền ở đời sau.",
           sampleSentence: "- Di truyền tư vấn là lĩnh vực cung cấp thông tin, dự đoán và đưa ra lời khuyên cho các cặp vợ chồng hoặc gia đình về khả năng xuất hiện hay tái xuất hiện các bệnh, tật di truyền ở thế hệ sau.",
           matchGroups: [
-            /(cung cap thong tin|linh vuc)/,
-            /(du doan|kha nang xuat hien|nguy co)/,
-            /(loi khuyen)/,
+            { tag: "cung cấp thông tin", re: /(cung cap thong tin|linh vuc)/ },
+            { tag: "dự đoán nguy cơ", re: /(du doan|kha nang xuat hien|nguy co|xac suat)/ },
+            { tag: "đưa lời khuyên", re: /(loi khuyen|khuyen)/ },
           ],
         },
         {
@@ -601,9 +697,9 @@
           hint: "Ghi đủ: thu thập thông tin gia đình, lập sơ đồ phả hệ và làm xét nghiệm chẩn đoán.",
           sampleSentence: "  • Bước 1: Thu thập thông tin gia đình, lập sơ đồ phả hệ và tiến hành các xét nghiệm di truyền/sinh hóa cần thiết để chẩn đoán chính xác.",
           matchGroups: [
-            /(thu thap|thong tin gia dinh)/,
-            /(pha he)/,
-            /(xet nghiem|chan doan)/,
+            { tag: "thu thập thông tin", re: /(thu thap|thong tin gia dinh|hoi benh)/ },
+            { tag: "lập sơ đồ phả hệ", re: /(pha he)/ },
+            { tag: "xét nghiệm/chẩn đoán", re: /(xet nghiem|chan doan)/ },
           ],
         },
         {
@@ -613,9 +709,9 @@
           hint: "Nêu việc tính xác suất/nguy cơ mắc bệnh ở đời con và cung cấp thông tin cho gia đình.",
           sampleSentence: "  • Bước 2: Xác định quy luật di truyền, tính toán nguy cơ/xác suất mắc bệnh ở đời con và cung cấp đầy đủ thông tin khoa học cho gia đình.",
           matchGroups: [
-            /(quy luat|tinh toan|xac dinh)/,
-            /(xac suat|nguy co)/,
-            /(gia dinh|thong bao|cung cap)/,
+            { tag: "xác định quy luật/tính toán", re: /(quy luat|tinh toan|xac dinh)/ },
+            { tag: "xác suất/nguy cơ đời con", re: /(xac suat|nguy co)/ },
+            { tag: "thông báo gia đình", re: /(gia dinh|thong bao|cung cap)/ },
           ],
         },
         {
@@ -625,8 +721,8 @@
           hint: "Nêu đưa ra lời khuyên về kết hôn/sinh con, sàng lọc trước sinh và điều trị/chăm sóc.",
           sampleSentence: "  • Bước 3: Đưa ra lời khuyên phù hợp về kết hôn, sinh con, áp dụng kĩ thuật sàng lọc trước sinh và biện pháp điều trị, chăm sóc.",
           matchGroups: [
-            /(loi khuyen)/,
-            /(ket hon|hon nhan|sinh con|sinh san|sang loc|dieu tri|cham soc)/,
+            { tag: "đưa ra lời khuyên", re: /(loi khuyen|khuyen)/ },
+            { tag: "hôn nhân/sinh sản/sàng lọc/chăm sóc", re: /(ket hon|hon nhan|sinh con|sinh san|sang loc|dieu tri|cham soc)/ },
           ],
         },
       ],
@@ -685,10 +781,10 @@
           hint: "Ghi rõ I1: X^h Y (nam bị bệnh) và I2: X^H X^H (bà không mang allele bệnh).",
           sampleSentence: "  • I1 (nam bị bệnh): X^h Y; I2 (bình thường, không mang allele gây bệnh): X^H X^H.",
           matchGroups: [
-            /i\s*1[^.\n;]{0,30}x\s*\^?\s*h\s*y/i,
-            /i\s*2[^.\n;]{0,40}x\s*\^?\s*h\s*x\s*\^?\s*h/i,
+            { tag: "I1: X^h Y", re: /i1/ },
+            { tag: "I2: X^H X^H", re: /i2/ },
           ],
-          checkRawNorm: true,
+          checkEs146: true,
         },
         {
           id: "c146_gen2",
@@ -697,11 +793,11 @@
           hint: "Ghi đủ cả 3 người: II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1); II3: X^H Y.",
           sampleSentence: "  • II1: X^H Y; II2: X^H X^h (nhận X^h từ bố I1 và X^H từ mẹ I2); II3: X^H Y.",
           matchGroups: [
-            /ii\s*1[^.\n;]{0,30}xhy/,
-            /ii\s*2[^.\n;]{0,40}xhxh/,
-            /ii\s*3[^.\n;]{0,40}xhy/,
+            { tag: "II1: X^H Y", re: /ii1/ },
+            { tag: "II2: X^H X^h", re: /ii2/ },
+            { tag: "II3: X^H Y", re: /ii3/ },
           ],
-          checkBioNorm: true,
+          checkEs146: true,
         },
         {
           id: "c146_gen3",
@@ -710,10 +806,10 @@
           hint: "Ghi rõ III2: X^h Y và III1 có thể là X^H X^H hoặc X^H X^h (tỉ lệ 1/2 : 1/2).",
           sampleSentence: "  • III2 (con trai bị bệnh): X^h Y; III1 (con gái bình thường): có thể mang kiểu gene X^H X^H hoặc X^H X^h (xác suất 1/2 : 1/2).",
           matchGroups: [
-            /iii\s*2[^.\n;]{0,40}xhy/,
-            /iii\s*1[^.\n;]{0,60}xhxh/,
+            { tag: "III2: X^h Y", re: /iii2/ },
+            { tag: "III1: X^H X^H / X^H X^h", re: /iii1/ },
           ],
-          checkBioNorm: true,
+          checkEs146: true,
         },
         {
           id: "c146_cross",
@@ -722,7 +818,7 @@
           hint: "Viết rõ phép lai giữa II1 (X^H Y) và II2 (X^H X^h) cùng 4 tổ hợp F: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
           sampleSentence: "  • Phép lai II1 (X^H Y) × II2 (X^H X^h) cho đời con: 1/4 X^H X^H : 1/4 X^H X^h : 1/4 X^H Y : 1/4 X^h Y.",
           matchGroups: [
-            /(xhy[^.\n;]{0,24}x[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}x[^.\n;]{0,24}xhy)/,
+            { tag: "phép lai X^H Y × X^H X^h", re: /(xhy[^.\n;]{0,24}x[^.\n;]{0,24}xhxh|xhxh[^.\n;]{0,24}x[^.\n;]{0,24}xhy)/ },
           ],
           checkBioNorm: true,
         },
@@ -733,7 +829,7 @@
           hint: "Chốt đáp số xác suất con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
           sampleSentence: "  • Vậy xác suất sinh người con thứ ba là con trai không mắc bệnh máu khó đông (X^H Y) = 1/4 = 25%.",
           matchGroups: [
-            /(1\/4|25%)/,
+            { tag: "đáp số 1/4 (25% / 0,25)", re: /(1\/4|25%|0\.25)/ },
           ],
           checkBioNorm: true,
         },
@@ -787,8 +883,8 @@
           hint: "Chỉ ra cặp I1 × I2 (hoặc I3 × I4) bình thường sinh con bị bệnh (II1, II4) ⇒ bệnh do allele lặn.",
           sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
           matchGroups: [
-            /(bo me binh thuong|i1.*i2|i3.*i4)/,
-            /(lan)/,
+            { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4)/ },
+            { tag: "kết luận allele lặn", re: /(lan)/ },
           ],
         },
         {
@@ -798,8 +894,8 @@
           hint: "Chỉ ra con gái II4 bị bệnh nhưng bố I3 bình thường ⇒ loại NST X và Y ⇒ nằm trên NST thường.",
           sampleSentence: "  • Người con gái II4 bị bệnh mà bố I3 bình thường → gene không thể nằm trên vùng không tương đồng của NST X hoặc Y → vậy gene nằm trên NST thường.",
           matchGroups: [
-            /(ii4|nu.*benh|con gai.*benh)/,
-            /(nst thuong)/,
+            { tag: "dẫn chứng nữ II4 bệnh, bố I3 bình thường", re: /(ii4|nu[^.\n;]{0,18}benh|con gai[^.\n;]{0,18}benh)/ },
+            { tag: "kết luận NST thường", re: /(nst thuong)/ },
           ],
         },
         {
@@ -809,8 +905,8 @@
           hint: "Cẩn thận bẫy 1/2! Bố mẹ Aa × Aa → con bình thường là 1/3 AA : 2/3 Aa → giao tử a = 1/3, A = 2/3.",
           sampleSentence: "b) Cả II2 và II3 đều bình thường (sinh ra từ bố mẹ Aa × Aa) có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).",
           matchGroups: [
-            /(1\/3\s*aa|2\/3\s*aa)/,
-            /(1\/3)/,
+            { tag: "tỉ lệ 1/3 AA : 2/3 Aa", re: /(1\/3\s*aa|2\/3\s*aa)/ },
+            { tag: "giao tử a = 1/3", re: /(1\/3)/ },
           ],
           checkBioNorm: true,
         },
@@ -821,8 +917,8 @@
           hint: "Nhớ lấy phần bù: bị bệnh = 1/3 × 1/3 = 1/9 ⇒ KHÔNG bị bệnh = 1 − 1/9 = 8/9 (≈ 88,89%).",
           sampleSentence: "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9 → xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).",
           matchGroups: [
-            /1\/9/,
-            /(8\/9|88\.89|88\.9)/,
+            { tag: "bị bệnh = 1/9", re: /1\/9/ },
+            { tag: "không bị bệnh = 8/9 (88,89%)", re: /(8\/9|88\.89|88\.9)/ },
           ],
           checkBioNorm: true,
         },
@@ -833,7 +929,7 @@
           hint: "Gợi ý xét nghiệm gene để xác định kiểu gene vợ chồng, sàng lọc sơ sinh và chế độ ăn ít phenylalanine.",
           sampleSentence: "  • Lời khuyên tư vấn: Cặp vợ chồng nên xét nghiệm gene để biết có cùng mang allele bệnh (Aa) hay không; đồng thời khám sàng lọc sơ sinh ngay khi trẻ chào đời để phát hiện sớm và áp dụng chế độ ăn ít phenylalanine.",
           matchGroups: [
-            /(xet nghiem|sang loc|che do an|phenylalanine|tu van)/,
+            { tag: "tư vấn / xét nghiệm / sàng lọc / ăn kiêng", re: /(xet nghiem|sang loc|che do an|kieng\s+phenylalanine|phenylalanine|tu van)/ },
           ],
         },
       ],
@@ -932,18 +1028,56 @@
     return out;
   }
 
-  // Specialized exact check for I1/I2 in pdf_es146 (needs case sensitivity for H vs h)
-  function evalEs146I1I2(raw) {
+  // Specialized smart genotype extractor for pdf_es146 (supports both individual
+  // lines like "I1: X^hY" AND grouped notation like "I1, III2: X^hY; II1, II3: X^HY")
+  function evalEs146Rubric(raw, critId) {
     const clean = raw.replace(/\s+/g, " ");
-    const hasI1 = /I\s*1[^.\n;]{0,40}X\s*\^?\s*h\s*Y/.test(clean);
-    const hasI2 = /I\s*2[^.\n;]{0,50}X\s*\^?\s*H\s*X\s*\^?\s*H/.test(clean);
-    return [hasI1, hasI2];
+    const personHas = (personRe, genoRe) => {
+      // Direct form: "II1 ... X^H Y"
+      const directRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)[^.\\n;]{0,55}${genoRe.source}`);
+      if (directRe.test(clean)) return true;
+      // Grouped form: "I1, III2: X^hY" or "II1 và II3 là X^HY"
+      const clauses = clean.split(/[.;\n]+/);
+      for (const cl of clauses) {
+        if (!genoRe.test(cl)) continue;
+        const idxGeno = cl.search(genoRe);
+        const before = cl.slice(0, idxGeno);
+        const pRe = new RegExp(`(?<![IVXivx])${personRe.source}(?!\\d)`);
+        if (pRe.test(before)) return true;
+      }
+      return false;
+    };
+    const gXhY_low = /X\s*\^?\s*h\s*Y/;
+    const gXHY_hi = /X\s*\^?\s*H\s*Y/;
+    const gXHXH = /X\s*\^?\s*H\s*X\s*\^?\s*H/;
+    const gXHXh = /X\s*\^?\s*H\s*X\s*\^?\s*h/;
+
+    if (critId === "c146_gen1") {
+      return [
+        personHas(/I\s*1/, gXhY_low),
+        personHas(/I\s*2/, gXHXH),
+      ];
+    }
+    if (critId === "c146_gen2") {
+      return [
+        personHas(/II\s*1/, gXHY_hi),
+        personHas(/II\s*2/, gXHXh),
+        personHas(/II\s*3/, gXHY_hi),
+      ];
+    }
+    if (critId === "c146_gen3") {
+      return [
+        personHas(/III\s*2/, gXhY_low),
+        personHas(/III\s*1/, gXHXH) || personHas(/III\s*1/, gXHXh),
+      ];
+    }
+    return [];
   }
 
   function evaluateRubric(essayId, spec, raw, idxObj) {
     const bioNorm = normBio(raw);
     const bioLowerNoGap = bioNorm.replace(/\s+/g, "");
-    const stripped = idxObj.text;
+    const strippedExpanded = expandStudentShorthand(idxObj.text);
 
     let totalWeight = 0;
     let earnedWeight = 0;
@@ -955,19 +1089,26 @@
       totalWeight += crit.weight;
       let matchedFlags = [];
 
-      if (essayId === "pdf_es146" && crit.id === "c146_gen1") {
-        matchedFlags = evalEs146I1I2(raw);
+      if (essayId === "pdf_es146" && crit.checkEs146) {
+        matchedFlags = evalEs146Rubric(raw, crit.id);
       } else {
-        const hay = crit.checkBioNorm ? bioNorm : stripped;
-        matchedFlags = crit.matchGroups.map((re) => {
+        const hay = crit.checkBioNorm ? bioNorm : strippedExpanded;
+        matchedFlags = crit.matchGroups.map((mg) => {
+          const re = mg instanceof RegExp ? mg : mg.re;
           if (re.test(hay)) return true;
-          if (crit.checkBioNorm) {
-            const altHay = bioLowerNoGap;
-            if (re.test(altHay)) return true;
-          }
+          if (crit.checkBioNorm && re.test(bioLowerNoGap)) return true;
           return false;
         });
       }
+
+      const matchedTags = [];
+      const missingTags = [];
+      crit.matchGroups.forEach((mg, idx) => {
+        const tag = mg instanceof RegExp ? null : mg.tag;
+        if (!tag) return;
+        if (matchedFlags[idx]) matchedTags.push(tag);
+        else missingTags.push(tag);
+      });
 
       const hit = matchedFlags.filter(Boolean).length;
       const total = matchedFlags.length;
@@ -993,6 +1134,8 @@
         status,
         hit,
         total,
+        matchedTags,
+        missingTags,
         hint: crit.hint,
         sampleSentence: crit.sampleSentence,
       };
@@ -1065,6 +1208,11 @@
     let candidates = [];
     for (const r of spec.factualRules) {
       candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "factual"));
+    }
+    if (Array.isArray(spec.wordingRules)) {
+      for (const r of spec.wordingRules) {
+        candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "wording"));
+      }
     }
     for (const r of GLOBAL_WORDING_RULES) {
       candidates = candidates.concat(collectRuleMatches(r, raw, idxObj, "wording"));
@@ -1293,6 +1441,17 @@
                         <strong>${escHtml(cr.label)}</strong>
                         <span class="eg-crit-pts">${cr.earned}/${cr.weight}đ • ${stLabel}</span>
                       </div>
+                      ${
+                        cr.status === "partial" && ((cr.matchedTags && cr.matchedTags.length) || (cr.missingTags && cr.missingTags.length))
+                          ? `<div class="eg-crit-sub">${
+                              cr.matchedTags.length ? `<span class="eg-sub-ok">✓ Đã có: <strong>${escHtml(cr.matchedTags.join(", "))}</strong></span>` : ""
+                            }${
+                              cr.matchedTags.length && cr.missingTags.length ? " • " : ""
+                            }${
+                              cr.missingTags.length ? `<span class="eg-sub-miss">⚠ Còn thiếu: <strong>${escHtml(cr.missingTags.join(", "))}</strong></span>` : ""
+                            }</div>`
+                          : ""
+                      }
                       ${
                         cr.status === "full"
                           ? ""

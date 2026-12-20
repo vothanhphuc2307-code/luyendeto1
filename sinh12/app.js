@@ -4000,6 +4000,12 @@
       });
     });
     root.querySelectorAll("[data-exessay]").forEach((ta) => {
+      ta.addEventListener("focus", () => {
+        if (window.BIO12_STUDY_PET) window.BIO12_STUDY_PET.watchElement(ta, ta.dataset.exessay);
+      });
+      ta.addEventListener("blur", () => {
+        if (window.BIO12_STUDY_PET) window.BIO12_STUDY_PET.stopWatching();
+      });
       ta.addEventListener("input", (e) => {
         const eid = ta.dataset.exessay;
         state.exam.essayAns[eid] = e.target.value;
@@ -4007,6 +4013,10 @@
         if (pal) pal.classList.toggle("answered", String(e.target.value).trim() !== "");
         const card = ta.closest(".q-card");
         saveExamDraft(card ? card.id : null);
+        if (window.BIO12_STUDY_PET) {
+          const an = window.BIO12_ESSAY_GRADER ? window.BIO12_ESSAY_GRADER.analyze(eid, e.target.value) : null;
+          window.BIO12_STUDY_PET.onTyping(ta, eid, an);
+        }
       });
     });
     root.querySelectorAll("[data-scroll]").forEach((b) => {
@@ -4454,6 +4464,7 @@
 
     // Essay events
     const egRef = window.BIO12_ESSAY_GRADER;
+    const petRef = window.BIO12_STUDY_PET;
     const esDebounceTimers = {};
     function refreshEssayFeedback(id, forceOpen) {
       if (!egRef) return;
@@ -4470,14 +4481,63 @@
       }
     }
 
+    function runEssayFixAll(id) {
+      if (!egRef) return;
+      const ta = root.querySelector(`[data-es-draft="${id}"]`);
+      const curText = ta ? ta.value : state.essay.drafts[id] || "";
+      const out = egRef.applyAllFixes(id, curText);
+      state.essay.drafts[id] = out.text;
+      state.essay.checked[id] = true;
+      if (ta) ta.value = out.text;
+      saveEssayDrafts();
+      refreshEssayFeedback(id, true);
+      toast(`🪄 Đã tự động sửa ${out.fixedCount} lỗi câu chữ!`);
+      if (petRef) {
+        petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
+          onFixAll: () => runEssayFixAll(id),
+          onInsertAll: () => runEssayInsertAll(id),
+        });
+      }
+    }
+
+    function runEssayInsertAll(id) {
+      if (!egRef) return;
+      const ta = root.querySelector(`[data-es-draft="${id}"]`);
+      const curText = ta ? ta.value : state.essay.drafts[id] || "";
+      const out = egRef.appendAllMissing(id, curText);
+      state.essay.drafts[id] = out.text;
+      state.essay.checked[id] = true;
+      if (ta) ta.value = out.text;
+      saveEssayDrafts();
+      refreshEssayFeedback(id, true);
+      toast(`🧩 Đã bổ sung ${out.addedCount} ý còn thiếu!`);
+      if (petRef) {
+        petRef.playFixAnimation(ta, egRef.analyze(id, out.text), {
+          onFixAll: () => runEssayFixAll(id),
+          onInsertAll: () => runEssayInsertAll(id),
+        });
+      }
+    }
+
     root.querySelectorAll("[data-es-draft]").forEach((ta) => {
+      ta.addEventListener("focus", () => {
+        if (petRef) petRef.watchElement(ta, ta.dataset.esDraft);
+      });
+      ta.addEventListener("blur", () => {
+        if (petRef) petRef.stopWatching();
+      });
       ta.addEventListener("input", (e) => {
         const id = ta.dataset.esDraft;
         state.essay.drafts[id] = e.target.value;
         saveEssayDrafts();
         if (egRef) {
           clearTimeout(esDebounceTimers[id]);
-          esDebounceTimers[id] = setTimeout(() => refreshEssayFeedback(id, false), 220);
+          esDebounceTimers[id] = setTimeout(() => {
+            refreshEssayFeedback(id, false);
+            if (petRef) petRef.onTyping(ta, id, egRef.analyze(id, e.target.value));
+          }, 220);
+        } else if (petRef) {
+          petRef.onTyping(ta, id, null);
         }
       });
     });
@@ -4488,7 +4548,14 @@
         const draftVal = String(state.essay.drafts[id] || "").trim();
         state.essay.checked[id] = true;
         refreshEssayFeedback(id, true);
+        const ta = root.querySelector(`[data-es-draft="${id}"]`);
         const host = root.querySelector(`[data-es-feedback="${id}"]`);
+        if (petRef) {
+          petRef.inspectAndReact(ta || host, id, egRef.analyze(id, draftVal), {
+            onFixAll: () => runEssayFixAll(id),
+            onInsertAll: () => runEssayInsertAll(id),
+          });
+        }
         if (!draftVal) {
           toast("Hãy gõ vài dòng bài làm của bạn trước rồi bấm kiểm tra nhé!");
         } else if (host) {
@@ -4529,16 +4596,17 @@
           saveEssayDrafts();
           refreshEssayFeedback(id, true);
           toast("✨ Đã sửa lỗi vừa chọn!");
+          if (petRef) {
+            petRef.playFixAnimation(ta, egRef.analyze(id, next), {
+              onFixAll: () => runEssayFixAll(id),
+              onInsertAll: () => runEssayInsertAll(id),
+            });
+          }
           return;
         }
         const fixAllBtn = e.target.closest("[data-eg-fix-all]");
         if (fixAllBtn) {
-          const out = egRef.applyAllFixes(id, curText);
-          state.essay.drafts[id] = out.text;
-          if (ta) ta.value = out.text;
-          saveEssayDrafts();
-          refreshEssayFeedback(id, true);
-          toast(`🪄 Đã tự động sửa ${out.fixedCount} lỗi câu chữ!`);
+          runEssayFixAll(id);
           return;
         }
         const insOneBtn = e.target.closest("[data-eg-insert-crit]");
@@ -4550,16 +4618,17 @@
           saveEssayDrafts();
           refreshEssayFeedback(id, true);
           toast("➕ Đã chèn ý chuẩn vào bài nháp của bạn!");
+          if (petRef) {
+            petRef.playFixAnimation(ta, egRef.analyze(id, next), {
+              onFixAll: () => runEssayFixAll(id),
+              onInsertAll: () => runEssayInsertAll(id),
+            });
+          }
           return;
         }
         const insAllBtn = e.target.closest("[data-eg-insert-all]");
         if (insAllBtn) {
-          const out = egRef.appendAllMissing(id, curText);
-          state.essay.drafts[id] = out.text;
-          if (ta) ta.value = out.text;
-          saveEssayDrafts();
-          refreshEssayFeedback(id, true);
-          toast(`🧩 Đã bổ sung ${out.addedCount} ý còn thiếu!`);
+          runEssayInsertAll(id);
         }
       });
     });
