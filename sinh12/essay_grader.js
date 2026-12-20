@@ -1174,7 +1174,7 @@
       hints: [
         {
           title: "Mức 1 • Khung sườn ý chính",
-          body: "a) Tìm cặp bố mẹ bình thường sinh con bị bệnh → kết luận trội/lặn.\n• Nhìn nữ bị bệnh (II4) và bố (I3) → loại NST X, Y → kết luận NST thường.\nb) Xác định tỉ lệ kiểu gene của II2 và II3 (cẩn thận bẫy 1/2!).\n• Tính xác suất con BỊ bệnh (aa) trước → lấy 1 trừ đi để ra KHÔNG bị bệnh.\n• Đưa lời khuyên tư vấn di truyền.",
+          body: "a) Tìm cặp bố mẹ bình thường sinh con bị bệnh (con trai II1 ở nhà trái, con gái II4 ở nhà phải) → kết luận allele lặn.\n• Nhìn con gái bị bệnh (II4, tròn đen) và bố (I3, vuông trắng) → loại NST X, Y → kết luận NST thường (lưu ý: không dùng con trai II1 để loại X!).\nb) Xác định tỉ lệ kiểu gene của II2 và II3 (cẩn thận bẫy 1/2!).\n• Tính xác suất con BỊ bệnh (aa) trước → lấy 1 trừ đi để ra KHÔNG bị bệnh.\n• Đưa lời khuyên tư vấn di truyền.",
         },
         {
           title: "Mức 2 • Công thức & tránh bẫy kinh điển",
@@ -1272,7 +1272,7 @@
           label: "Lập luận bệnh do allele lặn (bố mẹ bình thường sinh con bị bệnh)",
           weight: 2.0,
           hint: "Chỉ ra cặp I1 × I2 (hoặc I3 × I4) bình thường sinh con bị bệnh (II1, II4) ⇒ bệnh do allele lặn.",
-          sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
+          sampleSentence: "a) Quy luật di truyền: Bố mẹ bình thường (I1 – I2 sinh con trai II1 bị bệnh; I3 – I4 sinh con gái II4 bị bệnh) → bệnh do allele lặn quy định (A: bình thường, a: bị bệnh PKU).",
           starter: "Bố mẹ bình thường (I1 × I2, I3 × I4) sinh con bị bệnh → bệnh do allele ___.",
           matchGroups: [
             { tag: "bố mẹ bình thường sinh con bị bệnh", re: /(bo me (?:binh thuong|khong bi benh|khong mac benh)|i1[^.\n;]{0,12}i2|i3[^.\n;]{0,12}i4|bo me[^.\n;]{0,20}sinh con[^.\n;]{0,20}benh)/ },

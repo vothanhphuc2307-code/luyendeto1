@@ -880,6 +880,7 @@
     hintEssay,
     reactGeneral,
     setHidden,
+    isHidden: () => hidden,
     ensureMounted,
   };
 })();

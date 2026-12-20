@@ -293,6 +293,8 @@
       customMin: pd.customMin,
       shuffle: pd.shuffle,
       splitView: pd.splitView,
+      petHint: pd.petHint,
+      petHinted: pd.petHinted || {},
       viewerMode: pd.viewerMode,
       itemIds: pd.items.map((x) => x.id),
       optOrders: pd.optOrders,
@@ -341,6 +343,9 @@
     pd.customMin = saved.customMin || "";
     pd.shuffle = !!saved.shuffle;
     pd.splitView = saved.splitView !== false;
+    pd.petHint = saved.petHint !== false;
+    pd.petHinted = saved.petHinted && typeof saved.petHinted === "object" ? saved.petHinted : {};
+    pd.hadWrong = {};
     pd.viewerMode = saved.viewerMode || "quiz";
     pd.items = items;
     pd.optOrders = saved.optOrders || {};
@@ -454,6 +459,7 @@
       shuffle: false,
       splitView: typeof window !== "undefined" ? window.innerWidth > 900 : true,
       petHint: true,
+      petHinted: {},
       hadWrong: {},
       viewerMode: "quiz", // quiz | full
       items: [],
@@ -467,6 +473,8 @@
       paused: false,
       timerId: null,
       reviewFilter: "all",
+      expandAllWrong: true,
+      wrongFirst: true,
       lastResult: null,
     },
     games: {
@@ -501,13 +509,47 @@
 
   function fmtBio(s) {
     return esc(s)
+      .replace(/`([^`\n]+?)`/g, '<code class="bio-code">$1</code>')
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, "<em>$1</em>")
       .replace(/\n/g, "<br/>")
-      .replace(/\b([XIZ])\^([A-Za-z]+)/g, "$1<sup>$2</sup>")
+      .replace(/\b([XYIZ])\^([A-Za-z0-9]+)/g, "$1<sup>$2</sup>")
       .replace(/\bF([12a])\b/g, "F<sub>$1</sub>");
   }
 
-  function renderMcExplanation(q, picked, order) {
+  function adaptTrapForCorrect(note) {
+    return String(note || "")
+      .replace(/^Bạn chọn (ĐÚNG|SAI)\s+(?:là|tức là)\s+/i, "Nếu chọn nhầm $1 là ")
+      .replace(/^Bạn chọn (ĐÚNG|SAI)\s+/i, "Nếu chọn nhầm $1 ")
+      .replace(/^Nếu bạn chọn (ĐÚNG|SAI)/i, "Nếu chọn nhầm $1");
+  }
+
+  function buildSaMismatchDiag(q, userVal) {
+    const uStr = String(userVal || "").trim();
+    const aStr = String(q.answer || "").trim();
+    const uMatch = uStr.replace(/,/g, ".").match(/-?\d+(?:\.\d+)?/);
+    const aMatch = aStr.replace(/,/g, ".").match(/-?\d+(?:\.\d+)?/);
+    if (uMatch && aMatch) {
+      const uNum = Number(uMatch[0]);
+      const aNum = Number(aMatch[0]);
+      if (Number.isFinite(uNum) && Number.isFinite(aNum)) {
+        if (Math.abs(uNum * 100 - aNum) < 0.08 && aNum !== 0) {
+          return `Có vẻ bạn đang để dạng thập phân/tỉ lệ (<strong>${esc(uStr)}</strong>) mà quên nhân 100 để đổi sang phần trăm (%)!`;
+        }
+        if (Math.abs(uNum / 100 - aNum) < 0.005 && uNum !== 0) {
+          return `Đề đang yêu cầu giá trị thập phân/số nguyên (<strong>${esc(aStr)}</strong>), có vẻ bạn đang nhân thêm 100%!`;
+        }
+        if (Math.abs(uNum + aNum) < 0.01 && aNum !== 0) {
+          return `Đáp số bạn nhập (<strong>${esc(uStr)}</strong>) bị ngược dấu so với đáp án chuẩn (<strong>${esc(aStr)}</strong>)!`;
+        }
+      }
+    }
+    return `Đáp số bạn nhập (“<strong>${esc(uStr)}</strong>”) chưa khớp đáp án chuẩn (“<strong>${esc(aStr)}</strong>”) — hãy rà từng bước tính và bẫy sai bên dưới!`;
+  }
+
+  function renderMcExplanation(q, picked, order, opts) {
+    const expandAllWrong = !!(opts && opts.expandAllWrong);
+    const hintRec = opts && opts.hintRec && opts.hintRec.type === "mc" ? opts.hintRec : null;
     const ord = Array.isArray(order) && order.length === 4 ? order : [0, 1, 2, 3];
     const letterOf = (origIdx) => {
       const pos = ord.indexOf(origIdx);
@@ -515,19 +557,35 @@
     };
     const answered = picked !== undefined && picked !== null;
     const ok = answered && picked === q.answer;
+    const hintedBeforeRight =
+      ok && hintRec && hintRec.firstWrongVal !== undefined && hintRec.firstWrongVal !== q.answer;
+    const effectiveOk = ok && !hintedBeforeRight;
     const ansLetter = letterOf(q.answer);
+    const diagIdx = hintedBeforeRight ? hintRec.firstWrongVal : picked;
 
     const headText = !answered
-      ? `⚠️ Bạn bỏ trống câu này — Đáp án đúng là ${ansLetter}`
+      ? `⚠️ Bạn bỏ trống câu này — Đáp án chuẩn là ${ansLetter}`
+      : hintedBeforeRight
+      ? `🐾 Đã chọn sai trước đó (Bé Mèo nhắc) → Bạn đã đổi sang ${ansLetter} (Chuẩn)`
       : ok
       ? `✨ Chuẩn xác! Đáp án đúng là ${ansLetter}`
-      : `❌ Chưa đúng rồi! Bạn chọn ${letterOf(picked)} — Đáp án đúng là ${ansLetter}`;
+      : `❌ Chưa đúng rồi! Bạn chọn ${letterOf(picked)} — Đáp án chuẩn là ${ansLetter}`;
 
     const wrongDiagHtml =
-      answered && !ok
+      hintedBeforeRight
         ? `<div class="exp-wrong-diag">
-             <div class="exp-wrong-title">🔍 Vì sao bạn chọn ${letterOf(picked)} (“${fmtBio(q.options[picked])}”) lại sai?</div>
+             <div class="exp-wrong-title">🔍 Vì sao lần đầu bạn chọn ${letterOf(diagIdx)} (“${fmtBio(q.options[diagIdx])}”) lại SAI?</div>
+             <div>${fmtBio((q.wrongReasons && q.wrongReasons[diagIdx]) || "Phương án này không khớp với dữ kiện hoặc công thức chuẩn của bài toán.")}</div>
+           </div>`
+        : answered && !ok
+        ? `<div class="exp-wrong-diag">
+             <div class="exp-wrong-title">🔍 Vì sao bạn chọn ${letterOf(picked)} (“${fmtBio(q.options[picked])}”) lại SAI?</div>
              <div>${fmtBio((q.wrongReasons && q.wrongReasons[picked]) || "Phương án này không khớp với dữ kiện hoặc công thức chuẩn của bài toán.")}</div>
+           </div>`
+        : !answered
+        ? `<div class="exp-wrong-diag is-skipped">
+             <div class="exp-wrong-title">⚠️ Bạn chưa chọn đáp án ở câu này</div>
+             <div>Đáp án chuẩn là <strong>${ansLetter}</strong> (“${fmtBio(q.options[q.answer])}”) — xem phân tích từng bước và lí do các phương án kia không chuẩn ở bên dưới nhé!</div>
            </div>`
         : "";
 
@@ -541,27 +599,37 @@
     const stepsHtml =
       Array.isArray(q.steps) && q.steps.length
         ? `<div class="exp-steps">
-             <div class="exp-steps-title">📝 Giải chi tiết từng bước:</div>
+             <div class="exp-steps-title">📝 Giải thích chi tiết từng bước (vì sao đáp án ${ansLetter} chuẩn):</div>
              <ol class="exp-steps-list">
                ${q.steps.map((st) => `<li>${fmtBio(st)}</li>`).join("")}
              </ol>
            </div>`
         : `<div class="exp-steps"><div>${fmtBio(q.explanation)}</div></div>`;
 
-    const otherWrongIndices = ord.filter((origIdx) => origIdx !== q.answer && (ok || !answered || origIdx !== picked));
+    const otherWrongIndices = ord.filter((origIdx) => {
+      if (origIdx === q.answer) return false;
+      if (hintedBeforeRight) return origIdx !== diagIdx;
+      return ok || !answered || origIdx !== picked;
+    });
+    const othersSummary =
+      ok && !hintedBeforeRight
+        ? `🔎 Vì sao cả ${otherWrongIndices.length} phương án còn lại (${otherWrongIndices.map((idx) => letterOf(idx)).join(", ")}) đều KHÔNG chuẩn? (xem kỹ kể cả khi chọn đúng)`
+        : (answered && !ok) || hintedBeforeRight
+        ? `🔎 Vì sao ${otherWrongIndices.length} phương án còn lại (${otherWrongIndices.map((idx) => letterOf(idx)).join(", ")}) cũng KHÔNG chuẩn?`
+        : `🔎 Vì sao cả ${otherWrongIndices.length} phương án sai (${otherWrongIndices.map((idx) => letterOf(idx)).join(", ")}) đều KHÔNG chuẩn?`;
     const othersHtml =
       q.wrongReasons && otherWrongIndices.length
-        ? `<details class="exp-others">
-             <summary>🔎 Xem vì sao ${otherWrongIndices.length === 3 ? "cả 3 phương án sai" : "các phương án còn lại"} cũng sai (${otherWrongIndices.map((idx) => letterOf(idx)).join(", ")})</summary>
+        ? `<details class="exp-others"${expandAllWrong ? " open" : ""}>
+             <summary>${othersSummary}</summary>
              <div class="exp-others-list">
                ${otherWrongIndices
                  .map(
                    (origIdx) => `
                    <div class="exp-other-row">
                      <span class="exp-other-key">${letterOf(origIdx)}</span>
-                     <div>
-                       <div class="exp-other-opt">${fmtBio(q.options[origIdx])}</div>
-                       <div class="exp-other-why">${fmtBio(q.wrongReasons[origIdx] || "")}</div>
+                     <div class="exp-other-body">
+                       <div class="exp-other-opt">${fmtBio(q.options[origIdx])} <span class="exp-other-tag">✗ Không chuẩn</span></div>
+                       <div class="exp-other-why">${fmtBio(q.wrongReasons[origIdx] || "Phương án này không khớp với dữ kiện hoặc lí thuyết SGK KNTT.")}</div>
                      </div>
                    </div>`
                  )
@@ -571,7 +639,7 @@
         : "";
 
     return `
-      <div class="exp-box ${ok ? "" : "is-wrong"}">
+      <div class="exp-box ${effectiveOk ? "" : "is-wrong"}">
         <div class="exp-head">${headText}</div>
         ${renderSgkCite(q.id)}
         ${wrongDiagHtml}
@@ -583,11 +651,34 @@
       </div>`;
   }
 
-  function renderSaExplanation(q, ok, userVal) {
+  function renderSaExplanation(q, ok, userVal, opts) {
+    const hintRec = opts && opts.hintRec && opts.hintRec.type === "sa" ? opts.hintRec : null;
+    const finalOk = !!(opts && opts.finalOk);
+    const hintedBeforeRight = !ok && finalOk && hintRec && hintRec.firstWrongVal !== undefined;
     const hasVal = userVal !== undefined && String(userVal).trim() !== "" && userVal !== "(Bỏ trống)";
     const headText = ok
       ? `✨ Tuyệt vời! Đáp án chuẩn là ${esc(q.answer)} ${esc(q.unit || "")}`.trim()
+      : hintedBeforeRight
+      ? `🐾 Đã nhập sai trước đó (“${esc(hintRec.firstWrongVal)}”, Bé Mèo đã nhắc) → Bạn đã sửa thành ${esc(q.answer)} ${esc(q.unit || "")}`.trim()
       : `❌ Chưa đúng! ${hasVal ? `Bạn nhập “${esc(userVal)}” — ` : ""}Đáp án đúng là ${esc(q.answer)} ${esc(q.unit || "")}`.trim();
+
+    const mismatchHtml =
+      hintedBeforeRight
+        ? `<div class="exp-wrong-diag">
+             <div class="exp-wrong-title">🔍 Chẩn đoán đáp số sai lần đầu (“${esc(hintRec.firstWrongVal)}”):</div>
+             <div>${buildSaMismatchDiag(q, hintRec.firstWrongVal)}</div>
+           </div>`
+        : !ok && hasVal
+        ? `<div class="exp-wrong-diag">
+             <div class="exp-wrong-title">🔍 Chẩn đoán đáp số bạn nhập:</div>
+             <div>${buildSaMismatchDiag(q, userVal)}</div>
+           </div>`
+        : !ok && !hasVal
+        ? `<div class="exp-wrong-diag is-skipped">
+             <div class="exp-wrong-title">⚠️ Bạn chưa điền đáp số ở câu này</div>
+             <div>Xem công thức và từng bước giải bên dưới để rút kinh nghiệm lần sau nhé!</div>
+           </div>`
+        : "";
 
     const conceptHtml = q.concept
       ? `<div class="exp-concept">
@@ -607,8 +698,8 @@
         : `<div class="exp-steps"><div>${fmtBio(q.explanation)}</div></div>`;
 
     const mistakeHtml = q.commonMistakes
-      ? `<div class="exp-wrong-diag">
-           <div class="exp-wrong-title">⚠️ Lỗi học sinh hay tính nhầm ở dạng này:</div>
+      ? `<div class="exp-wrong-diag${ok ? " is-info" : ""}">
+           <div class="exp-wrong-title">${ok ? "⚠️ Lỗi học sinh hay tính nhầm (ghi nhớ kể cả khi bạn làm đúng):" : "⚠️ Lỗi học sinh hay tính nhầm ở dạng này:"}</div>
            <div>${fmtBio(q.commonMistakes)}</div>
          </div>`
       : "";
@@ -617,6 +708,7 @@
       <div class="exp-box ${ok ? "" : "is-wrong"}">
         <div class="exp-head">${headText}</div>
         ${renderSgkCite(q.id)}
+        ${mismatchHtml}
         ${conceptHtml}
         ${stepsHtml}
         ${mistakeHtml}
@@ -625,10 +717,13 @@
       </div>`;
   }
 
-  function renderTfStatementExp(st, userVal, ok) {
+  function renderTfStatementExp(st, userVal, ok, opts) {
+    const alwaysShowTrap = !!(opts && opts.alwaysShowTrap);
     const trapHtml =
       !ok && userVal !== undefined && st.trapNote
         ? `<div class="tf-trap-note"><strong>🔍 Vì sao chọn ${userVal ? "ĐÚNG" : "SAI"} bị dính bẫy?</strong> ${fmtBio(st.trapNote)}</div>`
+        : (ok || userVal === undefined) && alwaysShowTrap && st.trapNote
+        ? `<div class="tf-trap-note is-info"><strong>⚠️ Bẫy dễ chọn nhầm (ghi nhớ kể cả khi bạn làm đúng):</strong> ${fmtBio(adaptTrapForCorrect(st.trapNote))}</div>`
         : "";
     return `${trapHtml}<div>${fmtBio(st.deepExplanation || st.explanation)}</div>`;
   }
@@ -2317,7 +2412,7 @@
                     })
                     .join("")}
                 </div>
-                ${renderMcExplanation(q, picked, order)}
+                ${renderMcExplanation(q, picked, order, { expandAllWrong: true })}
               </div>`;
           })
           .join("")}
@@ -2350,7 +2445,7 @@
                               Đáp án: ${st.answer ? "ĐÚNG" : "SAI"} ${u === undefined ? "(Bỏ trống)" : ok ? "✓" : "✗"}
                             </span>
                           </div>
-                          <div class="tf-row-exp">${renderTfStatementExp(st, u, ok)}</div>
+                          <div class="tf-row-exp">${renderTfStatementExp(st, u, ok, { alwaysShowTrap: true })}</div>
                         </div>`;
                     })
                     .join("")}
@@ -2486,27 +2581,44 @@
     });
   }
 
-  function buildWrongFixHint(it, userAns) {
+  function buildWrongFixHint(it, userAns, hintRec) {
     const q = it.data;
     const ref = SGK_REFS[it.id];
     const parts = [];
+    if (hintRec) {
+      parts.push("🐾 Bé Mèo đã nhắc ở câu này (bạn từng chọn nhầm trước khi sửa lại) — hệ thống tự ghi nhận ĐÃ CHỌN SAI để bạn ôn kỹ hơn!");
+    }
     if (it.type === "mc") {
-      if (userAns !== undefined && q.wrongReasons && q.wrongReasons[userAns]) {
-        parts.push(`Lí do nhầm: ${q.wrongReasons[userAns]}`);
+      const wrongIdx =
+        userAns !== undefined && userAns !== q.answer
+          ? userAns
+          : hintRec && hintRec.firstWrongVal !== undefined && hintRec.firstWrongVal !== q.answer
+          ? hintRec.firstWrongVal
+          : undefined;
+      if (wrongIdx !== undefined && q.wrongReasons && q.wrongReasons[wrongIdx]) {
+        parts.push(`Lí do nhầm: ${q.wrongReasons[wrongIdx]}`);
       } else if (userAns === undefined) {
         parts.push("Câu này bị bỏ trống — đọc kỹ lại từ khóa trọng tâm và chốt đáp án nhé.");
       }
       if (q.concept) parts.push(`Chìa khóa nhớ: ${q.concept}`);
     } else if (it.type === "tf") {
-      const uMap = userAns || {};
+      const uMap = { ...(userAns || {}) };
+      if (hintRec && hintRec.wrongKeys) {
+        Object.keys(hintRec.wrongKeys).forEach((k) => {
+          uMap[k] = hintRec.wrongKeys[k];
+        });
+      }
       const badSts = (q.statements || []).filter((st) => uMap[st.key] !== st.answer);
       if (badSts.length) {
         const first = badSts[0];
         parts.push(
-          `Sai ${badSts.length}/4 ý (chú ý ý ${first.key}: đáp án là ${first.answer ? "ĐÚNG" : "SAI"}). ${first.trapNote || first.deepExplanation || first.explanation || ""}`
+          `Sai/từng nhầm ${badSts.length}/4 ý (chú ý ý ${first.key}: đáp án là ${first.answer ? "ĐÚNG" : "SAI"}). ${first.trapNote || first.deepExplanation || first.explanation || ""}`
         );
       }
     } else {
+      if (hintRec && hintRec.firstWrongVal !== undefined) {
+        parts.push(`Lần đầu bạn nhập nhầm “${hintRec.firstWrongVal}”.`);
+      }
       if (q.commonMistakes) parts.push(`Lỗi hay tính nhầm: ${q.commonMistakes}`);
       if (q.concept) parts.push(`Công thức: ${q.concept}`);
     }
@@ -2579,6 +2691,7 @@
     pd.tfAns = {};
     pd.saAns = {};
     pd.hadWrong = {};
+    pd.petHinted = {};
     pd.durationMin = mins;
     pd.remainSec = mins * 60;
     pd.elapsedSec = 0;
@@ -2613,6 +2726,8 @@
     let earned = 0;
     let totalW = 0;
     let rightCount = 0;
+    let skippedCount = 0;
+    let hintedCount = 0;
     const wrongItems = [];
     const perCat = {};
     const statusMap = {};
@@ -2621,34 +2736,50 @@
       if (!perCat[it.cat]) perCat[it.cat] = { cat: it.cat, total: 0, right: 0, wrong: 0 };
       perCat[it.cat].total += 1;
 
+      const hintRec = (pd.petHinted && pd.petHinted[it.id]) || null;
+      const wasHinted = !!hintRec;
       let ok = false;
+      let finalOk = false;
+      let skipped = false;
       let pts = 0;
       let maxPts = 1;
       let userAns;
 
       if (it.type === "mc") {
         userAns = pd.mcAns[it.id];
-        ok = userAns === it.data.answer;
+        skipped = userAns === undefined || userAns === null;
+        finalOk = !skipped && userAns === it.data.answer;
+        ok = finalOk && !wasHinted;
         pts = ok ? 1 : 0;
         maxPts = 1;
       } else if (it.type === "tf") {
         userAns = pd.tfAns[it.id] || {};
-        let rc = 0;
+        skipped = Object.keys(userAns).length === 0;
+        let rawRc = 0;
+        let effectiveRc = 0;
         it.data.statements.forEach((st) => {
-          if (userAns[st.key] === st.answer) rc += 1;
+          const stRight = userAns[st.key] === st.answer;
+          const stHinted = !!(hintRec && hintRec.wrongKeys && hintRec.wrongKeys[st.key] !== undefined);
+          if (stRight) rawRc += 1;
+          if (stRight && !stHinted) effectiveRc += 1;
         });
-        pts = TF_POINTS_STD[rc] || 0;
+        pts = TF_POINTS_STD[effectiveRc] || 0;
         maxPts = 1;
-        ok = rc === 4;
-        statusMap[it.id] = { ok, rightCnt: rc, pts };
+        finalOk = rawRc === 4;
+        ok = effectiveRc === 4 && !wasHinted;
+        statusMap[it.id] = { ok, finalOk, wasHinted, hintRec, skipped, rightCnt: effectiveRc, rawRightCnt: rawRc, pts };
       } else {
         userAns = pd.saAns[it.id];
-        ok = checkShortAnswer(it.data, userAns);
+        skipped = String(userAns || "").trim() === "";
+        finalOk = !skipped && checkShortAnswer(it.data, userAns);
+        ok = finalOk && !wasHinted;
         pts = ok ? 1 : 0;
         maxPts = 1;
       }
 
-      if (it.type !== "tf") statusMap[it.id] = { ok, pts };
+      if (it.type !== "tf") statusMap[it.id] = { ok, finalOk, wasHinted, hintRec, skipped, pts };
+      if (skipped) skippedCount += 1;
+      if (wasHinted) hintedCount += 1;
       earned += pts;
       totalW += maxPts;
       markProgress(it.id, ok);
@@ -2665,7 +2796,8 @@
           count: (prev.count || 0) + 1,
           lastWrongAt: Date.now(),
           note: prev.note || "",
-          lastHint: buildWrongFixHint(it, userAns),
+          petHinted: wasHinted,
+          lastHint: buildWrongFixHint(it, userAns, hintRec),
         };
       }
     });
@@ -2673,10 +2805,14 @@
     saveStore();
     clearPdfDrillDraft();
     const score10 = totalW > 0 ? Math.round((earned / totalW) * 10 * 100) / 100 : 0;
+    const actualWrongCount = Math.max(0, wrongItems.length - skippedCount);
     pd.lastResult = {
       score10,
       rightCount,
       wrongCount: wrongItems.length,
+      actualWrongCount,
+      skippedCount,
+      hintedCount,
       total: pd.items.length,
       usedSec: Math.max(1, pd.elapsedSec),
       wrongIds: wrongItems.map((x) => x.id),
@@ -2747,7 +2883,7 @@
             <p class="section-sub">Tích hợp trực tiếp <strong>bản PDF mới 87 trang (chuẩn SGK KNTT + 12 hình vẽ khoa học)</strong> ngay bên trái (bật/tắt ẩn đáp án khi luyện), kèm trắc nghiệm tương tác bên phải, tùy chọn thời gian, xáo trộn &amp; sổ tay khắc phục lỗi sai!</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 Mở PDF mới 87 trang (In/Tải)</a>
+            <a class="pdf-link-btn" href="Bo_Giai_Chi_Tiet_De_Cuong_Cuoi_HK1_Sinh_12_SGK_KNTT.pdf" target="_blank" rel="noopener">📖 Mở PDF mới 89 trang (In/Tải)</a>
             <a class="pdf-link-btn" href="Bo_Cau_Hoi_On_Tap_Cuoi_HK1_Sinh_12.pdf" target="_blank" rel="noopener">📄 PDF gốc trường</a>
           </div>
         </div>
@@ -3060,6 +3196,21 @@
       .slice()
       .sort((a, b) => a.right / Math.max(1, a.total) - b.right / Math.max(1, b.total));
 
+    const actualWrongCnt = res.actualWrongCount != null ? res.actualWrongCount : res.wrongCount;
+    const skippedCnt = res.skippedCount || 0;
+    const hintedCnt = res.hintedCount || 0;
+    const expandAll = pd.expandAllWrong !== false;
+    const wrongFirst = pd.wrongFirst !== false;
+    const orderedEntries = pd.items.map((it, origIdx) => ({ it, origIdx }));
+    if (wrongFirst) {
+      orderedEntries.sort((a, b) => {
+        const aOk = !!(res.statusMap[a.it.id] && res.statusMap[a.it.id].ok);
+        const bOk = !!(res.statusMap[b.it.id] && res.statusMap[b.it.id].ok);
+        if (aOk !== bOk) return aOk ? 1 : -1;
+        return a.origIdx - b.origIdx;
+      });
+    }
+
     return `
       <div class="container">
         <div class="card result-hero">
@@ -3072,18 +3223,27 @@
           <div>
             <span class="badge badge-green">📄 Kết quả Luyện Đề cương PDF • Thời gian ${fmtTime(res.usedSec)}</span>
             <h2 style="margin:8px 0 4px 0">${cheer}</h2>
+            ${
+              hintedCnt > 0
+                ? `<div class="pet-hint-summary-pill">🐾 Có <strong>${hintedCnt} câu</strong> được Bé Mèo gợi ý khi bạn chọn sai → hệ thống tự tính <strong>SAI</strong> &amp; lưu vào Sổ Lỗi Sai!</div>`
+                : ""
+            }
             <div class="result-breakdown">
               <div class="rb-box">
                 <div class="rb-val" style="color:var(--success)">${res.rightCount} / ${res.total}</div>
                 <div class="rb-lbl">Câu làm đúng</div>
               </div>
               <div class="rb-box">
-                <div class="rb-val" style="color:var(--danger)">${res.wrongCount} / ${res.total}</div>
-                <div class="rb-lbl">Câu sai / chưa trọn</div>
+                <div class="rb-val" style="color:var(--danger)">${actualWrongCnt}</div>
+                <div class="rb-lbl">Câu làm sai</div>
+              </div>
+              <div class="rb-box">
+                <div class="rb-val" style="color:var(--amber)">${skippedCnt}</div>
+                <div class="rb-lbl">Bỏ trống</div>
               </div>
               <div class="rb-box">
                 <div class="rb-val" style="color:var(--primary)">${pct}%</div>
-                <div class="rb-lbl">Mức hoàn thành</div>
+                <div class="rb-lbl">Hoàn thành</div>
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -3091,10 +3251,48 @@
               <button type="button" class="btn btn-primary btn-sm" id="pdfRetryShuffleBtn">🔀 Xáo trộn &amp; Làm lại bộ này</button>
               ${
                 res.wrongIds.length
-                  ? `<button type="button" class="btn btn-peach btn-sm" id="pdfRetryWrongBtn">🎯 Làm lại ngay ${res.wrongIds.length} câu sai (đã trộn)</button>`
+                  ? `<button type="button" class="btn btn-peach btn-sm" id="pdfRetryWrongBtn">🎯 Làm lại ngay ${res.wrongIds.length} câu sai/bỏ trống (đã trộn)</button>`
                   : ""
               }
             </div>
+          </div>
+        </div>
+
+        <div class="card pdf-rev-map">
+          <div class="pdf-rev-map-head">
+            <strong style="font-size:15px">🗺️ Bản đồ rà soát nhanh từng câu (${res.total} câu)</strong>
+            <div class="pdf-rev-legend">
+              <span class="leg-item is-right">✅ Đúng (${res.rightCount})</span>
+              <span class="leg-item is-wrong">❌ Sai (${actualWrongCnt})</span>
+              ${hintedCnt > 0 ? `<span class="leg-item is-hinted">🐾 Pet nhắc (${hintedCnt})</span>` : ""}
+              ${skippedCnt > 0 ? `<span class="leg-item is-skipped">⚠️ Bỏ trống (${skippedCnt})</span>` : ""}
+            </div>
+          </div>
+          <div class="pdf-rev-map-grid">
+            ${pd.items
+              .map((it, idx) => {
+                const stInfo = res.statusMap[it.id] || { ok: false };
+                const tileCls = stInfo.ok
+                  ? "is-right"
+                  : stInfo.wasHinted
+                  ? "is-hinted"
+                  : stInfo.skipped
+                  ? "is-skipped"
+                  : it.type === "tf" && (stInfo.rightCnt || 0) > 0
+                  ? "is-partial"
+                  : "is-wrong";
+                const tileTip = stInfo.ok
+                  ? "Đúng"
+                  : stInfo.wasHinted
+                  ? "🐾 Bị Pet nhắc (tự tính sai)"
+                  : stInfo.skipped
+                  ? "Bỏ trống"
+                  : it.type === "tf"
+                  ? `Đúng ${stInfo.rightCnt || 0}/4 ý`
+                  : "Sai";
+                return `<button type="button" class="pdf-rev-tile ${tileCls}" data-pdjump="${it.id}" title="Câu ${idx + 1}: ${tileTip}">${idx + 1}</button>`;
+              })
+              .join("")}
           </div>
         </div>
 
@@ -3125,23 +3323,84 @@
           </div>
         </div>
 
-        <div class="section-header-row">
-          <h3 class="section-title">🔎 Giải Đáp Siêu Chi Tiết Câu Đúng &amp; Câu Sai (Bám Sát SGK KNTT)</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="section-header-row" style="margin-bottom:10px">
+          <div>
+            <h3 class="section-title">🔎 Giải Đáp Siêu Chi Tiết Câu Đúng &amp; Câu Sai (Bám Sát SGK KNTT)</h3>
+            <p class="section-sub" style="margin:2px 0 0 0">Đã tự động phân tích rõ <strong>vì sao câu bạn chọn sai</strong> VÀ <strong>vì sao các phương án còn lại không chuẩn</strong> (kể cả ở câu bạn làm đúng!).</p>
+          </div>
+        </div>
+        <div class="pdf-rev-controls">
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
             <button type="button" class="chip ${pd.reviewFilter === "all" ? "active" : ""}" data-pdrev="all">Tất cả (${res.total})</button>
-            <button type="button" class="chip ${pd.reviewFilter === "wrong" ? "active" : ""}" data-pdrev="wrong">❌ Chỉ câu sai (${res.wrongCount})</button>
+            <button type="button" class="chip ${pd.reviewFilter === "wrong" ? "active" : ""}" data-pdrev="wrong">❌ Sai &amp; bỏ trống (${res.wrongCount})</button>
+            ${
+              hintedCnt > 0
+                ? `<button type="button" class="chip ${pd.reviewFilter === "hinted" ? "active" : ""}" data-pdrev="hinted">🐾 Bị Pet nhắc (${hintedCnt})</button>`
+                : ""
+            }
+            ${
+              skippedCnt > 0
+                ? `<button type="button" class="chip ${pd.reviewFilter === "skipped" ? "active" : ""}" data-pdrev="skipped">⚠️ Bỏ trống (${skippedCnt})</button>`
+                : ""
+            }
             <button type="button" class="chip ${pd.reviewFilter === "right" ? "active" : ""}" data-pdrev="right">✅ Chỉ câu đúng (${res.rightCount})</button>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="chip ${wrongFirst ? "active" : ""}" id="pdfWrongFirstToggle">⚡ Xếp câu sai lên đầu</button>
+            <button type="button" class="chip ${expandAll ? "active" : ""}" id="pdfExpandWrongToggle">🔓 Mở sẵn phân tích mọi đáp án không chuẩn</button>
           </div>
         </div>
 
-        ${pd.items
-          .map((it, idx) => {
+        ${orderedEntries
+          .map(({ it, origIdx }) => {
             const q = it.data;
             const stInfo = res.statusMap[it.id] || { ok: false };
             const ok = !!stInfo.ok;
+            const isSkipped = !!stInfo.skipped;
+            const wasHinted = !!stInfo.wasHinted;
+            const hintRec = stInfo.hintRec || null;
             if (pd.reviewFilter === "wrong" && ok) return "";
             if (pd.reviewFilter === "right" && !ok) return "";
+            if (pd.reviewFilter === "skipped" && !isSkipped) return "";
+            if (pd.reviewFilter === "hinted" && !wasHinted) return "";
             const noteRec = (store.pdfWrongNotes && store.pdfWrongNotes[it.id]) || {};
+            const statusLbl = ok
+              ? "✅ Đúng"
+              : wasHinted && stInfo.finalOk
+              ? "🐾 Bị Pet nhắc (tính sai)"
+              : wasHinted
+              ? "❌ Sai (🐾 Pet đã nhắc)"
+              : isSkipped
+              ? "⚠️ Bỏ trống"
+              : "❌ Sai";
+            const statusCls = ok ? "badge-green" : isSkipped && !wasHinted ? "badge-peach" : "badge-danger";
+
+            const buildPetHintBanner = () => {
+              if (!wasHinted || !hintRec) return "";
+              if (it.type === "mc") {
+                const ord = pd.optOrders[it.id] || [0, 1, 2, 3];
+                const lOf = (oi) => {
+                  const p = ord.indexOf(oi);
+                  return OPT_LETTERS[p >= 0 ? p : oi];
+                };
+                const origWrongL = hintRec.firstWrongVal !== undefined ? lOf(hintRec.firstWrongVal) : "?";
+                const picked = pd.mcAns[it.id];
+                const msg = stInfo.finalOk
+                  ? `Bạn từng chọn nhầm <strong>${origWrongL}</strong> rồi được Bé Mèo nhắc trước khi đổi sang <strong>${lOf(picked)}</strong>`
+                  : `Bạn đã được Bé Mèo nhắc ${hintRec.count || 1} lần ở câu này (lần đầu chọn <strong>${origWrongL}</strong>)`;
+                return `<div class="pet-hinted-banner">🐾 <strong>Tự ghi nhận ĐÃ CHỌN SAI:</strong> ${msg} — hệ thống đã lưu vào <strong>Sổ Lỗi Sai</strong> để bạn ôn lại!</div>`;
+              }
+              if (it.type === "tf") {
+                const wk = Object.keys(hintRec.wrongKeys || {});
+                const wkTxt = wk.map((k) => `<strong>${k})</strong> (${hintRec.wrongKeys[k] ? "ĐÚNG" : "SAI"})`).join(", ");
+                return `<div class="pet-hinted-banner">🐾 <strong>Tự ghi nhận ĐÃ CHỌN SAI:</strong> Bé Mèo đã nhắc ở ý ${wkTxt || "sai"} — hệ thống đã chấm không đạt ý đó và lưu vào <strong>Sổ Lỗi Sai</strong>!</div>`;
+              }
+              const msgSa = stInfo.finalOk
+                ? `Bạn từng nhập nhầm <strong>“${esc(hintRec.firstWrongVal)}”</strong> rồi được Bé Mèo nhắc trước khi sửa thành <strong>${esc(pd.saAns[it.id])}</strong>`
+                : `Bạn đã được Bé Mèo nhắc ở câu này (lần đầu nhập <strong>“${esc(hintRec.firstWrongVal)}”</strong>)`;
+              return `<div class="pet-hinted-banner">🐾 <strong>Tự ghi nhận ĐÃ CHỌN SAI:</strong> ${msgSa} — hệ thống đã lưu vào <strong>Sổ Lỗi Sai</strong>!</div>`;
+            };
+            const petBannerHtml = buildPetHintBanner();
 
             const wrongBoxHtml = !ok
               ? `<div class="wrong-note-box">
@@ -3149,7 +3408,7 @@
                      <strong style="font-size:13.5px;color:#92400e">📓 Đã lưu vào Sổ Lỗi Sai • Gợi ý khắc phục:</strong>
                      <button type="button" class="btn btn-sm" data-pdf-clearnote="${it.id}">✓ Đã hiểu, gỡ khỏi sổ lỗi</button>
                    </div>
-                   <div style="font-size:13px;margin-top:4px;line-height:1.45">${fmtBio(noteRec.lastHint || buildWrongFixHint(it, it.type === "mc" ? pd.mcAns[it.id] : it.type === "tf" ? pd.tfAns[it.id] : pd.saAns[it.id]))}</div>
+                   <div style="font-size:13px;margin-top:4px;line-height:1.45">${fmtBio(noteRec.lastHint || buildWrongFixHint(it, it.type === "mc" ? pd.mcAns[it.id] : it.type === "tf" ? pd.tfAns[it.id] : pd.saAns[it.id], hintRec))}</div>
                    <textarea class="wrong-note-ta" data-pdfnote="${it.id}" placeholder="Ghi chú tự nhắc bản thân cho câu này để lần sau không dính bẫy...">${esc(noteRec.note || "")}</textarea>
                  </div>`
               : "";
@@ -3157,29 +3416,38 @@
             if (it.type === "mc") {
               const picked = pd.mcAns[it.id];
               const order = pd.optOrders[it.id] || [0, 1, 2, 3];
+              const hintedWrongIdx = hintRec && hintRec.firstWrongVal !== undefined ? hintRec.firstWrongVal : null;
               return `
-                <div class="card q-card">
+                <div class="card q-card" id="pdf-rev-card-${it.id}">
                   <div class="q-card-head">
                     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                      <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} • ${ok ? "Đúng" : "Sai"}</span>
+                      <span class="badge ${statusCls}">Câu ${origIdx + 1} • ${statusLbl}</span>
                       ${catBadge(q.cat)}
                     </div>
                   </div>
+                  ${petBannerHtml}
                   <p class="q-stem">${fmtBio(q.question)}</p>
                   ${renderQuestionFigure(q)}
                   <div class="options-list">
                     ${order
-                      .map((origIdx, pos) => {
-                        const cls = origIdx === q.answer ? "correct" : origIdx === picked && !ok ? "wrong" : "";
+                      .map((origOptIdx, pos) => {
+                        const cls =
+                          origOptIdx === q.answer
+                            ? "correct"
+                            : origOptIdx === picked && !stInfo.finalOk
+                            ? "wrong"
+                            : hintedWrongIdx !== null && origOptIdx === hintedWrongIdx && origOptIdx !== q.answer
+                            ? "hinted-wrong"
+                            : "";
                         return `
                           <div class="opt-btn ${cls}" style="cursor:default">
                             <span class="opt-key">${OPT_LETTERS[pos]}</span>
-                            <span>${fmtBio(q.options[origIdx])}</span>
+                            <span>${fmtBio(q.options[origOptIdx])}</span>
                           </div>`;
                       })
                       .join("")}
                   </div>
-                  ${renderMcExplanation(q, picked, order)}
+                  ${renderMcExplanation(q, picked, order, { expandAllWrong: expandAll, hintRec })}
                   ${wrongBoxHtml}
                 </div>`;
             }
@@ -3187,11 +3455,12 @@
             if (it.type === "tf") {
               const userMap = pd.tfAns[it.id] || {};
               return `
-                <div class="card q-card">
+                <div class="card q-card" id="pdf-rev-card-${it.id}">
                   <div class="q-card-head">
-                    <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} (Đ/S) • Đúng ${stInfo.rightCnt || 0}/4 ý (+${(stInfo.pts || 0).toFixed(2)}đ)</span>
+                    <span class="badge ${statusCls}">Câu ${origIdx + 1} (Đ/S) • ${statusLbl} (${stInfo.rightCnt || 0}/4 ý • +${(stInfo.pts || 0).toFixed(2)}đ)</span>
                     ${catBadge(q.cat)}
                   </div>
+                  ${petBannerHtml}
                   <h4 style="margin:0 0 8px 0">${esc(q.title)}</h4>
                   <div class="passage-box">${fmtBio(q.passage)}</div>
                   ${renderSgkCite(q.id)}
@@ -3200,16 +3469,24 @@
                     ${q.statements
                       .map((st) => {
                         const u = userMap[st.key];
-                        const stOk = u === st.answer;
+                        const stHinted = !!(hintRec && hintRec.wrongKeys && hintRec.wrongKeys[st.key] !== undefined);
+                        const prevV = stHinted ? hintRec.wrongKeys[st.key] : undefined;
+                        const stOk = u === st.answer && !stHinted;
+                        const tfBadgeTxt =
+                          stHinted && u === st.answer
+                            ? `🐾 Từng chọn sai (${prevV ? "ĐÚNG" : "SAI"}) • Pet nhắc`
+                            : u === undefined
+                            ? `Bỏ trống • Chuẩn: ${st.answer ? "ĐÚNG" : "SAI"}`
+                            : stOk
+                            ? `Bạn chọn ${u ? "ĐÚNG" : "SAI"} ✓`
+                            : `Bạn chọn ${u ? "ĐÚNG" : "SAI"} ✗ • Chuẩn: ${st.answer ? "ĐÚNG" : "SAI"}`;
                         return `
                           <div class="tf-row ${stOk ? "ok" : "bad"}">
                             <div class="tf-row-main">
                               <div><strong>${st.key})</strong> ${fmtBio(st.text)}</div>
-                              <span class="badge ${stOk ? "badge-green" : "badge-danger"}">
-                                Đáp án: ${st.answer ? "ĐÚNG" : "SAI"} ${u === undefined ? "(Bỏ trống)" : stOk ? "✓" : "✗"}
-                              </span>
+                              <span class="badge ${stOk ? "badge-green" : "badge-danger"}">${tfBadgeTxt}</span>
                             </div>
-                            <div class="tf-row-exp">${renderTfStatementExp(st, u, stOk)}</div>
+                            <div class="tf-row-exp">${renderTfStatementExp(st, stHinted ? prevV : u, stOk, { alwaysShowTrap: expandAll })}</div>
                           </div>`;
                       })
                       .join("")}
@@ -3221,18 +3498,19 @@
 
             const userVal = pd.saAns[it.id] || "(Bỏ trống)";
             return `
-              <div class="card q-card">
+              <div class="card q-card" id="pdf-rev-card-${it.id}">
                 <div class="q-card-head">
-                  <span class="badge ${ok ? "badge-green" : "badge-danger"}">Câu ${idx + 1} (Trả lời ngắn) • ${ok ? "Đúng" : "Sai"}</span>
+                  <span class="badge ${statusCls}">Câu ${origIdx + 1} (Trả lời ngắn) • ${statusLbl}</span>
                   ${catBadge(q.cat)}
                 </div>
+                ${petBannerHtml}
                 <p class="q-stem">${fmtBio(q.question)}</p>
                 ${renderQuestionFigure(q)}
                 <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:700">
                   <span>Bạn nhập: <strong style="color:${ok ? "var(--success)" : "var(--danger)"}">${esc(userVal)}</strong></span>
                   <span>Đáp án chuẩn: <strong style="color:var(--primary)">${esc(q.answer)} ${esc(q.unit || "")}</strong></span>
                 </div>
-                ${renderSaExplanation(q, ok, userVal)}
+                ${renderSaExplanation(q, ok, userVal, { hintRec, finalOk: stInfo.finalOk })}
                 ${wrongBoxHtml}
               </div>`;
           })
@@ -5085,6 +5363,31 @@
       return "";
     };
 
+    const recordPdfPetHint = (kind, id, wrongVal, tfKey, anchorId) => {
+      if (!state.pdfDrill.petHint || !window.BIO12_STUDY_PET) return;
+      if (typeof window.BIO12_STUDY_PET.isHidden === "function" && window.BIO12_STUDY_PET.isHidden()) return;
+      if (!state.pdfDrill.petHinted) state.pdfDrill.petHinted = {};
+      if (kind === "mc") {
+        const prev = state.pdfDrill.petHinted[id] || { type: "mc", count: 0, firstWrongVal: wrongVal, wrongVals: [] };
+        prev.count += 1;
+        prev.lastWrongVal = wrongVal;
+        if (!prev.wrongVals.includes(wrongVal)) prev.wrongVals.push(wrongVal);
+        state.pdfDrill.petHinted[id] = prev;
+      } else if (kind === "tf") {
+        const prev = state.pdfDrill.petHinted[id] || { type: "tf", count: 0, wrongKeys: {} };
+        prev.count += 1;
+        if (prev.wrongKeys[tfKey] === undefined) prev.wrongKeys[tfKey] = wrongVal;
+        state.pdfDrill.petHinted[id] = prev;
+      } else if (kind === "sa") {
+        const prev = state.pdfDrill.petHinted[id] || { type: "sa", count: 0, firstWrongVal: wrongVal, wrongVals: [] };
+        prev.count += 1;
+        prev.lastWrongVal = wrongVal;
+        if (!prev.wrongVals.includes(wrongVal)) prev.wrongVals.push(wrongVal);
+        state.pdfDrill.petHinted[id] = prev;
+      }
+      savePdfDrillDraft(anchorId || null);
+    };
+
     const pdTogglePet = document.getElementById("pdfTogglePetHintBtn");
     if (pdTogglePet) {
       pdTogglePet.addEventListener("click", () => {
@@ -5093,7 +5396,7 @@
         pdTogglePet.textContent = `🐾 Pet gợi ý: ${state.pdfDrill.petHint ? "Bật" : "Tắt"}`;
         toast(
           state.pdfDrill.petHint
-            ? "🐾 Đã bật gợi ý nhẹ từ Bé Mèo Matcha khi chọn sai!"
+            ? "🐾 Đã bật gợi ý nhẹ từ Bé Mèo Matcha (câu nào bị nhắc sẽ tự ghi nhận là đã chọn sai khi nộp bài!)"
             : "Đã tạm tắt gợi ý của Bé Mèo Matcha."
         );
       });
@@ -5122,6 +5425,7 @@
             const key = `mc:${id}`;
             if (val !== item.answer) {
               state.pdfDrill.hadWrong[key] = true;
+              recordPdfPetHint("mc", id, val, null, card ? card.id : null);
               window.BIO12_STUDY_PET.hintQuiz(card || b, buildPdfPetHint(item, "mc", val));
             } else if (state.pdfDrill.hadWrong[key]) {
               delete state.pdfDrill.hadWrong[key];
@@ -5162,6 +5466,7 @@
             const tKey = `tf:${id}:${key}`;
             if (val !== stObj.answer) {
               state.pdfDrill.hadWrong[tKey] = true;
+              recordPdfPetHint("tf", id, val, key, card ? card.id : null);
               window.BIO12_STUDY_PET.hintQuiz(card || b, buildPdfPetHint(item, "tf", val, key));
             } else if (state.pdfDrill.hadWrong[tKey]) {
               delete state.pdfDrill.hadWrong[tKey];
@@ -5183,6 +5488,7 @@
       const ok = checkShortAnswer(item, rawVal);
       if (!ok) {
         state.pdfDrill.hadWrong[tKey] = true;
+        recordPdfPetHint("sa", id, rawVal, null, card ? card.id : null);
         window.BIO12_STUDY_PET.hintQuiz(card || inp, buildPdfPetHint(item, "sa", rawVal));
       } else if (state.pdfDrill.hadWrong[tKey]) {
         delete state.pdfDrill.hadWrong[tKey];
@@ -5335,6 +5641,38 @@
       b.addEventListener("click", () => {
         state.pdfDrill.reviewFilter = b.dataset.pdrev;
         render();
+      });
+    });
+    const pdfWrongFirstBtn = document.getElementById("pdfWrongFirstToggle");
+    if (pdfWrongFirstBtn) {
+      pdfWrongFirstBtn.addEventListener("click", () => {
+        state.pdfDrill.wrongFirst = !(state.pdfDrill.wrongFirst !== false);
+        render();
+      });
+    }
+    const pdfExpandWrongBtn = document.getElementById("pdfExpandWrongToggle");
+    if (pdfExpandWrongBtn) {
+      pdfExpandWrongBtn.addEventListener("click", () => {
+        state.pdfDrill.expandAllWrong = !(state.pdfDrill.expandAllWrong !== false);
+        render();
+      });
+    }
+    root.querySelectorAll("[data-pdjump]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const targetId = b.dataset.pdjump;
+        let card = document.getElementById(`pdf-rev-card-${targetId}`);
+        if (!card) {
+          state.pdfDrill.reviewFilter = "all";
+          render();
+          card = document.getElementById(`pdf-rev-card-${targetId}`);
+        }
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+          card.classList.remove("pdf-rev-pulse");
+          void card.offsetWidth;
+          card.classList.add("pdf-rev-pulse");
+          setTimeout(() => card.classList.remove("pdf-rev-pulse"), 1300);
+        }
       });
     });
     root.querySelectorAll("[data-pdfnote]").forEach((ta) => {

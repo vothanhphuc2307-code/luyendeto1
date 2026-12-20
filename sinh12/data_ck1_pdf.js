@@ -1971,22 +1971,27 @@ window.BIO12_CK1_PDF = {
         "a) Xác định quy luật di truyền chi phối bệnh PKU (trội hay lặn, nằm trên NST thường hay NST giới tính) và giải thích.\n" +
         "b) Tính xác suất để cặp vợ chồng II2 – II3 sinh được người con đầu lòng không bị bệnh PKU. Đưa ra lời khuyên tư vấn di truyền cho cặp vợ chồng này trước khi sinh con.",
       points: [
-        "Lập luận bố mẹ bình thường (I1 × I2 và I3 × I4) sinh con bị bệnh (II1, II4) → bệnh do allele lặn.",
+        "Lập luận bố mẹ bình thường (I1 – I2 sinh con trai II1 bị bệnh; I3 – I4 sinh con gái II4 bị bệnh) → bệnh do allele lặn.",
         "Lập luận nữ II4 bị bệnh mà bố I3 bình thường → không thể nằm trên vùng không tương đồng của NST X hoặc Y → gene trên NST thường.",
         "Xác định đúng tỉ lệ kiểu gene của II2 (1/3 AA : 2/3 Aa) và II3 (1/3 AA : 2/3 Aa).",
-        "Tính đúng xác suất con bình thường = 1 − (2/3 × 2/3 × 1/4) = 8/9 ≈ 88,89% và nêu lời khuyên sàng lọc trước sinh / chế độ ăn kiêng phenylalanine."
+        "Tính đúng xác suất con bình thường = 1 − 1/9 = 8/9 ≈ 88,89% và nêu lời khuyên xét nghiệm gene, sàng lọc trước sinh / sơ sinh, chế độ ăn ít phenylalanine."
       ],
       modelAnswer:
+        "Đọc nhanh sơ đồ phả hệ 2 (vuông = Nam, tròn = Nữ, tô đen = bị bệnh PKU):\n" +
+        "  • Nhà trái (I1 – I2 bình thường): sinh con trai II1 bị bệnh (vuông đen) và con gái II2 bình thường (tròn trắng).\n" +
+        "  • Nhà phải (I3 – I4 bình thường): sinh con trai II3 bình thường (vuông trắng) và con gái II4 bị bệnh (tròn đen).\n\n" +
         "a) Xác định quy luật di truyền:\n" +
-        "  • Bố mẹ I1 – I2 đều bình thường nhưng sinh con trai II1 bị bệnh (và bố mẹ I3 – I4 bình thường sinh con gái II4 bị bệnh) → bệnh PKU do allele LẶN quy định (quy ước a: bị bệnh, A: bình thường).\n" +
-        "  • Giả sử gene nằm trên vùng không tương đồng của NST X: con gái II4 bị bệnh (X^a X^a) phải nhận 1 giao tử X^a từ bố I3, suy ra bố I3 phải bị bệnh. Điều này mâu thuẫn với phả hệ (I3 bình thường). Gene cũng không thể nằm trên Y vì có nữ bị bệnh.\n" +
+        "  • Bước 1 (Chứng minh allele lặn): Bố mẹ đều bình thường (I1 – I2 và I3 – I4) nhưng sinh con bị bệnh (con trai II1 và con gái II4) → bệnh PKU do allele LẶN quy định (quy ước A: bình thường, a: bị bệnh PKU).\n" +
+        "  • Bước 2 (Chứng minh nằm trên NST thường — phải dựa vào con gái II4, không dùng con trai II1):\n" +
+        "    – Nếu chỉ nhìn con trai II1 bị bệnh ở nhà trái thì CHƯA loại được NST X (vì nếu gene trên NST X, bố X^A Y × mẹ X^A X^a vẫn sinh được con trai X^a Y bị bệnh).\n" +
+        "    – Nhìn sang nhà phải: con gái II4 bị bệnh (tròn đen) nhưng bố I3 bình thường (vuông trắng). Giả sử gene nằm trên vùng không tương đồng của NST X thì con gái II4 bị bệnh (X^a X^a) bắt buộc nhận 1 giao tử X^a từ bố I3 ⇒ bố I3 phải bị bệnh (X^a Y), mâu thuẫn với phả hệ (I3 bình thường). Gene cũng không thể nằm trên Y vì có nữ (II4) bị bệnh.\n" +
         "  ⇒ Kết luận: Bệnh PKU do allele lặn nằm trên NST THƯỜNG quy định.\n\n" +
-        "b) Xác suất sinh con đầu lòng không bị bệnh:\n" +
-        "  • Vì I1 – I2 bình thường sinh con II1 (aa) ⇒ I1: Aa × I2: Aa → con gái II2 bình thường có xác suất kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a với tỉ lệ 2/3 × 1/2 = 1/3; giao tử A = 2/3).\n" +
-        "  • Tương tự, I3: Aa × I4: Aa → người chồng II3 bình thường có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).\n" +
-        "  • Xác suất con đầu lòng bị bệnh (aa) = 1/3 × 1/3 = 1/9.\n" +
+        "b) Xác suất sinh con đầu lòng không bị bệnh PKU & lời khuyên tư vấn:\n" +
+        "  • Nhà trái: bố mẹ I1 – I2 bình thường sinh con trai II1 bị bệnh (aa) ⇒ I1: Aa × I2: Aa → đời con: 1/4 AA : 2/4 Aa : 1/4 aa. Vì con gái II2 bình thường (loại 1/4 aa, chỉ còn 3 phần là 1 AA : 2 Aa) ⇒ II2 có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 2/3 × 1/2 = 1/3; giao tử A = 2/3).\n" +
+        "  • Nhà phải: tương tự, bố mẹ I3 – I4 bình thường sinh con gái II4 bị bệnh (aa) ⇒ I3: Aa × I4: Aa → con trai II3 bình thường cũng có tỉ lệ kiểu gene là 1/3 AA : 2/3 Aa (cho giao tử a = 1/3; giao tử A = 2/3).\n" +
+        "  • Xác suất con đầu lòng BỊ bệnh (aa) = 1/3 × 1/3 = 1/9 (hoặc tính trực tiếp: 2/3 Aa × 2/3 Aa × 1/4 = 1/9).\n" +
         "  • Vậy xác suất sinh con đầu lòng KHÔNG bị bệnh PKU = 1 − 1/9 = 8/9 (≈ 88,89%).\n" +
-        "  • Lời khuyên tư vấn: Cặp vợ chồng có nguy cơ sinh con mắc bệnh (11,11%) nên cần xét nghiệm gene để xác định chính xác xem cả hai có cùng mang allele bệnh (Aa) hay không; đồng thời khám sàng lọc sơ sinh ngay khi trẻ chào đời để phát hiện sớm và áp dụng chế độ ăn ít phenylalanine giúp trẻ phát triển bình thường."
+        "  • Lời khuyên tư vấn: Cặp vợ chồng II2 – II3 có nguy cơ 1/9 (≈ 11,11%) sinh con mắc PKU nên cần xét nghiệm gene để biết cả hai có cùng mang allele bệnh (Aa) hay không; đồng thời khám sàng lọc trước sinh / sàng lọc sơ sinh ngay khi trẻ chào đời để phát hiện sớm và áp dụng chế độ ăn ít phenylalanine giúp trẻ phát triển bình thường."
     }
   ],
   exams: [

@@ -614,7 +614,7 @@ window.BIO12_EXPLAIN_PDF = {
       wrongReasons: {
         0: "Có chứa ý **(1)** sai hoàn toàn (NST phân li về **hai cực**, không phải một cực!).",
         1: "Bỏ sót ý **(3)**: chính sự kết hợp ngẫu nhiên của các giao tử khác nhau trong **thụ tinh** mới kết hợp lại tạo ra vô số tổ hợp kiểu gene mới ở đời con!",
-        3: "Có chứa ý **(1)** sai hoàn toàn."
+        3: "Có chứa ý **(1)** sai hoàn toàn: ở kì sau nguyên phân, các NST đơn trong mỗi NST kép phải phân li đồng đều về **hai cực** tế bào (chạy hết về một cực là rối loạn phân bào, không phải diễn biến bình thường tạo biến dị tổ hợp)."
       }
     },
     "pdf_mc68": {
