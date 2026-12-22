@@ -833,7 +833,7 @@
           <div>
             <h2 class="section-title">Chọn Đề Thi Thử ${cfg.durationMin} Phút</h2>
             <p class="section-sub">${cfg.isCk1
-              ? '5 đề bám sát Ma trận Sở GD&ĐT Đồng Nai (KH 7209): 8 CĐ1 + 7 CĐ2 + 5 CĐ3 = 20 TN, 2 Đ/S (CĐ1 & CĐ2) + 2 Tự luận Bài 6.'
+              ? '10 đề chuẩn trường bám sát Ma trận Sở GD&ĐT Đồng Nai (KH 7209): 8 CĐ1 + 7 CĐ2 + 5 CĐ3 = 20 TN, 2 Đ/S (CĐ1 & CĐ2) + 2 Tự luận Bài 6.'
               : (cfg.hasPdf ? 'Đề 01 & Đề 02 trùng khớp 100% với file PDF để bạn vừa in giấy vừa chấm tự động trên máy.' : '3 bộ đề bám sát từng giai đoạn 1954–1975 + Đề ngẫu nhiên trộn từ toàn bộ kho câu hỏi Bài 8.')
             }</p>
           </div>

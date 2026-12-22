@@ -423,8 +423,20 @@ def main():
     b5 = ids_of(["bai5"])
     b6 = ids_of(["bai6"])
 
-    # Prefer placing our 10 brand-new VD/trap MCs & 2 new TFs prominently in the curated exams
-    new_mc_ids = [x["id"] for x in mc_list[-10:]]
+    # Standard school-level pools (prioritize NB + TH per KH 7209; fall back to full pool if < 5)
+    def std_ids_of(cat_ids):
+        full = [x["id"] for x in mc_list if x["cat"] in cat_ids]
+        std = [x["id"] for x in mc_list if x["cat"] in cat_ids and x.get("level") in ("NB", "TH")]
+        return std if len(std) >= 5 else full
+
+    std_b1 = std_ids_of(["bai1"])
+    std_b2 = std_ids_of(["bai2"])
+    std_b3 = std_ids_of(["bai3"])
+    std_b4 = std_ids_of(["bai4"])
+    std_b5 = std_ids_of(["bai5"])
+    std_b6 = std_ids_of(["bai6"])
+
+    # Keep reference to the 2 clean KH 7209 composite TF passages
     new_tf_ids = [x["id"] for x in tf_list[-2:]]
 
     tf_cd1 = ids_of(["bai1", "bai2", "bai3"], "tf")
@@ -437,7 +449,7 @@ def main():
             res.append(pool[(start + i) % n])
         return res
 
-    # Build 5 distinct, minimally overlapping KH 7209 exams
+    # Build 10 standard school-level KH 7209 exams (NB + TH focus, no tricky advanced exams)
     exam_defs = [
         (
             "ck1-de-01", "ĐỀ SỐ 01",
@@ -458,44 +470,96 @@ def main():
             pick_slice(b1, 3, 3) + pick_slice(b2, 3, 2) + pick_slice(b3, 2, 3)
             + pick_slice(b4, 4, 4) + pick_slice(b5, 3, 3)
             + pick_slice(b6, 5, 5),
-            [tf_cd1[8], tf_cd2[9]],
+            [tf_cd1[8 % len(tf_cd1)], tf_cd2[9 % len(tf_cd2)]],
             ["es-2", "es-4"],
         ),
         (
             "ck1-de-03", "ĐỀ SỐ 03",
-            "Đề 03 • Nâng Cao Phân Hóa (So Sánh & Câu Bẫy)",
-            "Lồng ghép câu so sánh LHQ – Hội Quốc liên, Ianta – ĐNA, Ba-li – Hiến chương",
-            "Mức khó +1",
-            [new_mc_ids[0], new_mc_ids[1], b1[7]]
-            + [new_mc_ids[2], new_mc_ids[3], b2[7]]
-            + [new_mc_ids[4], new_mc_ids[5]]
-            + [new_mc_ids[6], new_mc_ids[7], b4[8], b4[9]]
-            + [new_mc_ids[8], b5[6], b5[7]]
-            + [new_mc_ids[9], b6[10], b6[11], b6[12], b6[13]],
+            "Đề 03 • Chuẩn Trường (LHQ – Ianta – ASEAN Trọng Tâm)",
+            "Ưu tiên câu Nhận biết – Thông hiểu bám sát ma trận Sở Đồng Nai, dễ ôn chắc điểm",
+            "Chuẩn trường",
+            pick_slice(std_b1, 0, 3) + pick_slice(std_b2, 0, 3) + pick_slice(std_b3, 0, 2)
+            + pick_slice(std_b4, 0, 4) + pick_slice(std_b5, 0, 3)
+            + pick_slice(std_b6, 0, 5),
             [new_tf_ids[0], new_tf_ids[1]],
             ["es-1", "es-4"],
         ),
         (
             "ck1-de-04", "ĐỀ SỐ 04",
             "Đề 04 • Tổng Ôn Tư Liệu Gốc SGK KNTT",
-            "Xoay quanh các câu hỏi hiểu & vận dụng từ tư liệu chính thống SGK Lịch sử 12",
+            "Xoay quanh các câu Nhận biết – Thông hiểu từ nội dung chính thống SGK Lịch sử 12",
             "Tư liệu SGK",
             pick_slice(b1, 9, 3) + pick_slice(b2, 9, 3) + pick_slice(b3, 6, 2)
             + pick_slice(b4, 10, 3) + pick_slice(b5, 8, 4)
             + pick_slice(b6, 15, 5),
-            [tf_cd1[16], tf_cd2[4]],
+            [tf_cd1[16 % len(tf_cd1)], tf_cd2[4 % len(tf_cd2)]],
             ["es-2", "es-3"],
         ),
         (
             "ck1-de-05", "ĐỀ SỐ 05",
-            "Đề 05 • Đề Chốt Hạ Chống Ngợp Trước Giờ Thi",
-            "Ưu tiên các câu phân hóa & dễ nhầm nhất toàn bộ Bài 1–6 để rèn phản xạ 45 phút",
-            "Chốt hạ",
-            pick_slice(b1, 14, 2) + pick_slice(b2, 14, 3) + pick_slice(b3, 12, 3)
-            + pick_slice(b4, 16, 4) + pick_slice(b5, 13, 3)
-            + pick_slice(b6, 25, 5),
-            [tf_cd1[20], tf_cd2[14]],
+            "Đề 05 • Chuẩn Trường (Mốc Sự Kiện & Nguyên Tắc)",
+            "Tập trung câu hỏi cơ bản toàn bộ Bài 1–6 đúng khung 45 phút trên lớp",
+            "Đề trường",
+            pick_slice(std_b1, 3, 2) + pick_slice(std_b2, 3, 3) + pick_slice(std_b3, 2, 3)
+            + pick_slice(std_b4, 4, 4) + pick_slice(std_b5, 3, 3)
+            + pick_slice(std_b6, 5, 5),
+            [tf_cd1[20 % len(tf_cd1)], tf_cd2[14 % len(tf_cd2)]],
             ["es-1", "es-3"],
+        ),
+        (
+            "ck1-de-06", "ĐỀ SỐ 06",
+            "Đề 06 • Chuẩn Trường (Trọng Tâm Bài 1–6)",
+            "Luyện đề vừa sức chuẩn Nhận biết – Thông hiểu, quét đều cả 3 chủ đề theo KH 7209",
+            "Chuẩn trường",
+            pick_slice(std_b1, 5, 3) + pick_slice(std_b2, 6, 2) + pick_slice(std_b3, 5, 3)
+            + pick_slice(std_b4, 8, 3) + pick_slice(std_b5, 6, 4)
+            + pick_slice(std_b6, 10, 5),
+            [tf_cd1[3 % len(tf_cd1)], tf_cd2[2 % len(tf_cd2)]],
+            ["es-2", "es-4"],
+        ),
+        (
+            "ck1-de-07", "ĐỀ SỐ 07",
+            "Đề 07 • Chuẩn Trường (Nhận Biết – Thông Hiểu)",
+            "Bộ câu hỏi thẳng, rõ ý bám sát Đề cương 12A5 giúp chắc tay 7 điểm trắc nghiệm",
+            "Đề trường",
+            pick_slice(std_b1, 8, 3) + pick_slice(std_b2, 8, 3) + pick_slice(std_b3, 8, 2)
+            + pick_slice(std_b4, 11, 4) + pick_slice(std_b5, 10, 3)
+            + pick_slice(std_b6, 15, 5),
+            [tf_cd1[6 % len(tf_cd1)], tf_cd2[6 % len(tf_cd2)]],
+            ["es-1", "es-4"],
+        ),
+        (
+            "ck1-de-08", "ĐỀ SỐ 08",
+            "Đề 08 • Chuẩn Trường (LHQ – Đa Cực – ASEAN)",
+            "Tăng cường phản xạ đọc nhanh câu hỏi ngắn, nhận diện đúng mốc năm & văn kiện",
+            "Chuẩn trường",
+            pick_slice(std_b1, 11, 2) + pick_slice(std_b2, 11, 3) + pick_slice(std_b3, 10, 3)
+            + pick_slice(std_b4, 15, 4) + pick_slice(std_b5, 13, 3)
+            + pick_slice(std_b6, 20, 5),
+            [tf_cd1[11 % len(tf_cd1)], tf_cd2[11 % len(tf_cd2)]],
+            ["es-2", "es-3"],
+        ),
+        (
+            "ck1-de-09", "ĐỀ SỐ 09",
+            "Đề 09 • Chuẩn Trường (Ôn Nhanh Trước Giờ G)",
+            "Đề gọn nhẹ, bao phủ các ý cốt lõi nhất hay xuất hiện trong đề kiểm tra học kì",
+            "Đề trường",
+            pick_slice(std_b1, 13, 3) + pick_slice(std_b2, 14, 3) + pick_slice(std_b3, 13, 2)
+            + pick_slice(std_b4, 19, 3) + pick_slice(std_b5, 16, 4)
+            + pick_slice(std_b6, 25, 5),
+            [tf_cd1[14 % len(tf_cd1)], tf_cd2[16 % len(tf_cd2)]],
+            ["es-1", "es-3"],
+        ),
+        (
+            "ck1-de-10", "ĐỀ SỐ 10",
+            "Đề 10 • Chuẩn Trường (Tổng Hợp KH 7209)",
+            "Đề chốt bộ chuẩn ma trận Sở GD&ĐT Đồng Nai để tự tin bước vào phòng thi",
+            "Chuẩn KH 7209",
+            pick_slice(std_b1, 16, 3) + pick_slice(std_b2, 17, 2) + pick_slice(std_b3, 15, 3)
+            + pick_slice(std_b4, 22, 4) + pick_slice(std_b5, 19, 3)
+            + pick_slice(std_b6, 30, 5),
+            [tf_cd1[18 % len(tf_cd1)], tf_cd2[19 % len(tf_cd2)]],
+            ["es-2", "es-4"],
         ),
     ]
 
@@ -828,6 +892,7 @@ def main():
     assert len({t["id"] for t in tf_list}) == len(tf_list), "Duplicate TF IDs!"
     assert len({f["id"] for f in flashcards}) == len(flashcards), "Duplicate FC IDs!"
     assert len({e["id"] for e in exams}) == len(exams), "Duplicate Exam IDs!"
+    assert len(exams) == 10, f"Expected 10 exams, got {len(exams)}"
     assert len({es["id"] for es in essays}) == len(essays), "Duplicate Essay IDs!"
 
     for q in mc_list:
