@@ -10,8 +10,9 @@
 
   const state = {
     theme: "light",
-    view: "home", // 'home' | 'su6' | 'su8' | 'sinh' | 'tin'
+    view: "home", // 'home' | 'su_ck1' | 'su6' | 'su8' | 'sinh' | 'tin'
     stats: {
+      suCk1: { mastered: 0, total: 249, fc: 0, fcTotal: 36 },
       su6: { mastered: 0, total: 60, fc: 0, fcTotal: 24 },
       su8: { mastered: 0, total: 54, fc: 0, fcTotal: 20 },
       bio: { mastered: 0, total: 313, fc: 0, fcTotal: 24 },
@@ -52,6 +53,11 @@
   function readLocalStatsFallback() {
     // Works automatically on http(s):// and same-origin deployments; on file:///, postMessage updates it too!
     try {
+      const sck = JSON.parse(localStorage.getItem("su12_ck1_kntt_v1") || "null");
+      if (sck) {
+        state.stats.suCk1.mastered = Object.keys(sck.mastered || {}).length;
+        state.stats.suCk1.fc = Object.keys(sck.fcMastered || {}).length;
+      }
       const s6 = JSON.parse(localStorage.getItem("su12_bai6_kntt_v1") || "null");
       if (s6) {
         state.stats.su6.mastered = Object.keys(s6.mastered || {}).length;
@@ -78,10 +84,10 @@
 
   function renderStats() {
     const s = state.stats;
-    const totalM = s.su6.mastered + s.su8.mastered + s.bio.mastered + s.tin.mastered;
-    const totalQ = s.su6.total + s.su8.total + s.bio.total + s.tin.total;
-    const totalFc = s.su6.fc + s.su8.fc + s.bio.fc + s.tin.fc;
-    const totalFcMax = s.su6.fcTotal + s.su8.fcTotal + s.bio.fcTotal + s.tin.fcTotal;
+    const totalM = s.suCk1.mastered + s.su6.mastered + s.su8.mastered + s.bio.mastered + s.tin.mastered;
+    const totalQ = s.suCk1.total + s.su6.total + s.su8.total + s.bio.total + s.tin.total;
+    const totalFc = s.suCk1.fc + s.su6.fc + s.su8.fc + s.bio.fc + s.tin.fc;
+    const totalFcMax = s.suCk1.fcTotal + s.su6.fcTotal + s.su8.fcTotal + s.bio.fcTotal + s.tin.fcTotal;
     const pct = totalQ ? Math.round((totalM / totalQ) * 100) : 0;
 
     const elPct = document.getElementById("totalPctText");
@@ -93,10 +99,12 @@
     if (elM) elM.textContent = `${totalM} / ${totalQ}`;
     if (elFc) elFc.textContent = `${totalFc} / ${totalFcMax}`;
 
+    const pck = document.getElementById("progSuCk1");
     const p6 = document.getElementById("progSu6");
     const p8 = document.getElementById("progSu8");
     const pb = document.getElementById("progBio");
     const pt = document.getElementById("progTin");
+    if (pck) pck.textContent = `${s.suCk1.mastered}/${s.suCk1.total} câu`;
     if (p6) p6.textContent = `${s.su6.mastered}/${s.su6.total} câu`;
     if (p8) p8.textContent = `${s.su8.mastered}/${s.su8.total} câu`;
     if (pb) pb.textContent = `${s.bio.mastered}/${s.bio.total} câu`;
@@ -104,7 +112,7 @@
   }
 
   function switchView(nextView, subTarget) {
-    if (!["home", "su6", "su8", "sinh", "tin"].includes(nextView)) nextView = "home";
+    if (!["home", "su_ck1", "su6", "su8", "sinh", "tin"].includes(nextView)) nextView = "home";
     state.view = nextView;
     try {
       localStorage.setItem(VIEW_KEY, nextView);
@@ -131,11 +139,11 @@
     elHome.hidden = true;
     elStage.hidden = false;
 
-    if (nextView === "su6" || nextView === "su8") {
+    if (nextView === "su_ck1" || nextView === "su6" || nextView === "su8") {
       frameBio.hidden = true;
       frameTin.hidden = true;
       frameSu.hidden = false;
-      const lesson = nextView === "su8" ? "bai8" : "bai6";
+      const lesson = nextView === "su_ck1" ? "ck1" : nextView === "su8" ? "bai8" : "bai6";
       const cmd = { type: "portal:suNavigate", lesson, tab: subTarget || null };
       if (state.frameReady.su) postTo(frameSu, cmd);
       else state.pendingSuCmd = cmd;
@@ -182,6 +190,7 @@
         state.pendingTinCmd = null;
       }
     } else if (d.type === "su:stats") {
+      if (d.suCk1) state.stats.suCk1 = d.suCk1;
       if (d.su6) state.stats.su6 = d.su6;
       if (d.su8) state.stats.su8 = d.su8;
       renderStats();
@@ -214,7 +223,8 @@
   const hash = (window.location.hash || "").replace("#", "").trim().toLowerCase();
   applyTheme();
   readLocalStatsFallback();
-  if (hash === "su6") switchView("su6");
+  if (hash === "su-ck1" || hash === "su_ck1") switchView("su_ck1");
+  else if (hash === "su6") switchView("su6");
   else if (hash === "su8") switchView("su8");
   else if (hash === "sinh") switchView("sinh");
   else if (hash === "morgan") switchView("sinh", "morgan");
@@ -224,7 +234,7 @@
     let savedView = null;
     try {
       const v = localStorage.getItem(VIEW_KEY);
-      if (["home", "su6", "su8", "sinh", "tin"].includes(v)) savedView = v;
+      if (["home", "su_ck1", "su6", "su8", "sinh", "tin"].includes(v)) savedView = v;
       if (!savedView) {
         const bioAuto = JSON.parse(localStorage.getItem("bio12_autosave_v1") || "null");
         if (bioAuto && (bioAuto.activeSession === "pdfdrill" || bioAuto.activeSession === "exam")) {

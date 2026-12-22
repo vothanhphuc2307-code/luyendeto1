@@ -6,8 +6,48 @@
   'use strict';
 
   const LESSONS = {
-    bai6: { key: 'bai6', storage: 'su12_bai6_kntt_v1', db: window.SU12_B6, hasVideo: true, hasPdf: true, brandTitle: 'Bài 6 • Cách Mạng Tháng Tám 1945' },
-    bai8: { key: 'bai8', storage: 'su12_bai8_kntt_v1', db: window.SU12_B8, hasVideo: true, hasPdf: false, brandTitle: 'Bài 8 • Kháng Chiến Chống Mỹ (1954–1975)' },
+    ck1: {
+      key: 'ck1',
+      storage: 'su12_ck1_kntt_v1',
+      db: window.SU12_CK1,
+      hasVideo: false,
+      hasPdf: false,
+      isCk1: true,
+      durationMin: 45,
+      mcPoints: 0.25,
+      tfScale: [0, 0.1, 0.25, 0.5, 1.0],
+      maxObjScore: 7.0,
+      brandTitle: 'Cuối HK1 • Bài 1–6 (Ma trận Sở ĐN)',
+      brandSub: 'Chuẩn KH 7209 • 20 TN (5đ) + 2 Đ/S (2đ) + Tự luận (3đ)',
+    },
+    bai6: {
+      key: 'bai6',
+      storage: 'su12_bai6_kntt_v1',
+      db: window.SU12_B6,
+      hasVideo: true,
+      hasPdf: true,
+      isCk1: false,
+      durationMin: 15,
+      mcPoints: 0.5,
+      tfScale: [0, 0.2, 0.5, 1.0, 2.0],
+      maxObjScore: 10.0,
+      brandTitle: 'Bài 6 • Cách Mạng Tháng Tám 1945',
+      brandSub: 'SGK Kết nối tri thức • Ôn kiểm tra 15 phút',
+    },
+    bai8: {
+      key: 'bai8',
+      storage: 'su12_bai8_kntt_v1',
+      db: window.SU12_B8,
+      hasVideo: true,
+      hasPdf: false,
+      isCk1: false,
+      durationMin: 15,
+      mcPoints: 0.5,
+      tfScale: [0, 0.2, 0.5, 1.0, 2.0],
+      maxObjScore: 10.0,
+      brandTitle: 'Bài 8 • Kháng Chiến Chống Mỹ (1954–1975)',
+      brandSub: 'SGK Kết nối tri thức • Ôn kiểm tra 15 phút',
+    },
   };
   let activeLessonKey = (function () {
     const hash = (window.location.hash || '').replace('#', '').trim();
@@ -99,6 +139,7 @@
     try {
       window.parent.postMessage({
         type: 'su:stats',
+        suCk1: snap('su12_ck1_kntt_v1', window.SU12_CK1),
         su6: snap('su12_bai6_kntt_v1', window.SU12_B6),
         su8: snap('su12_bai8_kntt_v1', window.SU12_B8),
       }, '*');
@@ -204,9 +245,8 @@
   }
 
   function tfScoreFromRight(rightCount) {
-    // Chuẩn tỷ lệ Bộ GD&ĐT trên thang 2.0 điểm/câu:
-    // 1 ý = 10% (0.2), 2 ý = 25% (0.5), 3 ý = 50% (1.0), 4 ý = 100% (2.0)
-    return [0, 0.2, 0.5, 1.0, 2.0][rightCount] || 0;
+    const scale = (LESSONS[activeLessonKey] && LESSONS[activeLessonKey].tfScale) || [0, 0.2, 0.5, 1.0, 2.0];
+    return scale[rightCount] || 0;
   }
 
   function toast(msg) {
@@ -267,7 +307,7 @@
   function setTab(nextTab) {
     if (ui.examSession && !ui.examSession.submitted && nextTab !== 'exam') {
       openModal(
-        'Đang làm bài thi thử 15 phút',
+        `Đang làm bài thi thử ${LESSONS[activeLessonKey].durationMin} phút`,
         '<p>Bạn đang làm dở <strong>' + esc(ui.examSession.name) + '</strong>. Nếu rời sang mục khác, đồng hồ sẽ tạm dừng và bài thi vẫn được giữ lại để bạn quay về làm tiếp.</p>',
         [
           { label: 'Ở lại làm tiếp', cls: 'btn-primary' },
@@ -329,8 +369,12 @@
     });
     const bt = document.getElementById('brandTitle');
     if (bt) bt.textContent = cfg.brandTitle;
+    const bs = document.getElementById('brandSub');
+    if (bs && cfg.brandSub) bs.textContent = cfg.brandSub;
+    const examNavLbl = document.querySelector('.nav-tab[data-tab="exam"] span');
+    if (examNavLbl) examNavLbl.textContent = cfg.isCk1 ? 'Thi thử 45p' : 'Thi thử 15p';
     const fl = document.getElementById('footerLessonInfo');
-    if (fl) fl.textContent = `Lịch sử 12 • Bộ sách Kết nối tri thức với cuộc sống • ${DB.meta.title}`;
+    if (fl) fl.textContent = `Lịch sử 12 • Bộ sách Kết nối tri thức với cuộc sống • ${DB.meta.title || DB.meta.lesson_title}`;
     const pdfBtn = document.getElementById('pdfLinkBtn');
     if (pdfBtn) pdfBtn.style.display = cfg.hasPdf ? '' : 'none';
     const vidNav = document.querySelector('.nav-tab[data-tab="video"]');
@@ -370,6 +414,9 @@
       mcList = shuffleArr(mcList);
       tfList = shuffleArr(tfList);
     }
+    const essayList = Array.isArray(ex.essay_ids) && Array.isArray(DB.essays)
+      ? ex.essay_ids.map((id) => DB.essays.find((es) => es.id === id)).filter(Boolean)
+      : [];
     launchExamSession({
       examId: ex.id,
       code: ex.code,
@@ -377,11 +424,42 @@
       durationSec: ex.duration_min * 60,
       mcItems: mcList,
       tfItems: tfList,
+      essayItems: essayList,
     });
   }
 
   function startRandomExam() {
     stopAllTimers();
+    const cfg = LESSONS[activeLessonKey];
+    if (cfg.isCk1) {
+      // Exact KH 7209 matrix: 8 MC (CĐ1: bai1-3), 7 MC (CĐ2: bai4-5), 5 MC (CĐ3: bai6)
+      // + 1 TF (CĐ1), 1 TF (CĐ2) + 2 essays (1 Thông hiểu 2đ + 1 Vận dụng 1đ)
+      const cd1Cats = ['bai1', 'bai2', 'bai3'];
+      const cd2Cats = ['bai4', 'bai5'];
+      const pick = (pool, k) => shuffleArr(pool).slice(0, k);
+      const mcPicked = [
+        ...pick(DB.mc.filter((q) => cd1Cats.includes(q.cat)), 8),
+        ...pick(DB.mc.filter((q) => cd2Cats.includes(q.cat)), 7),
+        ...pick(DB.mc.filter((q) => q.cat === 'bai6'), 5),
+      ];
+      const mcList = shuffleArr(mcPicked).map((q) => prepareMcItem(q, true));
+      const tfList = [
+        ...pick(DB.tf.filter((t) => cd1Cats.includes(t.cat)), 1),
+        ...pick(DB.tf.filter((t) => cd2Cats.includes(t.cat)), 1),
+      ].map((t) => ({ ...t }));
+      const hieu = pick((DB.essays || []).filter((e) => e.points >= 2), 1);
+      const vd = pick((DB.essays || []).filter((e) => e.points < 2), 1);
+      launchExamSession({
+        examId: 'random-ck1-' + Date.now(),
+        code: 'ĐỀ NGẪU NHIÊN 7209',
+        name: 'Đề Ngẫu Nhiên 45 Phút (Chuẩn Ma Trận Sở ĐN)',
+        durationSec: 45 * 60,
+        mcItems: mcList,
+        tfItems: tfList,
+        essayItems: [...hieu, ...vd],
+      });
+      return;
+    }
     // Pick balanced 3 questions per category (4 * 3 = 12 MC) + 2 random TF
     const pickedMc = [];
     DB.categories.forEach((cat) => {
@@ -397,16 +475,18 @@
       durationSec: 15 * 60,
       mcItems: mcList,
       tfItems: tfList,
+      essayItems: [],
     });
   }
 
-  function launchExamSession({ examId, code, name, durationSec, mcItems, tfItems }) {
+  function launchExamSession({ examId, code, name, durationSec, mcItems, tfItems, essayItems }) {
     ui.examSession = {
       examId,
       code,
       name,
       mcItems,
       tfItems,
+      essayItems: essayItems || [],
       answersMc: {},
       answersTf: {},
       flags: {},
@@ -443,7 +523,7 @@
       if (ui.examSession.remainingSec <= 0) {
         clearInterval(ui.examSession.timerId);
         ui.examSession.timerId = null;
-        toast('Hết 15 phút! Hệ thống tự động nộp bài và chấm điểm.');
+        toast(`Hết ${LESSONS[activeLessonKey].durationMin} phút! Hệ thống tự động nộp bài và chấm điểm.`);
         finalizeExam();
       }
     }, 1000);
@@ -531,17 +611,20 @@
       }
     });
 
-    const mcScore = mcRight * 0.5;
+    const cfg = LESSONS[activeLessonKey];
+    const mcScore = Math.round(mcRight * cfg.mcPoints * 100) / 100;
     const totalScore = Math.round((mcScore + tfScore) * 100) / 100;
     const elapsedSec = ses.totalSec - Math.max(0, ses.remainingSec);
 
     ses.result = {
       mcRight,
+      mcTotal: ses.mcItems.length,
       mcScore,
       tfRightItems,
       tfTotalItems: ses.tfItems.length * 4,
       tfScore: Math.round(tfScore * 100) / 100,
       totalScore,
+      maxObjScore: cfg.maxObjScore,
       elapsedSec,
       wrongIds,
       catStats,
@@ -554,8 +637,11 @@
       code: ses.code,
       name: ses.name,
       score: totalScore,
+      maxScore: cfg.maxObjScore,
       mcRight,
+      mcTotal: ses.mcItems.length,
       tfRightItems,
+      tfTotalItems: ses.tfItems.length * 4,
       elapsedSec,
       dateStr,
     });
@@ -599,6 +685,7 @@
   }
 
   function renderExamHub() {
+    const cfg = LESSONS[activeLessonKey];
     const masteredCount = Object.keys(store.mastered).length;
     const wrongCount = Object.keys(store.wrong).length;
     const bestScore = store.history.length ? Math.max(...store.history.map((h) => h.score)) : null;
@@ -612,19 +699,21 @@
             <div>
               <div class="exam-card-top">
                 <span class="badge badge-red">${esc(ex.code)}</span>
-                <span class="badge ${ex.badge.includes('PDF') ? 'badge-gold' : 'badge-info'}">${esc(ex.badge)}</span>
+                <span class="badge ${ex.badge.includes('PDF') || ex.badge.includes('7209') ? 'badge-gold' : 'badge-info'}">${esc(ex.badge)}</span>
               </div>
               <h3 class="exam-card-title">${esc(ex.name)}</h3>
               <p class="exam-card-desc">${esc(ex.subtitle)}</p>
             </div>
             <div>
               <div class="exam-meta-row" style="margin-bottom:12px;">
-                <span class="exam-meta-pill">⏱ 15 phút</span>
-                <span class="exam-meta-pill">12 Trắc nghiệm (6đ)</span>
-                <span class="exam-meta-pill">2 Đúng/Sai (4đ)</span>
+                <span class="exam-meta-pill">⏱ ${ex.duration_min} phút</span>
+                ${cfg.isCk1
+                  ? '<span class="exam-meta-pill">20 TN (5đ)</span><span class="exam-meta-pill">2 Đ/S (2đ)</span><span class="exam-meta-pill">2 TL (3đ)</span>'
+                  : '<span class="exam-meta-pill">12 Trắc nghiệm (6đ)</span><span class="exam-meta-pill">2 Đúng/Sai (4đ)</span>'
+                }
               </div>
               <div class="exam-card-foot">
-                <span class="exam-best">${best !== null ? `Cao nhất: <strong>${best.toFixed(1)}/10</strong> (${past.length} lần)` : 'Chưa thi thử'}</span>
+                <span class="exam-best">${best !== null ? `Cao nhất: <strong>${best.toFixed(2).replace(/\.00$/, '.0')}/${cfg.maxObjScore}</strong> (${past.length} lần)` : 'Chưa thi thử'}</span>
                 <button class="btn btn-primary btn-sm" data-start-exam="${ex.id}" type="button">Bắt đầu thi →</button>
               </div>
             </div>
@@ -649,16 +738,20 @@
                 ${store.history
                   .slice(0, 5)
                   .map(
-                    (h) => `
+                    (h) => {
+                    const maxS = h.maxScore || cfg.maxObjScore;
+                    const pctS = h.score / maxS;
+                    return `
                   <tr>
                     <td><strong>${esc(h.code)}</strong> — ${esc(h.name)}</td>
-                    <td><span class="badge ${h.score >= 8.5 ? 'badge-green' : h.score >= 6.5 ? 'badge-gold' : 'badge-red'}">${h.score.toFixed(2)} / 10</span></td>
-                    <td>${h.mcRight}/12 câu</td>
-                    <td>${h.tfRightItems}/8 ý</td>
+                    <td><span class="badge ${pctS >= 0.85 ? 'badge-green' : pctS >= 0.65 ? 'badge-gold' : 'badge-red'}">${h.score.toFixed(2)} / ${maxS}</span></td>
+                    <td>${h.mcRight}/${h.mcTotal || (cfg.isCk1 ? 20 : 12)} câu</td>
+                    <td>${h.tfRightItems}/${h.tfTotalItems || 8} ý</td>
                     <td>${formatTime(h.elapsedSec)}</td>
                     <td style="color:var(--text-muted)">${esc(h.dateStr)}</td>
                   </tr>
-                `
+                `;
+                  }
                   )
                   .join('')}
               </tbody>
@@ -672,20 +765,23 @@
       <div class="container">
         <section class="hero-banner">
           <div>
-            <div class="hero-kicker">LỊCH SỬ 12 • KẾT NỐI TRI THỨC • CHỦ ĐỀ 3</div>
+            <div class="hero-kicker">${cfg.isCk1 ? 'LỊCH SỬ 12 • SỞ GD&amp;ĐT ĐỒNG NAI (KH 7209) • ĐỀ CƯƠNG 12A5' : 'LỊCH SỬ 12 • KẾT NỐI TRI THỨC • CHỦ ĐỀ 3'}</div>
             <h1 class="hero-title">${esc(DB.meta.lesson_title)}</h1>
-            <p class="hero-desc">Trọn bộ ôn kiểm tra 15 phút chuẩn form Bộ GD&amp;ĐT (12 Trắc nghiệm + 2 Đúng/Sai). Làm đề bấm giờ thực chiến, luyện kho ${ALL_ITEMS.length} câu giải thích siêu kỹ, lật Flashcard &amp; cày game mốc thời gian!</p>
+            <p class="hero-desc">${cfg.isCk1
+              ? `Trọn bộ ôn thi Cuối HK1 đúng chuẩn <strong>Ma trận KH 7209 (45 phút)</strong>: 20 câu TN (5,0đ) + 2 câu Đúng/Sai (2,0đ) + 2 câu Tự luận Bài 6 (3,0đ). Kho <strong>${ALL_ITEMS.length} câu</strong> giải thích kỹ + 4 câu Tự luận chuẩn đề cương 12A5!`
+              : `Trọn bộ ôn kiểm tra 15 phút chuẩn form Bộ GD&amp;ĐT (12 Trắc nghiệm + 2 Đúng/Sai). Làm đề bấm giờ thực chiến, luyện kho ${ALL_ITEMS.length} câu giải thích siêu kỹ, lật Flashcard &amp; cày game mốc thời gian!`
+            }</p>
             <div class="hero-cta-row">
-              ${LESSONS[activeLessonKey].hasVideo ? `<button class="hero-btn-white" id="heroQuickVideo" type="button">${activeLessonKey === 'bai8' ? '🎬 Xem Video 3D Hoạt Hình (EZ Sử)' : '🎬 Xem Video Mô Phỏng (EZ Sử)'}</button>` : ''}
-              <button class="${LESSONS[activeLessonKey].hasVideo ? 'hero-btn-ghost' : 'hero-btn-white'}" id="heroQuickExam" type="button">⚡ Làm ngay Đề 01 (15p)</button>
-              <button class="hero-btn-ghost" id="heroQuickTheory" type="button">📖 10 Bẫy Kinh Điển</button>
+              ${cfg.hasVideo ? `<button class="hero-btn-white" id="heroQuickVideo" type="button">${activeLessonKey === 'bai8' ? '🎬 Xem Video 3D Hoạt Hình (EZ Sử)' : '🎬 Xem Video Mô Phỏng (EZ Sử)'}</button>` : ''}
+              <button class="${cfg.hasVideo ? 'hero-btn-ghost' : 'hero-btn-white'}" id="heroQuickExam" type="button">⚡ Làm ngay Đề 01 (${cfg.durationMin}p)</button>
+              <button class="hero-btn-ghost" id="heroQuickTheory" type="button">${cfg.isCk1 ? `✍️ 4 Tự luận &amp; ${DB.traps.length} Bẫy` : `📖 ${DB.traps.length} Bẫy Kinh Điển`}</button>
               ${wrongCount > 0 ? `<button class="hero-btn-ghost" id="heroDrillWrong" type="button">❌ Xử lại ${wrongCount} câu sai</button>` : ''}
             </div>
           </div>
           <div class="hero-stats-grid">
             <div class="hero-stat">
-              <div class="hero-stat-val">${bestScore !== null ? bestScore.toFixed(1) : '—'}<span style="font-size:13px;font-weight:600;opacity:0.8"> /10</span></div>
-              <div class="hero-stat-lbl">Điểm 15 phút cao nhất</div>
+              <div class="hero-stat-val">${bestScore !== null ? bestScore.toFixed(2).replace(/\.00$/, '.0') : '—'}<span style="font-size:13px;font-weight:600;opacity:0.8"> /${cfg.maxObjScore}</span></div>
+              <div class="hero-stat-lbl">${cfg.isCk1 ? 'Điểm TN cao nhất (thang 7)' : 'Điểm 15 phút cao nhất'}</div>
             </div>
             <div class="hero-stat">
               <div class="hero-stat-val">${masteredCount}<span style="font-size:13px;font-weight:600;opacity:0.8"> /${ALL_ITEMS.length}</span></div>
@@ -704,8 +800,11 @@
 
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">Chọn Đề Thi Thử 15 Phút</h2>
-            <p class="section-sub">${LESSONS[activeLessonKey].hasPdf ? 'Đề 01 & Đề 02 trùng khớp 100% với file PDF để bạn vừa in giấy vừa chấm tự động trên máy.' : '3 bộ đề bám sát từng giai đoạn 1954–1975 + Đề ngẫu nhiên trộn từ toàn bộ kho câu hỏi Bài 8.'}</p>
+            <h2 class="section-title">Chọn Đề Thi Thử ${cfg.durationMin} Phút</h2>
+            <p class="section-sub">${cfg.isCk1
+              ? '5 đề bám sát Ma trận Sở GD&ĐT Đồng Nai (KH 7209): 8 CĐ1 + 7 CĐ2 + 5 CĐ3 = 20 TN, 2 Đ/S (CĐ1 & CĐ2) + 2 Tự luận Bài 6.'
+              : (cfg.hasPdf ? 'Đề 01 & Đề 02 trùng khớp 100% với file PDF để bạn vừa in giấy vừa chấm tự động trên máy.' : '3 bộ đề bám sát từng giai đoạn 1954–1975 + Đề ngẫu nhiên trộn từ toàn bộ kho câu hỏi Bài 8.')
+            }</p>
           </div>
           <label class="toggle-label">
             <input type="checkbox" id="shuffleExamToggle" ${ui.shuffleExam ? 'checked' : ''} />
@@ -721,13 +820,16 @@
                 <span class="badge badge-gold">ĐỀ NGẪU NHIÊN</span>
                 <span class="badge badge-green">Vô hạn đề mới</span>
               </div>
-              <h3 class="exam-card-title">Đề Trộn Ngẫu Nhiên 15 Phút</h3>
-              <p class="exam-card-desc">Tự động rút 12 câu Trắc nghiệm cân bằng đều 4 mảng kiến thức + 2 câu Đúng/Sai từ kho ${ALL_ITEMS.length} câu, tự đảo đáp án A–D chống học vẹt.</p>
+              <h3 class="exam-card-title">${cfg.isCk1 ? 'Đề Trộn Ngẫu Nhiên 45 Phút (KH 7209)' : 'Đề Trộn Ngẫu Nhiên 15 Phút'}</h3>
+              <p class="exam-card-desc">${cfg.isCk1
+                ? `Tự động rút đúng khung Sở ĐN (8 CĐ1 + 7 CĐ2 + 5 CĐ3 = 20 TN, 1 Đ/S CĐ1 + 1 Đ/S CĐ2, kèm 2 Tự luận Bài 6) từ kho ${ALL_ITEMS.length} câu, tự đảo đáp án A–D.`
+                : `Tự động rút 12 câu Trắc nghiệm cân bằng đều 4 mảng kiến thức + 2 câu Đúng/Sai từ kho ${ALL_ITEMS.length} câu, tự đảo đáp án A–D chống học vẹt.`
+              }</p>
             </div>
             <div>
               <div class="exam-meta-row" style="margin-bottom:12px;">
-                <span class="exam-meta-pill">⏱ 15 phút</span>
-                <span class="exam-meta-pill">3 câu/chủ đề</span>
+                <span class="exam-meta-pill">⏱ ${cfg.durationMin} phút</span>
+                <span class="exam-meta-pill">${cfg.isCk1 ? 'Đúng tỉ lệ 8–7–5' : '3 câu/chủ đề'}</span>
                 <span class="exam-meta-pill">Đảo A–D tự động</span>
               </div>
               <div class="exam-card-foot">
@@ -744,19 +846,23 @@
   }
 
   function renderActiveExam(ses) {
+    const cfg = LESSONS[activeLessonKey];
     const prog = countExamAnswered(ses);
     const isSub = ses.submitted;
     const timerCls = ses.remainingSec <= 60 ? 'danger' : ses.remainingSec <= 180 ? 'warn' : '';
+    const mcPtsLbl = String(cfg.mcPoints).replace('.', ',');
 
     // Result Banner if submitted
     let resultBannerHtml = '';
     if (isSub && ses.result) {
       const r = ses.result;
-      const pct = Math.min(100, Math.round((r.totalScore / 10) * 100));
-      let verdict = 'Cần ôn thêm lý thuyết & 10 bẫy kinh điển nhé!';
-      if (r.totalScore >= 9.5) verdict = 'Đỉnh nóc kịch trần! Mai vào lớp auto 10 điểm!';
-      else if (r.totalScore >= 8.5) verdict = 'Quá chắc tay rồi! Soi kỹ lại 1–2 câu sai là trọn vẹn 10/10!';
-      else if (r.totalScore >= 7.0) verdict = 'Khá ổn rồi đó! Xem kỹ giải thích câu bẫy để bật lên 9–10 điểm!';
+      const maxS = r.maxObjScore || cfg.maxObjScore;
+      const ratio = r.totalScore / maxS;
+      const pct = Math.min(100, Math.round(ratio * 100));
+      let verdict = `Cần ôn thêm lý thuyết & ${DB.traps.length} bẫy kinh điển nhé!`;
+      if (ratio >= 0.92) verdict = 'Đỉnh nóc kịch trần! Vào thi cứ thế mà hốt trọn điểm!';
+      else if (ratio >= 0.80) verdict = 'Quá chắc tay rồi! Soi kỹ lại 1–2 câu sai là chuẩn bài 9–10!';
+      else if (ratio >= 0.65) verdict = 'Khá ổn rồi đó! Xem kỹ giải thích câu bẫy để bật điểm cao hơn!';
 
       const catBarsHtml = DB.categories
         .map((c) => {
@@ -779,25 +885,26 @@
           <div class="score-circle" style="--pct:${pct}">
             <div class="score-circle-inner">
               <div class="score-num">${r.totalScore.toFixed(2).replace(/\.00$/, '.0')}</div>
-              <div class="score-max">trên 10 điểm</div>
+              <div class="score-max">${cfg.isCk1 ? 'trên 7,0 điểm TN' : 'trên 10 điểm'}</div>
             </div>
           </div>
           <div style="width:100%">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <span class="badge badge-green">ĐÃ CHẤM ĐIỂM CHUẨN BỘ GD&amp;ĐT</span>
+              <span class="badge badge-green">${cfg.isCk1 ? 'CHẤM CHUẨN MA TRẬN KH 7209' : 'ĐÃ CHẤM ĐIỂM CHUẨN BỘ GD&amp;ĐT'}</span>
               <span class="badge badge-neutral">Thời gian làm: ${formatTime(r.elapsedSec)}</span>
+              ${cfg.isCk1 ? '<span class="badge badge-gold">+ 3,0đ Tự luận ở bên dưới = 10,0đ</span>' : ''}
             </div>
             <h2 style="margin:0 0 4px 0;font-size:20px;">${esc(verdict)}</h2>
             <div class="result-breakdown">
-              <div class="rb-box"><div class="rb-val">${r.mcRight} / 12 câu</div><div class="rb-lbl">Phần I • +${r.mcScore.toFixed(1)} điểm</div></div>
-              <div class="rb-box"><div class="rb-val">${r.tfRightItems} / ${r.tfTotalItems} ý</div><div class="rb-lbl">Phần II • +${r.tfScore.toFixed(1)} điểm</div></div>
+              <div class="rb-box"><div class="rb-val">${r.mcRight} / ${r.mcTotal || ses.mcItems.length} câu</div><div class="rb-lbl">Phần I • +${r.mcScore.toFixed(2).replace(/\.00$/, '.0')} điểm</div></div>
+              <div class="rb-box"><div class="rb-val">${r.tfRightItems} / ${r.tfTotalItems} ý</div><div class="rb-lbl">Phần II • +${r.tfScore.toFixed(2).replace(/\.00$/, '.0')} điểm</div></div>
               <div class="rb-box"><div class="rb-val" style="color:${r.wrongIds.length ? 'var(--danger)' : 'var(--success)'}">${r.wrongIds.length} câu</div><div class="rb-lbl">Câu sai / chưa trọn điểm</div></div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               ${r.wrongIds.length > 0 ? `<button class="btn btn-soft-danger btn-sm" id="drillExamWrongBtn" type="button">🔥 Làm lại ${r.wrongIds.length} câu sai ngay</button>` : ''}
               <button class="btn btn-primary btn-sm" id="retakeExamBtn" type="button">↻ Thi lại đề này</button>
               <button class="btn btn-sm" id="exitExamBtn" type="button">← Chọn đề khác</button>
-              <button class="btn btn-sm" id="toggleReviewWrongBtn" type="button">${ses.reviewFilter === 'wrong' ? 'Hiện tất cả 14 câu' : 'Chỉ lọc các câu sai'}</button>
+              <button class="btn btn-sm" id="toggleReviewWrongBtn" type="button">${ses.reviewFilter === 'wrong' ? 'Hiện tất cả câu hỏi' : 'Chỉ lọc các câu sai'}</button>
             </div>
             <div class="cat-bars">${catBarsHtml}</div>
           </div>
@@ -833,7 +940,7 @@
           ? `
             <div class="exp-box ${isCorrect ? '' : 'is-wrong'}">
               <div class="exp-title ${isCorrect ? 'ok' : 'bad'}">
-                ${isCorrect ? '✓ Chính xác! (+0,5 điểm)' : picked === undefined ? `✗ Bạn bỏ trống — Đáp án đúng là ${LETTERS[q.answer]}` : `✗ Chưa đúng (bạn chọn ${LETTERS[picked]}) — Đáp án đúng là ${LETTERS[q.answer]}`}
+                ${isCorrect ? `✓ Chính xác! (+${mcPtsLbl} điểm)` : picked === undefined ? `✗ Bạn bỏ trống — Đáp án đúng là ${LETTERS[q.answer]}` : `✗ Chưa đúng (bạn chọn ${LETTERS[picked]}) — Đáp án đúng là ${LETTERS[q.answer]}`}
               </div>
               <div>${esc(q.explanation)}</div>
               <div class="exp-tip">💡 Mẹo nhớ nhanh: ${esc(q.tip)}</div>
@@ -895,7 +1002,7 @@
               <div class="q-badges">
                 <span class="badge badge-info">Phần II • Câu ${idx + 1}</span>
                 <span class="badge badge-neutral">${esc(t.title)}</span>
-                ${isSub ? `<span class="badge ${subRight === 4 ? 'badge-green' : 'badge-gold'}">Đúng ${subRight}/4 ý (+${pts.toFixed(1)}đ)</span>` : ''}
+                ${isSub ? `<span class="badge ${subRight === 4 ? 'badge-green' : 'badge-gold'}">Đúng ${subRight}/4 ý (+${pts.toFixed(2).replace(/\.00$/, '.0')}đ)</span>` : ''}
               </div>
               ${!isSub ? `<button class="flag-btn ${ses.flags[t.id] ? 'active' : ''}" data-flag="${t.id}" type="button">${ses.flags[t.id] ? '⚑ Đã đánh dấu' : '⚐ Đánh dấu'}</button>` : ''}
             </div>
@@ -968,16 +1075,44 @@
         <div class="exam-workspace">
           <div>
             <div class="part-divider">
-              <h3>PHẦN I. TRẮC NGHIỆM NHIỀU PHƯƠNG ÁN LỰA CHỌN (6,0 điểm)</h3>
-              <p>12 câu × 0,5 điểm/câu — Chọn một phương án đúng nhất cho mỗi câu hỏi.</p>
+              <h3>PHẦN I. TRẮC NGHIỆM NHIỀU PHƯƠNG ÁN LỰA CHỌN (${(ses.mcItems.length * cfg.mcPoints).toFixed(1).replace('.', ',')} điểm)</h3>
+              <p>${ses.mcItems.length} câu × ${mcPtsLbl} điểm/câu — Chọn một phương án đúng nhất cho mỗi câu hỏi.</p>
             </div>
             ${mcCardsHtml || '<div class="card" style="padding:18px;margin-bottom:14px;color:var(--success);font-weight:700;">🎉 Không có câu sai nào ở Phần I!</div>'}
 
             <div class="part-divider" style="margin-top:20px;">
-              <h3>PHẦN II. TRẮC NGHIỆM ĐÚNG / SAI (4,0 điểm)</h3>
-              <p>2 câu × 2,0 điểm/câu — Thang điểm chuẩn Bộ GD&amp;ĐT: 1 ý 0,2đ • 2 ý 0,5đ • 3 ý 1,0đ • 4 ý 2,0đ.</p>
+              <h3>PHẦN II. TRẮC NGHIỆM ĐÚNG / SAI (${(ses.tfItems.length * cfg.tfScale[4]).toFixed(1).replace('.', ',')} điểm)</h3>
+              <p>${cfg.isCk1
+                ? '2 câu × 1,0 điểm/câu — Thang điểm chuẩn Bộ GD&amp;ĐT: 1 ý 0,1đ • 2 ý 0,25đ • 3 ý 0,5đ • 4 ý 1,0đ.'
+                : '2 câu × 2,0 điểm/câu — Thang điểm chuẩn Bộ GD&amp;ĐT: 1 ý 0,2đ • 2 ý 0,5đ • 3 ý 1,0đ • 4 ý 2,0đ.'
+              }</p>
             </div>
-            ${tfCardsHtml || '<div class="card" style="padding:18px;margin-bottom:14px;color:var(--success);font-weight:700;">🎉 Đạt trọn 4/4 điểm Phần II!</div>'}
+            ${tfCardsHtml || `<div class="card" style="padding:18px;margin-bottom:14px;color:var(--success);font-weight:700;">🎉 Đạt trọn ${(ses.tfItems.length * cfg.tfScale[4]).toFixed(1)} điểm Phần II!</div>`}
+
+            ${ses.essayItems && ses.essayItems.length ? `
+              <div class="part-divider" style="margin-top:20px;">
+                <h3>PHẦN III. TỰ LUẬN BÀI 6 — CÁCH MẠNG THÁNG TÁM 1945 (3,0 điểm)</h3>
+                <p>Bám sát 100% Đề cương 12A5 • ${isSub ? 'Mở đáp án mẫu bên dưới để tự đối chiếu từng ý ăn điểm!' : 'Nên tự gạch ý ra giấy nháp trước khi bấm xem gợi ý đáp án.'}</p>
+              </div>
+              ${ses.essayItems.map((es, eidx) => `
+                <article class="card q-card" style="margin-bottom:12px;">
+                  <div class="q-card-head">
+                    <div class="q-badges">
+                      <span class="badge badge-gold">Tự luận • Câu ${eidx + 1} (${es.points.toFixed(1).replace('.', ',')}đ)</span>
+                      <span class="badge badge-neutral">${esc(es.level)} • Đề cương Câu ${es.num}</span>
+                    </div>
+                  </div>
+                  <p class="q-stem">${esc(es.question)}</p>
+                  <details ${isSub ? 'open' : ''} style="margin-top:8px;border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--surface-alt);">
+                    <summary style="cursor:pointer;font-weight:700;color:var(--primary);">${isSub ? '✓ Barem đáp án chuẩn Đề cương 12A5' : '👁 Nhấn để mở barem chấm (khuyến nghị mở sau khi nộp bài)'}</summary>
+                    <ul style="margin:8px 0 6px 18px;line-height:1.6;">
+                      ${es.outline.map((line) => `<li>${esc(line)}</li>`).join('')}
+                    </ul>
+                    <div class="exp-tip" style="margin-top:6px;">💡 Mẹo ăn trọn điểm: ${esc(es.tips)}</div>
+                  </details>
+                </article>
+              `).join('')}
+            ` : ''}
           </div>
 
           <aside class="card exam-sidebar">
@@ -1538,7 +1673,7 @@
       <div class="container">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">Trục Thời Gian Tương Tác (12 Mốc Sống Còn)</h2>
+            <h2 class="section-title">Trục Thời Gian Tương Tác (${DB.timeline.length} Mốc Sống Còn)</h2>
             <p class="section-sub">Nhấn vào từng mốc ngày để xem diễn biến chi tiết &amp; cảnh báo bẫy đi kèm.</p>
           </div>
         </div>
@@ -1557,7 +1692,7 @@
 
         <div class="section-header-row" style="margin-top:26px;">
           <div>
-            <h2 class="section-title">⚠ 10 Bẫy Kinh Điển Kiểm Tra 15 Phút</h2>
+            <h2 class="section-title">⚠ ${DB.traps.length} Bẫy Kinh Điển Cần Tránh</h2>
             <p class="section-sub">Bật chế độ che đáp án để tự nhẩm lại trước khi nhấn mở kiểm tra trí nhớ!</p>
           </div>
           <label class="toggle-label">
@@ -1567,10 +1702,29 @@
         </div>
         <div class="traps-grid">${trapsHtml}</div>
 
+        ${Array.isArray(DB.essays) && DB.essays.length ? `
+          <h2 class="section-title" style="margin:24px 0 12px 0;">✍️ 4 Câu Tự Luận Trọng Tâm Đề Cương 12A5 (3,0 điểm — Bài 6)</h2>
+          <div style="display:grid;gap:12px;margin-bottom:18px;">
+            ${DB.essays.map((es) => `
+              <article class="card" style="padding:16px 20px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span class="badge badge-red">Tự luận • Câu ${es.num}</span>
+                  <span class="badge badge-gold">${esc(es.level)} • ${es.points.toFixed(1).replace('.', ',')} điểm</span>
+                </div>
+                <h3 style="margin:0 0 8px 0;font-size:15.5px;">${esc(es.question)}</h3>
+                <ul style="margin:0 0 8px 18px;line-height:1.6;">
+                  ${es.outline.map((line) => `<li>${esc(line)}</li>`).join('')}
+                </ul>
+                <div class="exp-tip" style="margin-top:0;">💡 Mẹo nhớ &amp; ăn trọn điểm: ${esc(es.tips)}</div>
+              </article>
+            `).join('')}
+          </div>
+        ` : ''}
+
         <h2 class="section-title" style="margin:24px 0 12px 0;">📖 Lý Thuyết Trọng Tâm — ${esc(DB.meta.lesson_title)}</h2>
         ${theoryHtml}
 
-        <h2 class="section-title" style="margin:24px 0 12px 0;">📜 4 Đoạn Tư Liệu Vàng Hay Ra Phần Đúng / Sai</h2>
+        <h2 class="section-title" style="margin:24px 0 12px 0;">📜 ${DB.sources.length} Đoạn Tư Liệu Vàng Hay Ra Phần Đúng / Sai</h2>
         ${sourcesHtml}
       </div>
     `;
@@ -1580,6 +1734,7 @@
   // RENDER: TAB 5 — STATS & WRONG BANK
   // =========================================================================
   function renderStatsTab() {
+    const cfg = LESSONS[activeLessonKey];
     const masteredCount = Object.keys(store.mastered).length;
     const wrongIds = Object.keys(store.wrong);
     const pct = Math.round((masteredCount / ALL_ITEMS.length) * 100);
@@ -1619,11 +1774,11 @@
             </div>
           </div>
           <div style="width:100%">
-            <h3 style="margin:0 0 8px 0;">Mức độ sẵn sàng kiểm tra 15 phút ngày mai</h3>
+            <h3 style="margin:0 0 8px 0;">Mức độ sẵn sàng ${cfg.isCk1 ? 'thi Cuối HK1 (45 phút)' : 'kiểm tra 15 phút ngày mai'}</h3>
             <div class="result-breakdown">
               <div class="rb-box"><div class="rb-val">${masteredCount} / ${ALL_ITEMS.length}</div><div class="rb-lbl">Câu đã làm đúng</div></div>
               <div class="rb-box"><div class="rb-val" style="color:var(--danger)">${wrongIds.length} câu</div><div class="rb-lbl">Câu từng làm sai</div></div>
-              <div class="rb-box"><div class="rb-val">${store.history.length} lượt</div><div class="rb-lbl">Số đề 15 phút đã thi</div></div>
+              <div class="rb-box"><div class="rb-val">${store.history.length} lượt</div><div class="rb-lbl">Số đề ${cfg.durationMin} phút đã thi</div></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${wrongIds.length > 0 ? `<button class="btn btn-primary btn-sm" id="statsDrillWrongBtn" type="button">🔥 Xử gọn ${wrongIds.length} câu từng sai ngay</button>` : '<span class="badge badge-green">✓ Hiện không có câu sai tồn đọng!</span>'}
@@ -1633,7 +1788,7 @@
         </div>
 
         <div class="card" style="padding:20px;">
-          <h3 style="margin:0 0 12px 0;font-size:16.5px;">Toàn bộ lịch sử thi thử 15 phút (${store.history.length})</h3>
+          <h3 style="margin:0 0 12px 0;font-size:16.5px;">Toàn bộ lịch sử thi thử ${cfg.durationMin} phút (${store.history.length})</h3>
           ${
             store.history.length
               ? `
@@ -1642,25 +1797,27 @@
                 <thead><tr><th>#</th><th>Đề thi</th><th>Điểm</th><th>Phần I</th><th>Phần II</th><th>Thời gian</th><th>Thời điểm</th></tr></thead>
                 <tbody>
                   ${store.history
-                    .map(
-                      (h, idx) => `
+                    .map((h, idx) => {
+                      const maxS = h.maxScore || cfg.maxObjScore;
+                      const pctS = h.score / maxS;
+                      return `
                     <tr>
                       <td>${idx + 1}</td>
                       <td><strong>${esc(h.code)}</strong> — ${esc(h.name)}</td>
-                      <td><span class="badge ${h.score >= 8.5 ? 'badge-green' : h.score >= 6.5 ? 'badge-gold' : 'badge-red'}">${h.score.toFixed(2)} / 10</span></td>
-                      <td>${h.mcRight}/12</td>
-                      <td>${h.tfRightItems}/8 ý</td>
+                      <td><span class="badge ${pctS >= 0.85 ? 'badge-green' : pctS >= 0.65 ? 'badge-gold' : 'badge-red'}">${h.score.toFixed(2)} / ${maxS}</span></td>
+                      <td>${h.mcRight}/${h.mcTotal || (cfg.isCk1 ? 20 : 12)}</td>
+                      <td>${h.tfRightItems}/${h.tfTotalItems || 8} ý</td>
                       <td>${formatTime(h.elapsedSec)}</td>
                       <td style="color:var(--text-muted)">${esc(h.dateStr)}</td>
                     </tr>
-                  `
-                    )
+                  `;
+                    })
                     .join('')}
                 </tbody>
               </table>
             </div>
           `
-              : '<p style="color:var(--text-muted);margin:0;">Bạn chưa hoàn thành bài thi thử 15 phút nào. Chuyển sang mục <strong>Thi thử 15p</strong> để bắt đầu nhé!</p>'
+              : `<p style="color:var(--text-muted);margin:0;">Bạn chưa hoàn thành bài thi thử ${cfg.durationMin} phút nào. Chuyển sang mục <strong>Thi thử ${cfg.durationMin}p</strong> để bắt đầu nhé!</p>`
           }
         </div>
       </div>
