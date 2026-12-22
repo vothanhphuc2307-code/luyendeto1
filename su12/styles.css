@@ -907,6 +907,72 @@ html[data-theme="dark"] .icon-moon { display: none; }
   font-weight: 600;
 }
 
+.prac-check-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border-strong);
+}
+.prac-check-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.exp-wrong-block {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.exp-picked-line {
+  margin: 3px 0 4px 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+.exp-right-block {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(22, 163, 74, 0.08);
+  border: 1px solid rgba(22, 163, 74, 0.25);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.exp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tf-summary-box {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--success);
+  background: rgba(22, 163, 74, 0.08);
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+.tf-summary-box.is-bad {
+  border-left-color: var(--danger);
+  background: rgba(220, 38, 38, 0.08);
+}
+
 /* ==========================================================================
    Result Summary Banner
    ========================================================================== */

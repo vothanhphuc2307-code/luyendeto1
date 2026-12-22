@@ -167,6 +167,7 @@
       order: ALL_ITEMS.map((it) => it.id),
       focusIdx: 0,
       answersMc: {}, // qid -> chosen index
+      checkedMc: {}, // qid -> true (after clicking Kiểm tra)
       answersTf: {}, // tid -> { a:bool, ... }
       checkedTf: {}, // tid -> true
     },
@@ -349,7 +350,7 @@
     if (ui.tab === 'video' && !LESSONS[nextKey].hasVideo) ui.tab = 'exam';
     ui.practice = {
       cat: 'all', kind: 'all', onlyTrap: false, onlyWrong: false, query: '', mode: 'focus',
-      order: ALL_ITEMS.map((it) => it.id), focusIdx: 0, answersMc: {}, answersTf: {}, checkedTf: {},
+      order: ALL_ITEMS.map((it) => it.id), focusIdx: 0, answersMc: {}, checkedMc: {}, answersTf: {}, checkedTf: {},
     };
     ui.games = {
       sub: 'flashcard', fcCat: 'all', fcOrder: DB.flashcards.map((f) => f.id), fcIdx: 0, fcFlipped: false,
@@ -659,6 +660,7 @@
     ids.forEach((id) => {
       store.wrong[id] = true;
       delete ui.practice.answersMc[id];
+      delete ui.practice.checkedMc[id];
       delete ui.practice.answersTf[id];
       delete ui.practice.checkedTf[id];
     });
@@ -845,6 +847,100 @@
     `;
   }
 
+  // =========================================================================
+  // ERROR DIAGNOSIS HELPERS ("Chọn -> Kiểm tra -> Chỉ rõ lỗi sai")
+  // =========================================================================
+  function explainWrongChoice(q, pickedIdx) {
+    if (pickedIdx === undefined || pickedIdx === null || pickedIdx < 0 || !q.options[pickedIdx]) {
+      return 'Bạn chưa chọn đáp án cho câu này — hãy xem kỹ đáp án chuẩn và mẹo nhớ bên dưới.';
+    }
+    if (q.wrongReasons && q.wrongReasons[pickedIdx]) return q.wrongReasons[pickedIdx];
+
+    const qLow = q.question.toLowerCase();
+    const pickText = q.options[pickedIdx];
+    const pickLow = pickText.toLowerCase();
+    const ansText = q.options[q.answer] || '';
+    const ansLow = ansText.toLowerCase();
+
+    // 1. Negation / exclusion question trap
+    if (/(không phải|không đúng|ngoại trừ|không thuộc|không có|chưa đúng)/.test(qLow)) {
+      return 'Bẫy câu hỏi phủ định! Đề yêu cầu chọn ý KHÔNG ĐÚNG / NGOẠI TRỪ, còn phương án bạn chọn lại là một nhận định ĐÚNG chuẩn SGK KNTT nên phải loại bỏ.';
+    }
+
+    // 2. Date / year mismatch
+    const dateRe = /(\d{1,2}\/\d{1,2}\/\d{4}|\d{1,2}\/\d{4}|\b19\d\d\b|\b20\d\d\b)/g;
+    const pDates = pickText.match(dateRe) || [];
+    const aDates = ansText.match(dateRe) || [];
+    if (pDates.length && aDates.length && pDates[0] !== aDates[0]) {
+      return `Nhầm mốc thời gian! Phương án bạn chọn gắn với mốc "${pDates[0]}", không khớp sự kiện đề hỏi — mốc chuẩn phải là "${aDates[0]}".`;
+    }
+
+    // 3. Classic History 12 HK1 conceptual traps
+    if (pickLow.includes('liên minh quân sự') && !ansLow.includes('liên minh quân sự')) {
+      return 'Sai bản chất tổ chức! ASEAN và Liên hợp quốc là tổ chức hợp tác khu vực/quốc tế vì hòa bình và phát triển, KHÔNG phải liên minh quân sự.';
+    }
+    if ((pickLow.includes('liên bang') || pickLow.includes('siêu quốc gia')) && !ansLow.includes('liên bang') && !ansLow.includes('siêu quốc gia')) {
+      return 'Sai bản chất Cộng đồng ASEAN! Đây là liên kết chặt chẽ giữa các quốc gia độc lập, có chủ quyền — KHÔNG phải nhà nước liên bang hay siêu quốc gia.';
+    }
+    if (pickLow.includes('đơn cực') && !ansLow.includes('đơn cực') && !qLow.includes('tham vọng')) {
+      return 'Bẫy trật tự thế giới! Sau Chiến tranh lạnh thế giới phát triển theo xu thế ĐA CỰC (nhiều trung tâm quyền lực), Mỹ không thể áp đặt trật tự đơn cực tuyệt đối.';
+    }
+    if (pickLow.includes('hội quốc liên') && !ansLow.includes('hội quốc liên')) {
+      return 'Nhầm tổ chức tiền thân! Hội Quốc liên (1920) là tiền thân kém hiệu quả trước CTTG2, không phải tổ chức/vai trò đề đang hỏi.';
+    }
+    if (pickLow.includes('đại hội đồng') && /(hòa bình|an ninh|phủ quyết|nghị quyết ràng buộc)/.test(qLow) && ansLow.includes('bảo an')) {
+      return 'Nhầm cơ quan LHQ! Cơ quan chính giữ hòa bình, an ninh quốc tế và có quyền phủ quyết là HỘI ĐỒNG BẢO AN, không phải Đại hội đồng.';
+    }
+    if (pickLow.includes('thực dân pháp') && /(tháng 8|tổng khởi nghĩa|1945)/.test(qLow) && ansLow.includes('nhật')) {
+      return 'Bẫy kẻ thù tháng 8/1945! Pháp đã bị Nhật đảo chính lật đổ từ đêm 9/3/1945; tháng 8/1945 ta giành chính quyền trực tiếp từ tay PHÁT XÍT NHẬT và tay sai thân Nhật.';
+    }
+    if (pickLow.includes('tự động') && !ansLow.includes('tự động')) {
+      return 'Nhầm diễn biến! Chính quyền không tự động được trao trả — nhân dân ta phải chủ động chớp thời cơ vùng lên giành chính quyền.';
+    }
+
+    return 'Phương án bạn chọn chưa khớp đúng yêu cầu/mốc sự kiện mà đề hỏi. Hãy đối chiếu với đáp án chuẩn và từ khóa chốt bên dưới để tránh lặp lại lỗi này.';
+  }
+
+  function renderMcDiagnosis(q, pickedIdx, opts) {
+    const o = opts || {};
+    const isBlank = pickedIdx === undefined || pickedIdx === null;
+    const isCorrect = !isBlank && pickedIdx === q.answer;
+    const ptsText = o.isExam && o.ptsLabel ? ` (+${o.ptsLabel} điểm)` : '';
+    const tipText = q.tip || 'Ghi nhớ từ khóa chính trong câu giải thích chuẩn SGK để tránh bị lừa khi đổi cách hỏi.';
+
+    if (isCorrect) {
+      return `
+        <div class="exp-box">
+          <div class="exp-title ok">✓ Chính xác! Đáp án ${LETTERS[q.answer]}${ptsText}</div>
+          <div class="exp-right-block">
+            <strong>✅ Giải thích chuẩn SGK KNTT:</strong> ${esc(q.explanation)}
+          </div>
+          <div class="exp-tip">💡 Mẹo nhớ nhanh: ${esc(tipText)}</div>
+        </div>
+      `;
+    }
+
+    const header = isBlank
+      ? `✗ Bạn bỏ trống câu này`
+      : `✗ Chưa đúng — Bạn đã chọn ${LETTERS[pickedIdx]}`;
+
+    return `
+      <div class="exp-box is-wrong">
+        <div class="exp-title bad">${header}</div>
+        <div class="exp-wrong-block">
+          <strong>❌ Lỗi sai &amp; Tại sao sai:</strong>
+          ${!isBlank ? `<div class="exp-picked-line">Bạn chọn: <em>${LETTERS[pickedIdx]}. ${esc(q.options[pickedIdx])}</em></div>` : ''}
+          <div>${esc(explainWrongChoice(q, pickedIdx))}</div>
+        </div>
+        <div class="exp-right-block">
+          <strong>✅ Đáp án đúng (${LETTERS[q.answer]}):</strong> <em>${esc(q.options[q.answer])}</em>
+          <div style="margin-top:4px;">${esc(q.explanation)}</div>
+        </div>
+        <div class="exp-tip">💡 Mẹo nhớ nhanh: ${esc(tipText)}</div>
+      </div>
+    `;
+  }
+
   function renderActiveExam(ses) {
     const cfg = LESSONS[activeLessonKey];
     const prog = countExamAnswered(ses);
@@ -937,15 +1033,7 @@
           .join('');
 
         const expHtml = isSub
-          ? `
-            <div class="exp-box ${isCorrect ? '' : 'is-wrong'}">
-              <div class="exp-title ${isCorrect ? 'ok' : 'bad'}">
-                ${isCorrect ? `✓ Chính xác! (+${mcPtsLbl} điểm)` : picked === undefined ? `✗ Bạn bỏ trống — Đáp án đúng là ${LETTERS[q.answer]}` : `✗ Chưa đúng (bạn chọn ${LETTERS[picked]}) — Đáp án đúng là ${LETTERS[q.answer]}`}
-              </div>
-              <div>${esc(q.explanation)}</div>
-              <div class="exp-tip">💡 Mẹo nhớ nhanh: ${esc(q.tip)}</div>
-            </div>
-          `
+          ? renderMcDiagnosis(q, picked, { isExam: true, ptsLabel: mcPtsLbl })
           : '';
 
         return `
@@ -1157,7 +1245,7 @@
       if (p.cat !== 'all' && it.cat !== p.cat) return false;
       if (p.kind !== 'all' && it.kind !== p.kind) return false;
       if (p.onlyTrap && !(it.kind === 'mc' && it.trap)) return false;
-      if (p.onlyWrong && !store.wrong[it.id] && p.answersMc[it.id] === undefined && !p.checkedTf[it.id]) return false;
+      if (p.onlyWrong && !store.wrong[it.id] && !p.checkedMc[it.id] && !p.checkedTf[it.id]) return false;
       if (qNorm) {
         const hay =
           it.kind === 'mc'
@@ -1174,24 +1262,40 @@
     const cat = CAT_MAP[it.cat];
     if (it.kind === 'mc') {
       const picked = p.answersMc[it.id];
-      const answered = typeof picked === 'number';
-      const isCorrect = answered && picked === it.answer;
+      const hasPicked = typeof picked === 'number';
+      const checked = !!p.checkedMc[it.id];
 
       const optsHtml = it.options
         .map((opt, oi) => {
           let cls = '';
-          if (answered) {
+          if (!checked && picked === oi) cls = 'selected';
+          else if (checked) {
             if (oi === it.answer) cls = 'correct';
             else if (picked === oi) cls = 'wrong';
           }
           return `
-            <button class="opt-btn ${cls}" type="button" data-prac-mc="${it.id}" data-opt="${oi}" ${answered ? 'disabled' : ''}>
+            <button class="opt-btn ${cls}" type="button" data-prac-mc="${it.id}" data-opt="${oi}" ${checked ? 'disabled' : ''}>
               <span class="opt-key">${LETTERS[oi]}</span>
               <span>${esc(opt)}</span>
             </button>
           `;
         })
         .join('');
+
+      const footerHtml = !checked
+        ? `
+          <div class="prac-check-bar">
+            <span class="prac-check-hint">${hasPicked ? `Đã chọn phương án <strong>${LETTERS[picked]}</strong> — bấm <strong>Kiểm tra</strong> để xem giải thích &amp; mẹo nhớ!` : 'Chọn A, B, C hoặc D rồi bấm Kiểm tra (có thể đổi ý trước khi bấm)'}</span>
+            <button class="btn btn-primary btn-sm" data-prac-check-mc="${it.id}" type="button" ${hasPicked ? '' : 'disabled'}>✓ Kiểm tra đáp án</button>
+          </div>
+        `
+        : `
+          ${renderMcDiagnosis(it, picked, { isExam: false })}
+          <div class="exp-actions">
+            <button class="btn btn-sm" data-prac-reset="${it.id}" type="button">↻ Làm lại câu này</button>
+            ${p.mode === 'focus' ? `<button class="btn btn-primary btn-sm" data-prac-go-next="1" type="button">Câu tiếp theo →</button>` : ''}
+          </div>
+        `;
 
       return `
         <article class="card q-card">
@@ -1203,23 +1307,11 @@
               ${it.trap ? '<span class="badge badge-gold">⚠ Câu dễ bẫy</span>' : ''}
               ${store.wrong[it.id] ? '<span class="badge badge-red">Từng sai</span>' : store.mastered[it.id] ? '<span class="badge badge-green">✓ Đã nắm</span>' : ''}
             </div>
-            ${answered ? `<button class="btn btn-sm" data-prac-reset="${it.id}" type="button">↻ Làm lại</button>` : ''}
+            ${checked ? `<button class="btn btn-sm" data-prac-reset="${it.id}" type="button">↻ Làm lại</button>` : ''}
           </div>
           <p class="q-stem">${esc(it.question)}</p>
           <div class="options-list">${optsHtml}</div>
-          ${
-            answered
-              ? `
-            <div class="exp-box ${isCorrect ? '' : 'is-wrong'}">
-              <div class="exp-title ${isCorrect ? 'ok' : 'bad'}">
-                ${isCorrect ? '✓ Chuẩn xác! Đáp án ' + LETTERS[it.answer] : '✗ Tiếc quá! Đáp án đúng là ' + LETTERS[it.answer]}
-              </div>
-              <div>${esc(it.explanation)}</div>
-              <div class="exp-tip">💡 Mẹo nhớ nhanh: ${esc(it.tip)}</div>
-            </div>
-          `
-              : ''
-          }
+          ${footerHtml}
         </article>
       `;
     } else {
@@ -1227,6 +1319,8 @@
       const checked = !!p.checkedTf[it.id];
       const filledCount = Object.keys(ans).length;
       const rightCount = it.statements.filter((s) => ans[s.key] === s.answer).length;
+      const wrongKeys = it.statements.filter((s) => ans[s.key] !== s.answer).map((s) => `${s.key})`);
+      const ptsFmt = tfScoreFromRight(rightCount).toFixed(2).replace(/\.00$/, '.0');
 
       const stmtsHtml = it.statements
         .map((s) => {
@@ -1250,16 +1344,44 @@
         })
         .join('');
 
+      const tfBottomHtml = !checked
+        ? `
+          <div class="prac-check-bar">
+            <span class="prac-check-hint">${filledCount < 4 ? `Đã chọn <strong>${filledCount}/4</strong> ý — chọn đủ cả 4 ý a, b, c, d rồi bấm Kiểm tra!` : 'Đã chọn đủ 4/4 ý — bấm <strong>Kiểm tra đáp án</strong> để xem chỗ sai &amp; giải thích!'}</span>
+            <button class="btn btn-primary btn-sm" data-prac-check-tf="${it.id}" type="button" ${filledCount < 4 ? 'disabled' : ''}>✓ Kiểm tra đáp án (${filledCount}/4)</button>
+          </div>
+        `
+        : `
+          <div class="tf-summary-box ${rightCount === 4 ? 'is-ok' : 'is-bad'}">
+            <div style="font-weight:800;margin-bottom:4px;">
+              ${rightCount === 4
+                ? `✓ Trọn vẹn 4/4 ý đúng (+${ptsFmt}đ)! Đã đánh dấu nắm chắc.`
+                : `✗ Bạn sai ${wrongKeys.length} ý: <strong>${wrongKeys.join(', ')}</strong> (Đúng ${rightCount}/4 ý • +${ptsFmt}đ)`
+              }
+            </div>
+            <div style="font-size:13.2px;">
+              ${rightCount === 4
+                ? 'Tuyệt vời! Bạn đã hiểu chuẩn tư liệu SGK KNTT của câu này.'
+                : 'Đọc kỹ khung giải thích màu đỏ ở từng ý sai bên trên — câu này đã tự lưu vào mục <strong>Câu sai</strong> để ôn lại trước giờ thi!'
+              }
+            </div>
+            <div class="exp-actions" style="margin-top:8px;">
+              <button class="btn btn-sm" data-prac-reset-tf="${it.id}" type="button">↻ Làm lại câu này</button>
+              ${p.mode === 'focus' ? `<button class="btn btn-primary btn-sm" data-prac-go-next="1" type="button">Câu tiếp theo →</button>` : ''}
+            </div>
+          </div>
+        `;
+
       return `
         <article class="card q-card">
           <div class="q-card-head">
             <div class="q-badges">
               <span class="badge badge-info">Đúng / Sai #${it.bankNum}</span>
               <span class="badge badge-neutral">${esc(cat.short)}</span>
-              ${checked ? `<span class="badge ${rightCount === 4 ? 'badge-green' : 'badge-gold'}">Đúng ${rightCount}/4 ý (+${tfScoreFromRight(rightCount).toFixed(1)}đ)</span>` : ''}
+              ${checked ? `<span class="badge ${rightCount === 4 ? 'badge-green' : 'badge-gold'}">Đúng ${rightCount}/4 ý (+${ptsFmt}đ)</span>` : ''}
             </div>
             <div style="display:flex;gap:6px;">
-              ${!checked ? `<button class="btn btn-primary btn-sm" data-prac-check-tf="${it.id}" type="button" ${filledCount < 4 ? 'disabled' : ''}>Kiểm tra (${filledCount}/4)</button>` : `<button class="btn btn-sm" data-prac-reset-tf="${it.id}" type="button">↻ Làm lại</button>`}
+              ${!checked ? `<button class="btn btn-primary btn-sm" data-prac-check-tf="${it.id}" type="button" ${filledCount < 4 ? 'disabled' : ''}>✓ Kiểm tra (${filledCount}/4)</button>` : `<button class="btn btn-sm" data-prac-reset-tf="${it.id}" type="button">↻ Làm lại</button>`}
             </div>
           </div>
           <p class="q-stem">${esc(it.title)} — Đọc đoạn tư liệu và chọn Đúng / Sai:</p>
@@ -1268,6 +1390,7 @@
             <div class="passage-src">(${esc(it.source)})</div>
           </div>
           <div class="tf-list">${stmtsHtml}</div>
+          ${tfBottomHtml}
         </article>
       `;
     }
@@ -1293,7 +1416,7 @@
       bodyHtml = `
         <div class="focus-nav-bar">
           <button class="btn btn-sm" id="pracPrevBtn" type="button" ${p.focusIdx === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <span class="focus-counter">Câu ${p.focusIdx + 1} / ${items.length} <span style="font-weight:500;font-size:12.5px;color:var(--text-muted)">(Phím tắt: 1–4 chọn đáp án, ← / → chuyển câu)</span></span>
+          <span class="focus-counter">Câu ${p.focusIdx + 1} / ${items.length} <span style="font-weight:500;font-size:12.5px;color:var(--text-muted)">(Phím tắt: 1–4 chọn, Enter kiểm tra/tiếp, ← / → chuyển câu)</span></span>
           <button class="btn btn-primary btn-sm" id="pracNextBtn" type="button" ${p.focusIdx >= items.length - 1 ? 'disabled' : ''}>Câu tiếp →</button>
         </div>
         ${renderPracticeCard(cur, p.focusIdx + 1)}
@@ -2173,10 +2296,19 @@
       main.querySelectorAll('[data-prac-mc]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const qid = btn.dataset.pracMc;
-          const opt = Number(btn.dataset.opt);
-          p.answersMc[qid] = opt;
+          if (p.checkedMc[qid]) return;
+          p.answersMc[qid] = Number(btn.dataset.opt);
+          render();
+        });
+      });
+      main.querySelectorAll('[data-prac-check-mc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qid = btn.dataset.pracCheckMc;
+          const picked = p.answersMc[qid];
+          if (typeof picked !== 'number') return;
+          p.checkedMc[qid] = true;
           const q = MC_MAP[qid];
-          if (opt === q.answer) {
+          if (picked === q.answer) {
             store.mastered[qid] = true;
             delete store.wrong[qid];
           } else {
@@ -2186,9 +2318,18 @@
           render();
         });
       });
+      main.querySelectorAll('[data-prac-go-next]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nxt = document.getElementById('pracNextBtn');
+          if (nxt && !nxt.disabled) nxt.click();
+          else toast('Đã tới câu cuối cùng trong bộ lọc!');
+        });
+      });
       main.querySelectorAll('[data-prac-reset]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          delete p.answersMc[btn.dataset.pracReset];
+          const qid = btn.dataset.pracReset;
+          delete p.answersMc[qid];
+          delete p.checkedMc[qid];
           render();
         });
       });
@@ -2478,6 +2619,18 @@
       } else if (e.key === 'ArrowLeft') {
         const b = document.getElementById('pracPrevBtn');
         if (b && !b.disabled) b.click();
+      } else if (e.key === 'Enter') {
+        const chkBtn = document.querySelector('[data-prac-check-mc]:not(:disabled), [data-prac-check-tf]:not(:disabled)');
+        if (chkBtn) {
+          e.preventDefault();
+          chkBtn.click();
+        } else {
+          const nxt = document.getElementById('pracNextBtn');
+          if (nxt && !nxt.disabled) {
+            e.preventDefault();
+            nxt.click();
+          }
+        }
       } else if (['1', '2', '3', '4', 'a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'].includes(e.key)) {
         const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
         const idx = idxMap[e.key.toLowerCase()];
