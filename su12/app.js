@@ -207,7 +207,30 @@
       hideTraps: false,
       revealedTraps: {},
     },
+
+    // Essay Trainer & Auto-Grader state (Cuối HK1 • 4 câu Tự luận Đề cương 12A5)
+    essay: {
+      activeId: 'es-1',
+      graded: {},    // essayId -> analysis result
+      showHint: {},  // essayId -> bool
+      showModel: {}, // essayId -> bool
+    },
   };
+
+  const ESSAY_DRAFTS_KEY = 'su12_ck1_essay_drafts_v1';
+  function loadEssayDrafts() {
+    try {
+      return JSON.parse(localStorage.getItem(ESSAY_DRAFTS_KEY) || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  let essayDrafts = loadEssayDrafts();
+  function saveEssayDrafts() {
+    try {
+      localStorage.setItem(ESSAY_DRAFTS_KEY, JSON.stringify(essayDrafts));
+    } catch (_) {}
+  }
 
   // =========================================================================
   // Helpers
@@ -348,6 +371,7 @@
     store = loadStore();
     ui.examSession = null;
     if (ui.tab === 'video' && !LESSONS[nextKey].hasVideo) ui.tab = 'exam';
+    if (ui.tab === 'essay' && !(Array.isArray(DB.essays) && DB.essays.length)) ui.tab = 'exam';
     ui.practice = {
       cat: 'all', kind: 'all', onlyTrap: false, onlyWrong: false, query: '', mode: 'focus',
       order: ALL_ITEMS.map((it) => it.id), focusIdx: 0, answersMc: {}, checkedMc: {}, answersTf: {}, checkedTf: {},
@@ -380,6 +404,11 @@
     if (pdfBtn) pdfBtn.style.display = cfg.hasPdf ? '' : 'none';
     const vidNav = document.querySelector('.nav-tab[data-tab="video"]');
     if (vidNav) vidNav.style.display = cfg.hasVideo ? '' : 'none';
+    const hasEssays = Array.isArray(DB.essays) && DB.essays.length > 0;
+    const essayNav = document.querySelector('.nav-tab[data-tab="essay"]');
+    if (essayNav) essayNav.style.display = hasEssays ? '' : 'none';
+    const essayCnt = document.getElementById('navCountEssay');
+    if (essayCnt && hasEssays) essayCnt.textContent = String(DB.essays.length);
 
     document.querySelectorAll('.nav-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === ui.tab);
@@ -776,7 +805,7 @@
             <div class="hero-cta-row">
               ${cfg.hasVideo ? `<button class="hero-btn-white" id="heroQuickVideo" type="button">${activeLessonKey === 'bai8' ? '🎬 Xem Video 3D Hoạt Hình (EZ Sử)' : '🎬 Xem Video Mô Phỏng (EZ Sử)'}</button>` : ''}
               <button class="${cfg.hasVideo ? 'hero-btn-ghost' : 'hero-btn-white'}" id="heroQuickExam" type="button">⚡ Làm ngay Đề 01 (${cfg.durationMin}p)</button>
-              <button class="hero-btn-ghost" id="heroQuickTheory" type="button">${cfg.isCk1 ? `✍️ 4 Tự luận &amp; ${DB.traps.length} Bẫy` : `📖 ${DB.traps.length} Bẫy Kinh Điển`}</button>
+              <button class="hero-btn-ghost" id="heroQuickTheory" type="button">${cfg.isCk1 ? `✍️ Luyện 4 Tự luận (Chấm lỗi)` : `📖 ${DB.traps.length} Bẫy Kinh Điển`}</button>
               ${wrongCount > 0 ? `<button class="hero-btn-ghost" id="heroDrillWrong" type="button">❌ Xử lại ${wrongCount} câu sai</button>` : ''}
             </div>
           </div>
@@ -1854,6 +1883,224 @@
   }
 
   // =========================================================================
+  // RENDER: TAB ESSAY — INTERACTIVE AUTO-GRADER & MEMORIZATION STUDIO
+  // =========================================================================
+  function renderEssayTab() {
+    const essays = Array.isArray(DB.essays) ? DB.essays : [];
+    const G = window.SU12_ESSAY_GRADER;
+    if (!essays.length || !G) {
+      return '<div class="container"><div class="card" style="padding:24px;">Chưa có dữ liệu Tự luận cho mục này.</div></div>';
+    }
+    const active = essays.find((e) => e.id === ui.essay.activeId) || essays[0];
+    ui.essay.activeId = active.id;
+
+    const draft = essayDrafts[active.id] || '';
+    const words = draft.trim() ? draft.trim().split(/\s+/).length : 0;
+    const res = ui.essay.graded[active.id] || null;
+    const showHint = !!ui.essay.showHint[active.id];
+    const showModel = !!ui.essay.showModel[active.id];
+
+    const tabsHtml = essays
+      .map((es) => {
+        const g = ui.essay.graded[es.id];
+        const hasDraft = !!(essayDrafts[es.id] && essayDrafts[es.id].trim());
+        const badge = g
+          ? `<span class="badge ${g.score >= g.maxPoints * 0.9 && g.criticalCount === 0 ? 'badge-green' : g.criticalCount > 0 ? 'badge-red' : 'badge-gold'}">${g.score.toFixed(2).replace(/\.00$/, '.0').replace('.', ',')}/${es.points.toFixed(1).replace('.', ',')}đ</span>`
+          : hasDraft
+            ? '<span class="badge badge-info">Có nháp</span>'
+            : `<span class="badge badge-neutral">${es.points.toFixed(1).replace('.', ',')}đ</span>`;
+        return `
+          <button class="essay-pill ${es.id === active.id ? 'active' : ''}" type="button" data-es-pick="${es.id}">
+            <span>Câu ${es.num} • ${esc(es.level)}</span>
+            ${badge}
+          </button>
+        `;
+      })
+      .join('');
+
+    let gradingHtml = '';
+    if (res) {
+      const pct = Math.min(100, Math.round((res.score / res.maxPoints) * 100));
+      const fixableErrs = res.errors.filter((e) => e.fix !== null).length;
+      const missingOrPartial = res.criteriaResults.filter((c) => c.status !== 'full').length;
+      const scoreFmt = res.score.toFixed(2).replace(/\.00$/, '.0').replace('.', ',');
+      const maxFmt = res.maxPoints.toFixed(1).replace('.', ',');
+
+      const linesHtml = res.lineAnalysis
+        .filter((ln) => !ln.isEmpty)
+        .map((ln) => {
+          let lineContent = esc(ln.text);
+          if (ln.errors.length) {
+            const relErrs = ln.errors.slice().sort((a, b) => a.start - b.start);
+            let out = '';
+            let pos = 0;
+            relErrs.forEach((er) => {
+              const rs = Math.max(0, er.start - ln.start);
+              const re = Math.min(ln.text.length, er.end - ln.start);
+              if (rs < pos) return;
+              out += esc(ln.text.slice(pos, rs));
+              const cls = er.severity === 'error' ? 'is-err' : 'is-warn';
+              const fixTxt = er.fix ? ` → ${esc(er.fix)} ✅` : '';
+              out += `<mark class="essay-hl ${cls}">${esc(ln.text.slice(rs, re))}<span class="essay-hl-tag">${fixTxt}</span></mark>`;
+              pos = re;
+            });
+            out += esc(ln.text.slice(pos));
+            lineContent = out;
+          }
+
+          const errNotes = ln.errors
+            .map(
+              (er) =>
+                `<div class="essay-err-note ${er.severity === 'error' ? 'is-err' : 'is-warn'}">
+                  <strong>${er.severity === 'error' ? '🔴' : '🟠'} ${esc(er.title)}</strong> ${esc(er.note).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}
+                </div>`
+            )
+            .join('');
+
+          const okTags = ln.matchedIds.length
+            ? `<span class="badge badge-green">✓ Chạm ${ln.matchedIds.length} ý ăn điểm</span>`
+            : '';
+
+          return `
+            <div class="essay-line-card ${ln.errors.length ? 'has-err' : ''}">
+              <div class="essay-line-head">
+                <span class="essay-line-num">Dòng ${ln.index + 1}</span>
+                ${ln.errors.length ? `<span class="badge badge-red">${ln.errors.length} lỗi cần sửa</span>` : okTags}
+              </div>
+              <div class="essay-line-body">${lineContent}</div>
+              ${errNotes}
+            </div>
+          `;
+        })
+        .join('');
+
+      const slotsHtml = res.insertionSlots.length
+        ? `
+          <div class="essay-slots-wrap">
+            <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📌 Gợi ý chèn các ý còn thiếu / chưa đủ để đạt trọn ${maxFmt} điểm:</div>
+            ${res.insertionSlots
+              .map(
+                (sl) => `
+              <div class="essay-insert-slot">
+                <div class="essay-slot-head">
+                  <span class="badge ${sl.status === 'partial' ? 'badge-gold' : 'badge-red'}">${sl.status === 'partial' ? 'Còn sơ sài' : 'Còn thiếu'}</span>
+                  <span style="font-weight:700;font-size:13px;">${esc(sl.title)}</span>
+                </div>
+                <div class="essay-slot-text">${esc(sl.modelLine)}</div>
+                <button class="btn btn-sm btn-primary" type="button" data-es-insert="${sl.criterionId}">+ Chèn ý này vào bài</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+        : '';
+
+      const rubricHtml = res.criteriaResults
+        .map((cr) => {
+          const icon = cr.status === 'full' ? '✓' : cr.status === 'partial' ? '⚠' : '✗';
+          const cls = cr.status === 'full' ? 'is-full' : cr.status === 'partial' ? 'is-part' : 'is-miss';
+          const earnFmt = cr.earned.toFixed(2).replace(/\.00$/, '.0').replace('.', ',');
+          const ptFmt = cr.points.toFixed(2).replace(/\.00$/, '.0').replace('.', ',');
+          return `
+            <div class="essay-rubric-row ${cls}">
+              <div class="essay-rubric-main">
+                <div style="font-weight:700;font-size:13.8px;">${icon} ${esc(cr.title)}</div>
+                <div style="font-size:12.6px;color:var(--text-secondary);margin-top:2px;">💡 ${esc(cr.hint)}</div>
+              </div>
+              <div class="essay-rubric-right">
+                <span class="badge ${cr.status === 'full' ? 'badge-green' : cr.status === 'partial' ? 'badge-gold' : 'badge-red'}">${earnFmt}/${ptFmt}đ</span>
+                ${cr.status !== 'full' ? `<button class="btn btn-sm" type="button" data-es-insert="${cr.id}">+ Chèn</button>` : ''}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      gradingHtml = `
+        <div class="card essay-score-card">
+          <div class="essay-score-top">
+            <div>
+              <span class="badge ${res.score >= res.maxPoints * 0.85 && res.criticalCount === 0 ? 'badge-green' : res.criticalCount > 0 ? 'badge-red' : 'badge-gold'}" style="font-size:13px;padding:5px 11px;">
+                ${scoreFmt} / ${maxFmt} điểm ước tính (${res.score10.toFixed(1).replace('.', ',')}/10)
+              </span>
+              <span class="essay-verdict">${esc(res.verdict)}</span>
+            </div>
+            <div class="essay-counts">
+              <span style="color:var(--success)">✓ ${res.fullCount} đủ ý</span>
+              <span style="color:var(--gold)">⚠ ${res.partialCount} sơ sài</span>
+              <span style="color:var(--danger)">✗ ${res.missingCount} thiếu</span>
+              ${res.errors.length ? `<span style="color:var(--danger)">🔴 ${res.errors.length} lỗi câu chữ</span>` : ''}
+            </div>
+          </div>
+          <div class="bar-track" style="height:10px;margin:10px 0 12px 0;">
+            <div class="bar-fill" style="width:${pct}%;background:${pct >= 85 && res.criticalCount === 0 ? 'var(--success)' : pct >= 55 ? 'var(--gold)' : 'var(--danger)'}"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            ${fixableErrs > 0 ? `<button class="btn btn-primary btn-sm" type="button" id="esFixAllBtn">🔧 Sửa tất cả ${fixableErrs} lỗi câu chữ</button>` : ''}
+            ${res.missingCount > 0 ? `<button class="btn btn-gold btn-sm" type="button" id="esInsertAllBtn">🧩 Bổ sung tất cả ${res.missingCount} ý thiếu</button>` : ''}
+            ${missingOrPartial === 0 && res.errors.length === 0 ? '<span class="badge badge-green">🎉 Không phát hiện lỗi kiến thức hay thiếu ý nào!</span>' : ''}
+          </div>
+
+          ${linesHtml ? `<h4 class="essay-subhead">📝 Soi trực tiếp từng dòng &amp; vị trí chèn ý đúng</h4><div class="essay-lines-wrap">${linesHtml}</div>` : ''}
+          ${slotsHtml}
+          <h4 class="essay-subhead" style="margin-top:16px;">📋 Bảng chấm từng ý ăn điểm (${res.fullCount}/${res.totalCriteria} ý đủ)</h4>
+          <div class="essay-rubric-list">${rubricHtml}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">✍️ Luyện 4 Câu Tự Luận Bài 6 (Chấm Ý Tự Động &amp; Sửa Lỗi)</h2>
+            <p class="section-sub">Tự gõ lại bằng lời của bạn — máy tự nhận diện ý đủ/thiếu, bắt lỗi năm tháng &amp; thuật ngữ lịch sử, cho chèn ý đúng vị trí để học thuộc siêu nhanh!</p>
+          </div>
+        </div>
+
+        <div class="essay-tabs">${tabsHtml}</div>
+
+        <div class="card q-card" style="padding:20px;">
+          <div class="q-card-head">
+            <div class="q-badges">
+              <span class="badge badge-red">Tự luận • Câu ${active.num}</span>
+              <span class="badge badge-gold">${esc(active.level)} • ${active.points.toFixed(1).replace('.', ',')} điểm</span>
+              <span class="badge badge-neutral" id="esAutosaveBadge">💾 Tự lưu nháp • ${words} từ</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-sm" type="button" id="esHintToggleBtn">${showHint ? 'Ẩn gợi ý' : '💡 Gợi ý từ khóa'}</button>
+              <button class="btn btn-sm" type="button" id="esModelToggleBtn">${showModel ? 'Ẩn đáp án mẫu' : '📖 Đáp án mẫu Đề cương'}</button>
+            </div>
+          </div>
+          <p class="q-stem" style="font-size:16px;font-weight:700;">${esc(active.question)}</p>
+
+          ${showHint ? `<div class="exp-tip" style="margin:0 0 12px 0;">🔑 Công thức nhớ nhanh (chưa lộ đáp án): <strong>${esc(G.getKeywordHint(active.id))}</strong></div>` : ''}
+          ${showModel ? `
+            <div class="essay-model-box">
+              <div style="font-weight:800;margin-bottom:4px;color:var(--success);">📖 Đáp án chuẩn Đề cương 12A5 (${active.points.toFixed(1).replace('.', ',')} điểm):</div>
+              <ul style="margin:4px 0 6px 18px;line-height:1.6;">
+                ${active.outline.map((l) => `<li>${esc(l)}</li>`).join('')}
+              </ul>
+              <div style="font-size:12.8px;color:var(--text-secondary);">💡 ${esc(active.tips)}</div>
+            </div>
+          ` : ''}
+
+          <textarea id="esDraftInput" class="essay-textarea" rows="7" placeholder="Gõ câu trả lời của bạn tại đây (có thể gạch từng dòng, gõ tắt ko/dc/cmt8 máy vẫn hiểu để chấm ý, rồi cảnh báo khi đi thi viết giấy)...">${esc(draft)}</textarea>
+
+          <div class="essay-action-bar">
+            <button class="btn btn-primary" type="button" id="esGradeBtn">🔍 Kiểm tra &amp; Sửa lỗi câu chữ</button>
+            <button class="btn btn-gold" type="button" id="esFillMissingBtn">✨ Chèn ý còn thiếu</button>
+            <button class="btn btn-soft-danger" type="button" id="esClearBtn">🗑 Xóa nháp</button>
+          </div>
+        </div>
+
+        ${gradingHtml}
+      </div>
+    `;
+  }
+
+  // =========================================================================
   // RENDER: TAB 5 — STATS & WRONG BANK
   // =========================================================================
   function renderStatsTab() {
@@ -2047,6 +2294,7 @@
     if (ui.tab === 'exam') main.innerHTML = renderExamTab();
     else if (ui.tab === 'video') main.innerHTML = renderVideoTab();
     else if (ui.tab === 'practice') main.innerHTML = renderPracticeTab();
+    else if (ui.tab === 'essay') main.innerHTML = renderEssayTab();
     else if (ui.tab === 'games') main.innerHTML = renderGamesTab();
     else if (ui.tab === 'theory') main.innerHTML = renderTheoryTab();
     else if (ui.tab === 'stats') main.innerHTML = renderStatsTab();
@@ -2101,7 +2349,11 @@
       }
     }
     const heroTheory = main.querySelector('#heroQuickTheory');
-    if (heroTheory) heroTheory.addEventListener('click', () => setTab('theory'));
+    if (heroTheory) {
+      heroTheory.addEventListener('click', () =>
+        setTab(LESSONS[activeLessonKey].isCk1 ? 'essay' : 'theory')
+      );
+    }
     const heroWrong = main.querySelector('#heroDrillWrong');
     if (heroWrong) heroWrong.addEventListener('click', () => drillWrongIds(Object.keys(store.wrong)));
     const goStats = main.querySelector('#goStatsBtn');
@@ -2550,6 +2802,106 @@
         el.addEventListener('click', () => {
           if (!ui.theory.hideTraps) return;
           ui.theory.revealedTraps[el.dataset.revealTrap] = true;
+          render();
+        });
+      });
+    }
+
+    // Essay Trainer Events
+    if (ui.tab === 'essay') {
+      const G = window.SU12_ESSAY_GRADER;
+      const eid = ui.essay.activeId;
+      main.querySelectorAll('[data-es-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.essay.activeId = btn.dataset.esPick;
+          render();
+        });
+      });
+      const ta = main.querySelector('#esDraftInput');
+      if (ta) {
+        ta.addEventListener('input', () => {
+          essayDrafts[eid] = ta.value;
+          saveEssayDrafts();
+          const b = document.getElementById('esAutosaveBadge');
+          if (b) {
+            const wc = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+            b.textContent = `💾 Tự lưu nháp • ${wc} từ`;
+          }
+        });
+      }
+      const hintBtn = main.querySelector('#esHintToggleBtn');
+      if (hintBtn) {
+        hintBtn.addEventListener('click', () => {
+          ui.essay.showHint[eid] = !ui.essay.showHint[eid];
+          render();
+        });
+      }
+      const modelBtn = main.querySelector('#esModelToggleBtn');
+      if (modelBtn) {
+        modelBtn.addEventListener('click', () => {
+          ui.essay.showModel[eid] = !ui.essay.showModel[eid];
+          render();
+        });
+      }
+      const gradeBtn = main.querySelector('#esGradeBtn');
+      if (gradeBtn && G) {
+        gradeBtn.addEventListener('click', () => {
+          const text = essayDrafts[eid] || '';
+          if (!text.trim()) {
+            toast('Hãy gõ ít nhất 1 ý trước khi bấm Kiểm tra nhé!');
+            return;
+          }
+          ui.essay.graded[eid] = G.analyze(eid, text);
+          render();
+        });
+      }
+      const fillBtn = main.querySelector('#esFillMissingBtn');
+      if (fillBtn && G) {
+        fillBtn.addEventListener('click', () => {
+          essayDrafts[eid] = G.insertAllMissing(eid, essayDrafts[eid] || '');
+          saveEssayDrafts();
+          ui.essay.graded[eid] = G.analyze(eid, essayDrafts[eid]);
+          toast('Đã chèn các ý còn thiếu vào bài nháp!');
+          render();
+        });
+      }
+      const clearBtn = main.querySelector('#esClearBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          essayDrafts[eid] = '';
+          delete ui.essay.graded[eid];
+          saveEssayDrafts();
+          toast('Đã xóa nháp — tự viết lại từ đầu nhé!');
+          render();
+        });
+      }
+      const fixAllBtn = main.querySelector('#esFixAllBtn');
+      if (fixAllBtn && G) {
+        fixAllBtn.addEventListener('click', () => {
+          essayDrafts[eid] = G.applyAllFixes(eid, essayDrafts[eid] || '');
+          saveEssayDrafts();
+          ui.essay.graded[eid] = G.analyze(eid, essayDrafts[eid]);
+          toast('Đã sửa toàn bộ lỗi câu chữ phát hiện được!');
+          render();
+        });
+      }
+      const insAllBtn = main.querySelector('#esInsertAllBtn');
+      if (insAllBtn && G) {
+        insAllBtn.addEventListener('click', () => {
+          essayDrafts[eid] = G.insertAllMissing(eid, essayDrafts[eid] || '');
+          saveEssayDrafts();
+          ui.essay.graded[eid] = G.analyze(eid, essayDrafts[eid]);
+          toast('Đã bổ sung toàn bộ ý thiếu!');
+          render();
+        });
+      }
+      main.querySelectorAll('[data-es-insert]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!G) return;
+          essayDrafts[eid] = G.insertIdea(eid, essayDrafts[eid] || '', btn.dataset.esInsert);
+          saveEssayDrafts();
+          ui.essay.graded[eid] = G.analyze(eid, essayDrafts[eid]);
+          toast('Đã chèn ý chuẩn vào bài nháp!');
           render();
         });
       });
